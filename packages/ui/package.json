@@ -4,13 +4,28 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./tokens": "./src/tokens.ts"
+    "./tokens": "./src/tokens.ts",
+    "./web": "./src/web/index.ts",
+    "./web/theme.css": "./src/web/theme.css"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"
   },
+  "peerDependencies": {
+    "react": ">=19"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.84.0"
+  },
   "devDependencies": {
     "@agrobays/config": "workspace:*",
+    "@types/react": "^19",
     "typescript": "~5.9.3"
   }
 }
