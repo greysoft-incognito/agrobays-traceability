@@ -21,3 +21,4 @@ export * from './SignaturePad';
 export * from './TextField';
 export * from './CheckRow';
 export * from './QrCode';
+export * from './InputBox';

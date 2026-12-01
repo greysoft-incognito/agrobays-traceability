@@ -68,4 +68,6 @@ export const tapTarget = 56;
 export type FontWeight = keyof Omit<typeof fonts, 'mono' | 'monoBold'>;
 
 /** Removes the browser focus ring in web previews; the field styles their own focus. */
-export const noOutline = (Platform.OS === 'web' ? { outlineStyle: 'none' } : {}) as TextStyle;
+export const noOutline = (
+  Platform.OS === 'web' ? { outlineStyle: 'none', outlineWidth: 0 } : {}
+) as TextStyle;
