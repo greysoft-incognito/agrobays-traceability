@@ -444,6 +444,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Issued documents, newest first. Filter by `batch_code` */
+        get: operations["documents.index"];
+        put?: never;
+        /** Issue the profile's document from a validation run that met every requirement */
+        post: operations["documents.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/documents/{document}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["documents.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/documents/{document}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The document as a PDF, or as the JSON package whose SHA-256 is the content hash */
+        get: operations["documents.download"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/events": {
         parameters: {
             query?: never;
@@ -785,6 +836,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Destination profiles: enabled in this workspace, available to enable, or planned */
+        get: operations["profiles.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/profile-versions/{profileVersion}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["profile-versions.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/crates/{code}": {
         parameters: {
             query?: never;
@@ -892,6 +976,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/validation-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check a batch against a profile version and record the result: the gap report */
+        post: operations["validation-runs.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/validation-runs/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The most recent recorded run for a batch and profile version */
+        get: operations["validation-runs.latest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/validation-runs/lots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Graded lots, newest first, each checked as it stands now against `profile_version_id`
+         *     (default: the latest version of this workspace's profile). Nothing is recorded
+         */
+        get: operations["validation-runs.lots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/verify/with-code/{type}": {
         parameters: {
             query?: never;
@@ -920,7 +1058,7 @@ export interface components {
          * @description Reads and changes worth an audit line.
          * @enum {string}
          */
-        AccessAction: "crate.public_read" | "genealogy.read" | "trace.read" | "identity.read" | "member.added" | "member.changed" | "member.removed";
+        AccessAction: "crate.public_read" | "genealogy.read" | "trace.read" | "identity.read" | "member.added" | "member.changed" | "member.removed" | "validation.run" | "document.issued" | "document.downloaded";
         /**
          * AccessChannel
          * @enum {string}
@@ -1093,6 +1231,49 @@ export interface components {
             owner: string;
             help: string | null;
         };
+        /** DocumentCollection */
+        DocumentCollection: components["schemas"]["DocumentListResource"][];
+        /** DocumentListResource */
+        DocumentListResource: {
+            id: string;
+            number: string;
+            batch_code: string;
+            type_label: string;
+            /** Format: date-time */
+            issued_at: string;
+        };
+        /** DocumentResource */
+        DocumentResource: {
+            id: string;
+            number: string;
+            /** @constant */
+            type: "movement_certificate";
+            type_label: string;
+            batch_code: string;
+            /** Format: date-time */
+            issued_at: string;
+            validation_run_id: string;
+            profile_version: {
+                id: string;
+                slug: string;
+                name: string;
+                version: string;
+                met: number;
+                total: number;
+            };
+            content_hash: string;
+            verify_path: string;
+            fields: {
+                label: string;
+                value: string;
+                mono?: boolean;
+            }[];
+            lineage: string[];
+            downloads: {
+                pdf: string;
+                json: string;
+            };
+        };
         /** EventCollection */
         EventCollection: components["schemas"]["EventResource"][];
         /** EventResource */
@@ -1216,6 +1397,17 @@ export interface components {
             email: string;
             password: string;
         };
+        /** LotValidationCollection */
+        LotValidationCollection: components["schemas"]["LotValidationResource"][];
+        /** LotValidationResource */
+        LotValidationResource: {
+            lot_code: string;
+            farm: string;
+            crates: number;
+            status: components["schemas"]["RunStatus"];
+            gap_count: number;
+            gaps_summary: string | null;
+        };
         /** MemberCollection */
         MemberCollection: components["schemas"]["MemberResource"][];
         /** MemberResource */
@@ -1225,7 +1417,7 @@ export interface components {
             initials: string;
             email: string;
             phone: string | null;
-            access_level: string;
+            access_level: components["schemas"]["AccessLevel"];
             role_label: string;
             devices_label: string;
             /** @enum {string} */
@@ -1292,6 +1484,38 @@ export interface components {
             /** Format: date-time */
             created_at: string | null;
         };
+        /** ProfileCollection */
+        ProfileCollection: components["schemas"]["ProfileResource"][];
+        /** ProfileResource */
+        ProfileResource: {
+            slug: string;
+            name: string;
+            /** @enum {string} */
+            status: "planned" | "enabled" | "available";
+            status_label: string;
+            version_label: string;
+            description: string;
+            latest_version_id: string | null;
+        };
+        /** ProfileVersionResource */
+        ProfileVersionResource: {
+            id: string;
+            slug: string;
+            name: string;
+            version: string;
+            /** @enum {string} */
+            status: "published" | "draft";
+            /** Format: date-time */
+            published_at: string;
+            locked: boolean;
+            contract: {
+                identity: string;
+                minimum_data: string;
+                rules: string[];
+                output: string;
+                submission: string;
+            };
+        };
         /** PublicCrateResource */
         PublicCrateResource: {
             code: string;
@@ -1308,6 +1532,11 @@ export interface components {
             }[];
             privacy_note: string;
         };
+        /**
+         * RunStatus
+         * @enum {string}
+         */
+        RunStatus: "met" | "gaps";
         /** SiteCollection */
         SiteCollection: components["schemas"]["SiteResource"][];
         /**
@@ -1414,6 +1643,7 @@ export interface components {
             slug: string;
             status: components["schemas"]["TenantStatus"];
             commodity: string | null;
+            /** @description Name of the destination profile this workspace checks batches against. */
             active_profile: string | null;
         };
         /**
@@ -1507,6 +1737,41 @@ export interface components {
             permissions?: unknown[];
             user_data: string | null;
             access_data: string | null;
+        };
+        /** ValidationRunResource */
+        ValidationRunResource: {
+            id: string;
+            batch_code: string;
+            profile_version: {
+                id: string;
+                slug: string;
+                name: string;
+                version: string;
+            };
+            status: components["schemas"]["RunStatus"];
+            met: number;
+            total: number;
+            headline: string;
+            summary: string;
+            /** Format: date-time */
+            checked_at: string;
+            snapshot_hash: string;
+            requirements: {
+                key: string;
+                title: string;
+                scope: string;
+                /** @enum {string} */
+                result: "met" | "gap";
+                subject: string | null;
+                fix: string | null;
+                gap_label: string | null;
+            }[];
+            blocking_subject: {
+                /** @enum {string} */
+                kind: "actor" | "origin";
+                ref: string;
+                label: string;
+            } | null;
         };
         /**
          * ValueType
@@ -2459,6 +2724,137 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "documents.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 200;
+                        message: string;
+                        data: components["schemas"]["DocumentCollection"];
+                        meta?: {
+                            current_page: number;
+                            last_page: number;
+                            per_page: number;
+                            total: number;
+                            from: number | null;
+                            to: number | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "documents.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    validation_run_id: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 201;
+                        message: string;
+                        data: components["schemas"]["DocumentResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "documents.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The document ID */
+                document: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 200;
+                        message: string;
+                        data: components["schemas"]["DocumentResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "documents.download": {
+        parameters: {
+            query?: {
+                format?: "pdf" | "json" | null;
+            };
+            header?: never;
+            path: {
+                /** @description The document ID */
+                document: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Content-Disposition"?: string;
+                    "X-Content-Hash"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
         };
     };
@@ -3423,6 +3819,74 @@ export interface operations {
             };
         };
     };
+    "profiles.index": {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 200;
+                        message: string;
+                        data: components["schemas"]["ProfileCollection"];
+                        meta?: {
+                            current_page: number;
+                            last_page: number;
+                            per_page: number;
+                            total: number;
+                            from: number | null;
+                            to: number | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "profile-versions.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The profile version ID */
+                profileVersion: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 200;
+                        message: string;
+                        data: components["schemas"]["ProfileVersionResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
     "public.crates.show": {
         parameters: {
             query?: never;
@@ -3805,6 +4269,126 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "validation-runs.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    batch_code: string;
+                    /** Format: uuid */
+                    profile_version_id: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 201;
+                        message: string;
+                        data: components["schemas"]["ValidationRunResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "validation-runs.latest": {
+        parameters: {
+            query: {
+                batch_code: string;
+                profile_version_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 200;
+                        message: string;
+                        data: components["schemas"]["ValidationRunResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description An error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example No validation run for this batch.
+                         */
+                        message: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "validation-runs.lots": {
+        parameters: {
+            query?: {
+                profile_version_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 200;
+                        message: string;
+                        data: components["schemas"]["LotValidationCollection"];
+                        meta?: {
+                            current_page: number;
+                            last_page: number;
+                            per_page: number;
+                            total: number;
+                            from: number | null;
+                            to: number | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "verification.show": {
