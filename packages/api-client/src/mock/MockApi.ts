@@ -1,5 +1,5 @@
 import type { FetchLike } from '../http';
-import type { Envelope, GenealogyView, TraceDocument, User } from '../types';
+import type { ConfigurationEntry, Envelope, GenealogyView, TraceDocument, User } from '../types';
 import * as fx from './fixtures';
 import { MockPdf } from './MockPdf';
 
@@ -17,6 +17,8 @@ type RouteOptions = {
   auth?: boolean;
   /** Only client admins and operators may call the route; others get 403. */
   staffOnly?: boolean;
+  /** Only platform admins may call the route; others get 403. */
+  platformOnly?: boolean;
 };
 
 type Route = Required<RouteOptions> & {
@@ -42,6 +44,9 @@ export class MockApi {
   get fetch(): FetchLike {
     return async (input, init) => this.handle(input, init);
   }
+
+  /** Settings saved through the mock, kept for the life of the process. */
+  private readonly configurations: ConfigurationEntry[] = structuredClone(fx.configurations);
 
   /** Tokens signed out through the mock, which it no longer accepts. */
   private readonly revoked = new Set<string>();
@@ -74,7 +79,7 @@ export class MockApi {
       return this.error(401, 'Unauthenticated.');
     }
 
-    if (route.staffOnly && !this.isStaff(user)) {
+    if ((route.staffOnly && !this.isStaff(user)) || (route.platformOnly && !user?.platform_admin)) {
       return this.error(403, 'This action is unauthorized.');
     }
 
@@ -96,10 +101,10 @@ export class MockApi {
     return user;
   }
 
-  private on(method: string, path: string, handler: Handler, { auth = true, staffOnly = false }: RouteOptions = {}): void {
+  private on(method: string, path: string, handler: Handler, { auth = true, staffOnly = false, platformOnly = false }: RouteOptions = {}): void {
     const pattern = new RegExp(`^${path.replace(/:[a-z_]+/g, '([^/]+)')}$`);
 
-    this.routes.push({ method, pattern, auth, staffOnly, handler });
+    this.routes.push({ method, pattern, auth, staffOnly, platformOnly, handler });
   }
 
   private registerRoutes(): void {
@@ -230,6 +235,9 @@ export class MockApi {
     this.on('GET', '/members', ({ query }) => this.page(fx.members, query));
     this.on('GET', '/access-logs', ({ query }) => this.page(fx.accessLog, query));
 
+    this.on('GET', '/admin/configurations', () => this.ok(this.configurations), { platformOnly: true });
+    this.on('POST', '/admin/configurations', ({ body }) => this.saveConfigurations(body), { platformOnly: true });
+
     this.on(
       'GET',
       '/public/crates/:code',
@@ -256,6 +264,36 @@ export class MockApi {
     const { password: _password, ...user } = match;
 
     return this.ok({ token: MockApi.tokenFor(user), expires_at: null, abilities: '*', user }, 'Login successful.');
+  }
+
+  /** Applies known keys after checking each value against its entry's type, like the API's validator. */
+  private saveConfigurations(body: Record<string, unknown>): Response {
+    const errors: Record<string, string[]> = {};
+    const entries = this.configurations.filter((entry) => entry.key in body);
+
+    for (const entry of entries) {
+      const value = body[entry.key];
+      const valid =
+        value === null ||
+        (entry.type === 'boolean' && typeof value === 'boolean') ||
+        (entry.type === 'number' && typeof value === 'number' && Number.isFinite(value)) ||
+        (entry.type === 'email' && typeof value === 'string' && /^\S+@\S+\.\S+$/.test(value)) ||
+        (['string', 'text', 'url'].includes(entry.type) && typeof value === 'string');
+
+      if (!valid) {
+        errors[entry.key] = [`The ${entry.title.toLowerCase()} field is invalid.`];
+      }
+    }
+
+    if (Object.keys(errors).length) {
+      return this.error(422, 'The given data was invalid.', errors);
+    }
+
+    for (const entry of entries) {
+      entry.value = body[entry.key];
+    }
+
+    return this.ok(this.configurations, 'Configuration Saved!', 202);
   }
 
   private isStaff(user: User | null): boolean {

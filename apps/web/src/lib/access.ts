@@ -4,10 +4,18 @@ import type { AccessLevel, User } from '@agrobays/api-client';
 export class AccessPolicy {
   private static readonly STAFF: AccessLevel[] = ['client_admin', 'operator'];
 
-  constructor(private readonly level: AccessLevel | null) {}
+  constructor(
+    private readonly level: AccessLevel | null,
+    private readonly platformAdmin = false,
+  ) {}
 
   static for(user: User): AccessPolicy {
-    return new AccessPolicy(user.access_level);
+    return new AccessPolicy(user.access_level, user.platform_admin ?? false);
+  }
+
+  /** Changes platform-wide settings such as open sign-ups. */
+  get canManageSettings(): boolean {
+    return this.platformAdmin;
   }
 
   /** Runs validation, reads lot results and issues certificates. */

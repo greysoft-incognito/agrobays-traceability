@@ -1964,6 +1964,8 @@ export interface components {
             deleting_at?: string;
             /** Format: date-time */
             last_attempt: string | null;
+            /** @description Whether the user may change platform settings and manage all accounts. */
+            platform_admin?: boolean;
             roles?: {
                 relations: [
                     "roles"
@@ -2921,6 +2923,7 @@ export interface operations {
         requestBody?: {
             content: {
                 "application/json": {
+                    registration_open?: boolean | null;
                     /** @default false */
                     group?: boolean;
                 };
@@ -3720,6 +3723,18 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "password.update": {
@@ -3755,6 +3770,18 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "notifications.index": {
@@ -4355,7 +4382,31 @@ export interface operations {
                     };
                 };
             };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
             422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "register.preflight": {

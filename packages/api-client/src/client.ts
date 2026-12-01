@@ -1,6 +1,7 @@
 import { HttpClient, type HttpClientOptions } from './http';
 import { AuthResource } from './resources/AuthResource';
 import { BatchesResource } from './resources/BatchesResource';
+import { ConfigurationsResource } from './resources/ConfigurationsResource';
 import { DashboardResource } from './resources/DashboardResource';
 import { DocumentsResource } from './resources/DocumentsResource';
 import { ProfilesResource } from './resources/ProfilesResource';
@@ -21,6 +22,7 @@ export class AgrobaysClient {
   readonly profiles: ProfilesResource;
   readonly workspace: WorkspaceResource;
   readonly public: PublicResource;
+  readonly configurations: ConfigurationsResource;
 
   constructor(options: HttpClientOptions) {
     this.http = new HttpClient(options);
@@ -34,5 +36,6 @@ export class AgrobaysClient {
     this.profiles = new ProfilesResource(this.http);
     this.workspace = new WorkspaceResource(this.http);
     this.public = new PublicResource(this.http);
+    this.configurations = new ConfigurationsResource(this.http);
   }
 }

@@ -5,6 +5,7 @@ import {
   LayoutGrid,
   Lock,
   MapPin,
+  Settings,
   ShieldCheck,
   type LucideIcon,
 } from 'lucide-react';
@@ -15,6 +16,8 @@ export type NavItem = {
   icon: LucideIcon;
   /** Shown only to members who may validate batches. */
   staffOnly?: boolean;
+  /** Shown only to platform admins. */
+  platformOnly?: boolean;
 };
 
 export const navigation: { section: string; items: NavItem[] }[] = [
@@ -36,6 +39,9 @@ export const navigation: { section: string; items: NavItem[] }[] = [
   },
   {
     section: 'Admin',
-    items: [{ href: '/access', label: 'Access and workspace', icon: Lock }],
+    items: [
+      { href: '/access', label: 'Access and workspace', icon: Lock },
+      { href: '/settings', label: 'Settings', icon: Settings, platformOnly: true },
+    ],
   },
 ];
