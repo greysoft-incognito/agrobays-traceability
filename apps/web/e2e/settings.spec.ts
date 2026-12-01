@@ -1,0 +1,46 @@
+import { expect, test } from '@playwright/test';
+import { signIn } from './helpers';
+
+test('a platform admin turns sign-ups on and back off', async ({ page }) => {
+  await signIn(page);
+  await page.getByRole('link', { name: 'Settings' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Sign-up and sign-in' })).toBeVisible();
+
+  const signUps = page.getByRole('switch', { name: 'Open sign-ups' });
+  await expect(signUps).not.toBeChecked();
+
+  await signUps.check({ force: true });
+  await expect(page.getByText('You have unsaved changes.')).toBeVisible();
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByText('Settings saved.')).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByRole('switch', { name: 'Open sign-ups' })).toBeChecked();
+
+  await page.getByRole('switch', { name: 'Open sign-ups' }).uncheck({ force: true });
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByText('Settings saved.')).toBeVisible();
+  await expect(page.getByRole('switch', { name: 'Open sign-ups' })).not.toBeChecked();
+});
+
+test('a value the server rejects stays in the form with its error', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/settings/general');
+
+  await page.getByLabel('Support email').fill('not-an-email');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+
+  await expect(page.getByText('Some values need fixing.')).toBeVisible();
+  await expect(page.getByLabel('Support email')).toHaveValue('not-an-email');
+});
+
+test('members who are not platform admins get no settings page', async ({ page }) => {
+  await signIn(page, 'buyer@agrobays.test');
+
+  await expect(page.getByRole('link', { name: 'Settings' })).toHaveCount(0);
+
+  await page.goto('/settings');
+  await expect(page.getByRole('heading', { name: 'Nothing here' })).toBeVisible();
+  await expect(page.getByRole('switch')).toHaveCount(0);
+});

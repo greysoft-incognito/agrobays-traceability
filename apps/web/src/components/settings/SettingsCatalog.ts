@@ -1,0 +1,135 @@
+import type { ConfigurationEntry, ConfigurationValues } from '@agrobays/api-client';
+import { Globe, UserPlus, type LucideIcon } from 'lucide-react';
+
+type BaseField = { key: string; label: string; help: string };
+
+export type SettingField =
+  | (BaseField & { kind: 'boolean' })
+  | (BaseField & { kind: 'number'; unit?: string; min?: number })
+  | (BaseField & { kind: 'text' | 'email'; placeholder?: string });
+
+export type SettingGroup = {
+  id: string;
+  title: string;
+  description: string;
+  icon: LucideIcon;
+  fields: SettingField[];
+};
+
+/**
+ * The platform settings the web app edits, grouped for the settings page. Values live in the
+ * API's configurations; keys the API does not send are left off the page.
+ */
+export class SettingsCatalog {
+  static readonly groups: SettingGroup[] = [
+    {
+      id: 'access',
+      title: 'Sign-up and sign-in',
+      description: 'Who can create an account and how sign-in codes behave.',
+      icon: UserPlus,
+      fields: [
+        {
+          key: 'registration_open',
+          kind: 'boolean',
+          label: 'Open sign-ups',
+          help: 'Let anyone create an account from the sign-up page. When off, only workspace admins can add people.',
+        },
+        {
+          key: 'verify_email',
+          kind: 'boolean',
+          label: 'Verify email addresses',
+          help: 'New accounts must confirm their email with a code before it counts as verified.',
+        },
+        {
+          key: 'verify_phone',
+          kind: 'boolean',
+          label: 'Verify phone numbers',
+          help: 'New accounts must confirm their phone number with a code before it counts as verified.',
+        },
+        {
+          key: 'token_lifespan',
+          kind: 'number',
+          label: 'Code lifetime',
+          help: 'How long a verification or password reset code stays valid.',
+          unit: 'seconds',
+          min: 30,
+        },
+      ],
+    },
+    {
+      id: 'general',
+      title: 'General',
+      description: 'The name and contact address used in emails and messages.',
+      icon: Globe,
+      fields: [
+        {
+          key: 'app_name',
+          kind: 'text',
+          label: 'App name',
+          help: 'Shown in emails, texts and sign-in codes.',
+        },
+        {
+          key: 'app_email',
+          kind: 'email',
+          label: 'Support email',
+          help: 'Where people can write for help.',
+          placeholder: 'support@example.com',
+        },
+      ],
+    },
+  ];
+
+  static find(id: string): SettingGroup | undefined {
+    return SettingsCatalog.groups.find((group) => group.id === id);
+  }
+
+  /** The group's fields that the API knows about, with their current values. */
+  static valuesFor(group: SettingGroup, entries: ConfigurationEntry[]): ConfigurationValues {
+    const byKey = new Map(entries.map((entry) => [entry.key, entry.value]));
+    const values: ConfigurationValues = {};
+
+    for (const field of group.fields) {
+      if (byKey.has(field.key)) {
+        values[field.key] = SettingsCatalog.normalise(field, byKey.get(field.key));
+      }
+    }
+
+    return values;
+  }
+
+  /** Reads the submitted form back into typed values for the fields the page showed. */
+  static parse(group: SettingGroup, form: FormData): ConfigurationValues {
+    const shown = new Set(form.getAll('shown').map(String));
+    const values: ConfigurationValues = {};
+
+    for (const field of group.fields.filter((candidate) => shown.has(candidate.key))) {
+      const raw = form.get(field.key);
+
+      if (field.kind === 'boolean') {
+        values[field.key] = raw === 'on';
+      } else if (field.kind === 'number') {
+        values[field.key] = raw === null || raw === '' ? null : Number(raw);
+      } else {
+        values[field.key] = String(raw ?? '').trim();
+      }
+    }
+
+    return values;
+  }
+
+  private static normalise(field: SettingField, value: unknown): string | number | boolean | null {
+    if (value === null || value === undefined) {
+      return null;
+    }
+
+    if (field.kind === 'boolean') {
+      return value === true || value === 1 || value === '1' || value === 'true';
+    }
+
+    if (field.kind === 'number') {
+      return Number(value);
+    }
+
+    return String(value);
+  }
+}
