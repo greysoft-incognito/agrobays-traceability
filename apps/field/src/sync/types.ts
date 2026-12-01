@@ -70,7 +70,13 @@ export interface FieldApi {
   requestOtp(phone: string): Promise<OtpRequestResult>;
   verifyOtp(phone: string, code: string, deviceName: string): Promise<OtpVerifyResult>;
   bootstrap(token: string, deviceId: string, since: string | null): Promise<Bootstrap>;
-  pushEvents(token: string, deviceId: string, events: PushEvent[]): Promise<PushResult[]>;
+  /** `queued` is how many events stay on the phone after this push. */
+  pushEvents(
+    token: string,
+    deviceId: string,
+    events: PushEvent[],
+    queued: number,
+  ): Promise<PushResult[]>;
 }
 
 export class ApiError extends Error {

@@ -163,10 +163,12 @@ export class SyncEngine {
       });
       await events.markSyncing(batch.map((event) => event.id));
 
+      const waiting = Math.max(0, (await events.counts()).queued - batch.length);
       const results = await this.api.pushEvents(
         session.token,
         session.deviceId,
         batch.map(SyncEngine.toPush),
+        waiting,
       );
       const mapped: SyncResult[] = results.map((result) => ({
         id: result.id,
