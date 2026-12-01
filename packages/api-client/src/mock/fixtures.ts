@@ -662,7 +662,22 @@ export const documents: TraceDocument[] = [
   certificate(814, 'AB-2291', 'Danjuma Layers Farm', '10.4740, 7.4180', ['H-0412', 'AG-0188', 'G-0412-A', 'AB-2291'], '4be1c07d9a90c0a8db2b6eda531d9d6b2d74bead241c903e352aa1a179992ecc'),
   certificate(815, 'AB-2301', 'Danjuma Layers Farm', '10.4740, 7.4180', ['H-0412', 'AG-0188', 'G-0412-A', 'AB-2301'], '71ac2e4b1d03ff501044c251015b5a95e5ca1cfe43edd7512b1f0e0787d00084'),
   certificate(816, 'AB-2330', 'Kakuri Layers', '10.4682, 7.4306', ['H-0413', 'AG-0188', 'G-0413-A', 'AB-2330'], 'c3d9e0118f5b21e4ce3c79bf83ba4f4a1278796e40239bbf23ad205eab696d3d'),
+  traceabilityRecords(817, 'G-0412-A', 'e1f0a3c5d29b4e7f8a6c1d0b3e5f7a9c2d4e6f8a0b1c3d5e7f9a2b4c6d8e0f1a'),
 ];
+
+/** US Food Safety records for a graded lot: the movement certificate shape plus a CSV download. */
+function traceabilityRecords(seq: number, code: string, hash: string): TraceDocument {
+  const base = certificate(seq, code, 'Danjuma Layers Farm', '10.4740, 7.4180', ['H-0412', 'AG-0188', code], hash);
+
+  return {
+    ...base,
+    number: `FTR-2026-000${seq}`,
+    type: 'traceability_records',
+    type_label: 'Traceability records',
+    profile_version: { id: 'pv_us_food_safety_1_0', slug: 'us-food-safety', name: 'US Food Safety', version: '1.0', met: 8, total: 8 },
+    downloads: { ...base.downloads, csv: `/documents/doc_${seq}/download?format=csv` },
+  };
+}
 
 export const profiles: Profile[] = [
   {
@@ -676,21 +691,21 @@ export const profiles: Profile[] = [
   },
   {
     slug: 'eu-deforestation',
-    name: 'EU Deforestation-focused',
-    status: 'planned',
-    status_label: 'Phase 3',
-    version_label: 'Not yet built',
-    description: 'Plot geolocation, production date, legality evidence. Not relevant to eggs.',
-    latest_version_id: null,
+    name: 'EU Deforestation',
+    status: 'available',
+    status_label: 'Available',
+    version_label: 'v1.0 · published 1 Dec 2026',
+    description: 'Plot geolocation, production date and legality evidence. Output is a GeoJSON due-diligence package.',
+    latest_version_id: 'pv_eu_deforestation_1_0',
   },
   {
     slug: 'us-food-safety',
-    name: 'US Food-safety-focused',
-    status: 'planned',
-    status_label: 'Phase 3',
-    version_label: 'Not yet built',
-    description: 'Lot codes and key data captured at each tracking event.',
-    latest_version_id: null,
+    name: 'US Food Safety',
+    status: 'available',
+    status_label: 'Available',
+    version_label: 'v1.0 · published 1 Dec 2026',
+    description: 'Lot codes and key data captured at each tracking event. Output is a sortable records spreadsheet.',
+    latest_version_id: 'pv_us_food_safety_1_0',
   },
 ];
 
@@ -707,6 +722,64 @@ export const profileVersions: ProfileVersion[] = [
       rules: ['every(origin).exists', 'every(actor).verified', 'harvest.collected_at', 'links.balanced'],
       output: 'PDF certificate plus a JSON package with a content hash.',
       submission: 'None. The record itself is the output.',
+    },
+  },
+  {
+    id: 'pv_eu_deforestation_1_0',
+    slug: 'eu-deforestation',
+    name: 'EU Deforestation',
+    version: '1.0',
+    status: 'published',
+    published_at: '2026-12-01T10:30:00+01:00',
+    locked: true,
+    contract: {
+      identity: 'Placing on, or export from, the EU market under Regulation (EU) 2023/1115 on deforestation-free products.',
+      minimum_data:
+        'Relevant commodity; every plot geolocated (point up to 4 ha, polygon above), its country of production, deforestation-free and land-rights evidence; a legality declaration from every producer; production dates after 31 Dec 2020.',
+      rules: ['commodity.in_scope', 'origin.exists', 'plot.geolocation', 'plot.deforestation_free', 'actor.legality_declaration'],
+      output: 'GeoJSON FeatureCollection of the plots with the due-diligence statement data, plus a PDF summary and a JSON package with a content hash.',
+      submission: 'Generate-only. The operator submits the due-diligence statement with this GeoJSON in the EU Information System.',
+      sources: {
+        'commodity.in_scope': 'Art. 1(1), Art. 2(1) and Annex I: cattle, cocoa, coffee, oil palm, rubber, soya and wood.',
+        'origin.exists': 'Art. 9(1)(d): geolocation of all plots of land where the commodity was produced.',
+        'plot.geolocation': 'Art. 2(28): a point with at least six decimal digits, or a polygon for plots of more than four hectares.',
+        'plot.deforestation_free': 'Art. 3(a) and Art. 2(13): produced on land not subject to deforestation after 31 December 2020.',
+        'actor.legality_declaration': 'Art. 3(b), Art. 2(40) and Art. 9(1)(h): produced in accordance with the relevant legislation.',
+      },
+      advisor_review: [
+        'Plot size threshold: a plot of exactly 4 ha passes with a point.',
+        'Evidence: whether an attached file is sufficient (satellite analysis, title, permit) is a judgement this profile does not make.',
+        'Risk assessment and mitigation (Art. 10 and 11) are not performed. The package supports them; it does not replace them.',
+      ],
+    },
+  },
+  {
+    id: 'pv_us_food_safety_1_0',
+    slug: 'us-food-safety',
+    name: 'US Food Safety',
+    version: '1.0',
+    status: 'published',
+    published_at: '2026-12-01T10:30:00+01:00',
+    locked: true,
+    contract: {
+      identity: 'Foods on the FDA Food Traceability List sold into the US, under 21 CFR Part 1 Subpart S (FSMA section 204).',
+      minimum_data:
+        'One traceability lot code with its source location; key data elements at harvesting, receiving, initial packing and shipping, including a location description for every place.',
+      rules: ['food.on_traceability_list', 'origin.exists', 'tlc.assigned', 'kde.harvesting', 'kde.shipping'],
+      output: 'Electronic sortable spreadsheet (CSV) of the traceability records for the lot, plus a PDF summary and a JSON package with a content hash.',
+      submission: 'None proactively. Records are kept and produced to FDA within 24 hours of a request.',
+      sources: {
+        'food.on_traceability_list': '21 CFR 1.1300: the rule applies to foods on the Food Traceability List.',
+        'origin.exists': '21 CFR 1.1325(a): location description of the farm where the food was harvested.',
+        'tlc.assigned': '21 CFR 1.1320: a traceability lot code is assigned at initial packing, with its TLC source.',
+        'kde.harvesting': '21 CFR 1.1325(a): commodity, quantity and unit, farm location, harvest date.',
+        'kde.shipping': '21 CFR 1.1340: TLC, quantity and unit, ship-from location, recipient, date shipped.',
+      },
+      advisor_review: [
+        'Compliance date: FDA extended the compliance date to 20 July 2028. Confirm the date and any later changes.',
+        'Grading is treated as initial packing, where the TLC is assigned.',
+        'Exemptions (for example small shell egg producers, 21 CFR 1.1305) are not assessed.',
+      ],
     },
   },
 ];

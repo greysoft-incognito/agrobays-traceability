@@ -104,4 +104,13 @@ describe('AgrobaysClient against the mock API', () => {
     expect(buyer.attention[0]!.title).toContain('ACT-0047');
     expect(JSON.stringify(buyer.attention)).not.toContain('Rigasa Poultry');
   });
+
+  it('downloads each format a document offers, and only those', async () => {
+    const api = await signIn();
+    const records = await api.documents.find('doc_817');
+
+    expect(Object.keys(records.downloads)).toEqual(['pdf', 'json', 'csv']);
+    expect((await api.documents.download(records.id, 'csv')).headers.get('Content-Type')).toBe('text/csv');
+    await expect(api.documents.download('doc_814', 'csv')).rejects.toMatchObject({ isValidation: true });
+  });
 });
