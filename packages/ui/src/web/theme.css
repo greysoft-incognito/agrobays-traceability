@@ -1,0 +1,46 @@
+@theme inline {
+  --color-forest: var(--agb-forest);
+  --color-forest-soft: var(--agb-forest-soft);
+  --color-lime: var(--agb-lime);
+  --color-lime-soft: var(--agb-lime-soft);
+  --color-ink: var(--agb-ink);
+  --color-ink-soft: var(--agb-ink-soft);
+  --color-muted: var(--agb-muted);
+  --color-sage: var(--agb-sage);
+  --color-sage-dim: var(--agb-sage-dim);
+  --color-label: var(--agb-label);
+  --color-canvas: var(--agb-canvas);
+  --color-surface: var(--agb-surface);
+  --color-subtle: var(--agb-subtle);
+  --color-line: var(--agb-line);
+  --color-line-soft: var(--agb-line-soft);
+  --color-amber: var(--agb-amber);
+  --color-success-bg: var(--agb-success-bg);
+  --color-success-ink: var(--agb-success-ink);
+  --color-danger-bg: var(--agb-danger-bg);
+  --color-danger-ink: var(--agb-danger-ink);
+  --color-danger-soft: var(--agb-danger-soft);
+  --color-warning-bg: var(--agb-warning-bg);
+  --color-warning-ink: var(--agb-warning-ink);
+  --color-info-bg: var(--agb-info-bg);
+  --color-info-ink: var(--agb-info-ink);
+
+  --shadow-card: var(--agb-shadow-card);
+  --shadow-raised: var(--agb-shadow-raised);
+  --shadow-control: var(--agb-shadow-control);
+  --shadow-node: var(--agb-shadow-node);
+
+  --radius-card: 20px;
+}
+
+@utility card {
+  background: var(--agb-surface);
+  border-radius: 20px;
+  box-shadow: var(--agb-shadow-card);
+}
+
+@utility dot-grid {
+  background-color: var(--agb-subtle);
+  background-image: radial-gradient(#d5ddd0 1px, transparent 1px);
+  background-size: 18px 18px;
+}
