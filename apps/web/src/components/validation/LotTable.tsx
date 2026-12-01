@@ -32,7 +32,7 @@ export function LotTable({
           <tbody>
             {lots.map((lot) => (
               <tr key={lot.lot_code} className="bg-subtle">
-                <td className="rounded-l-[14px] p-4 font-mono font-semibold">
+                <td className="rounded-l-[14px] p-4 font-mono font-semibold whitespace-nowrap">
                   <Link href={routes.genealogy(lot.lot_code)} className="hover:text-forest-soft">
                     {lot.lot_code}
                   </Link>
