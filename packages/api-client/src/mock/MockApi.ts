@@ -1,0 +1,253 @@
+import type { FetchLike } from '../http';
+import type { Envelope, GenealogyView, User } from '../types';
+import * as fx from './fixtures';
+
+type Context = {
+  params: string[];
+  query: URLSearchParams;
+  body: Record<string, unknown>;
+  user: User | null;
+};
+
+type Handler = (ctx: Context) => Response;
+
+type Route = {
+  method: string;
+  pattern: RegExp;
+  auth: boolean;
+  handler: Handler;
+};
+
+const MAX_PER_PAGE = 100;
+
+/**
+ * In-memory stand-in for the Laravel API. It answers the same paths with the same
+ * envelope, so the app exercises its real request code while the API is being built.
+ */
+export class MockApi {
+  private readonly routes: Route[] = [];
+
+  constructor(private readonly prefix = '/api/v1') {
+    this.registerRoutes();
+  }
+
+  /** A fetch-compatible function that routes requests to this mock. */
+  get fetch(): FetchLike {
+    return async (input, init) => this.handle(input, init);
+  }
+
+  static tokenFor(user: Pick<User, 'id'>): string {
+    return `mock.${user.id}`;
+  }
+
+  private async handle(input: string, init: RequestInit = {}): Promise<Response> {
+    const url = new URL(input, 'http://mock.local');
+    const method = (init.method ?? 'GET').toUpperCase();
+    const path = url.pathname.startsWith(this.prefix)
+      ? url.pathname.slice(this.prefix.length)
+      : url.pathname;
+
+    const route = this.routes.find((candidate) => {
+      return candidate.method === method && candidate.pattern.test(path);
+    });
+
+    if (!route) {
+      return this.error(404, 'Not found.');
+    }
+
+    const user = this.userFrom(new Headers(init.headers));
+
+    if (route.auth && !user) {
+      return this.error(401, 'Unauthenticated.');
+    }
+
+    const params = (path.match(route.pattern) ?? []).slice(1).map(decodeURIComponent);
+    const body = typeof init.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : {};
+
+    return route.handler({ params, query: url.searchParams, body, user });
+  }
+
+  private userFrom(headers: Headers): User | null {
+    const token = headers.get('Authorization')?.replace(/^Bearer\s+/i, '');
+    const match = fx.users.find((user) => token === MockApi.tokenFor(user));
+
+    if (!match) {
+      return null;
+    }
+
+    const { password: _password, ...user } = match;
+
+    return user;
+  }
+
+  private on(method: string, path: string, handler: Handler, auth = true): void {
+    const pattern = new RegExp(`^${path.replace(/:[a-z_]+/g, '([^/]+)')}$`);
+
+    this.routes.push({ method, pattern, auth, handler });
+  }
+
+  private registerRoutes(): void {
+    this.on('POST', '/auth/login', ({ body }) => this.login(body), false);
+    this.on('GET', '/auth/me', ({ user }) => this.ok(user));
+    this.on('POST', '/auth/logout', () => this.ok(null, 'Logged out.'));
+
+    this.on('GET', '/dashboard', () => this.ok(fx.dashboard));
+
+    this.on('GET', '/actors/summary', () => {
+      const verified = fx.actors.filter((actor) => actor.verification.status === 'verified');
+
+      return this.ok({
+        total: fx.actors.length,
+        verified: verified.length,
+        pending: fx.actors.length - verified.length,
+      });
+    });
+    this.on('GET', '/actors', ({ query, user }) => {
+      const search = query.get('search')?.toLowerCase() ?? '';
+      const rows = fx.actors
+        .filter((actor) => !search || actor.display_name.toLowerCase().includes(search))
+        .map((actor) =>
+          this.isBuyer(user) ? { ...actor, display_name: `Actor ${actor.pseudonym}` } : actor,
+        );
+
+      return this.page(rows, query);
+    });
+    this.on('GET', '/origins', ({ query }) => this.page(fx.origins, query));
+
+    this.on('GET', '/batches/:code/genealogy', ({ params, query, user }) => {
+      const view = this.isBuyer(user) ? 'buyer' : ((query.get('view') ?? 'full') as GenealogyView);
+      const genealogy = fx.genealogyFor(params[0]!, view);
+
+      return genealogy ? this.ok(genealogy) : this.error(404, 'Batch not found.');
+    });
+    this.on('GET', '/batches/:code/events', ({ params, query }) => {
+      const events = fx.batchEvents[params[0]!];
+
+      return events ? this.page(events, query) : this.error(404, 'Batch not found.');
+    });
+
+    this.on('GET', '/validation-runs/lots', ({ query }) => this.page(fx.lotValidations, query));
+    this.on('GET', '/validation-runs/latest', ({ query }) => {
+      const run = fx.validationRuns[query.get('batch_code') ?? ''];
+
+      return run ? this.ok(run) : this.error(404, 'No validation run for this batch.');
+    });
+    this.on('POST', '/validation-runs', ({ body }) => {
+      const run = fx.validationRuns[String(body.batch_code ?? '')];
+
+      if (!run) {
+        return this.error(422, 'The given data was invalid.', {
+          batch_code: ['No batch with this code exists in this workspace.'],
+        });
+      }
+
+      return this.ok({ ...run, checked_at: new Date().toISOString() }, 'Validation complete.', 201);
+    });
+
+    this.on('GET', '/documents', ({ query }) => {
+      const rows = fx.documents.map(({ id, number, batch_code, type_label, issued_at }) => ({
+        id,
+        number,
+        batch_code,
+        type_label,
+        issued_at,
+      }));
+
+      return this.page(rows, query);
+    });
+    this.on('GET', '/documents/:id', ({ params }) => {
+      const document = fx.documents.find((doc) => doc.id === params[0]);
+
+      return document ? this.ok(document) : this.error(404, 'Document not found.');
+    });
+    this.on('POST', '/documents', ({ body }) => {
+      const run = Object.values(fx.validationRuns).find((r) => r.id === body.validation_run_id);
+
+      if (!run || run.status !== 'met') {
+        return this.error(422, 'Only a run with every requirement met can produce a certificate.');
+      }
+
+      return this.ok(fx.documents[0], 'Certificate generated.', 201);
+    });
+
+    this.on('GET', '/profiles', ({ query }) => this.page(fx.profiles, query));
+    this.on('GET', '/profile-versions/:id', ({ params }) => {
+      const version = fx.profileVersions.find((candidate) => candidate.id === params[0]);
+
+      return version ? this.ok(version) : this.error(404, 'Profile version not found.');
+    });
+    this.on('GET', '/data-dictionary', ({ query }) => this.page(fx.dictionary, query));
+
+    this.on('GET', '/members', ({ query }) => this.page(fx.members, query));
+    this.on('GET', '/access-logs', ({ query }) => this.page(fx.accessLog, query));
+
+    this.on(
+      'GET',
+      '/public/crates/:code',
+      ({ params }) => {
+        const crate = fx.publicCrates[params[0]!.toUpperCase()];
+
+        return crate ? this.ok(crate) : this.error(404, 'We could not find a crate with that code.');
+      },
+      false,
+    );
+  }
+
+  private login(body: Record<string, unknown>): Response {
+    const match = fx.users.find(
+      (user) => user.email === String(body.email ?? '').toLowerCase() && user.password === body.password,
+    );
+
+    if (!match) {
+      return this.error(422, 'These credentials do not match our records.', {
+        email: ['These credentials do not match our records.'],
+      });
+    }
+
+    const { password: _password, ...user } = match;
+
+    return this.ok({ token: MockApi.tokenFor(user), expires_at: null, user }, 'Login successful.');
+  }
+
+  private isBuyer(user: User | null): boolean {
+    return user?.access_level === 'buyer_auditor';
+  }
+
+  private page<T>(rows: T[], query: URLSearchParams): Response {
+    const perPage = Math.min(Math.max(Number(query.get('per_page')) || 15, 1), MAX_PER_PAGE);
+    const lastPage = Math.max(Math.ceil(rows.length / perPage), 1);
+    const currentPage = Math.min(Math.max(Number(query.get('page')) || 1, 1), lastPage);
+    const start = (currentPage - 1) * perPage;
+    const slice = rows.slice(start, start + perPage);
+
+    return this.json(200, {
+      status: 'success',
+      status_code: 200,
+      message: 'OK',
+      data: slice,
+      meta: {
+        current_page: currentPage,
+        last_page: lastPage,
+        per_page: perPage,
+        total: rows.length,
+        from: slice.length ? start + 1 : null,
+        to: slice.length ? start + slice.length : null,
+      },
+    });
+  }
+
+  private ok<T>(data: T, message = 'OK', status = 200): Response {
+    return this.json(status, { status: 'success', status_code: status, message, data });
+  }
+
+  private error(status: number, message: string, errors?: Record<string, string[]>): Response {
+    return this.json(status, { status: 'error', status_code: status, message, data: null, errors });
+  }
+
+  private json<T>(status: number, payload: Envelope<T>): Response {
+    return new Response(JSON.stringify(payload), {
+      status,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+}

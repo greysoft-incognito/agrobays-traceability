@@ -1,0 +1,19 @@
+{
+  "name": "@agrobays/api-client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./mock": "./src/mock/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@agrobays/config": "workspace:*",
+    "typescript": "~5.9.3",
+    "vitest": "^4.0.0"
+  }
+}
