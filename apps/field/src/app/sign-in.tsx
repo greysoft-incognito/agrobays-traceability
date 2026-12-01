@@ -1,12 +1,11 @@
 import { router } from 'expo-router';
 import { ArrowRight, Phone } from 'lucide-react-native';
 import { useState } from 'react';
-import { TextInput, View } from 'react-native';
 
 import { useFieldApp } from '@/FieldAppProvider';
 import { ApiError } from '@/sync/types';
-import { AuthLayout, Bubble, Button, Card, OfflineNote, Row, Text } from '@/ui/components';
-import { colors, fonts, noOutline, radii } from '@/ui/theme';
+import { AuthLayout, Bubble, Button, Card, InputBox, OfflineNote, Text } from '@/ui/components';
+import { colors } from '@/ui/theme';
 
 export default function SignInScreen() {
   const app = useFieldApp();
@@ -53,45 +52,25 @@ export default function SignInScreen() {
         <Text variant="eyebrow" nativeID="phone-label">
           Phone number
         </Text>
-        <Row gap={10}>
-          <View
-            style={{
-              height: 58,
-              paddingHorizontal: 16,
-              borderRadius: radii.md,
-              backgroundColor: colors.canvas,
-              justifyContent: 'center',
-            }}
-          >
-            <Text weight="bold" style={{ fontSize: 18 }}>
+        <InputBox
+          accessibilityLabelledBy="phone-label"
+          height={58}
+          fontSize={18}
+          invalid={!!error}
+          prefix={
+            <Text weight="bold" color={colors.inkMuted} style={{ fontSize: 18 }}>
               +234
             </Text>
-          </View>
-          <TextInput
-            accessibilityLabelledBy="phone-label"
-            value={phone}
-            onChangeText={setPhone}
-            placeholder="803 000 0000"
-            placeholderTextColor={colors.inkFaint}
-            keyboardType="phone-pad"
-            textContentType="telephoneNumber"
-            autoComplete="tel"
-            autoFocus
-            onSubmitEditing={() => ready && submit()}
-            style={{
-              flex: 1,
-              height: 58,
-              paddingHorizontal: 16,
-              borderRadius: radii.md,
-              backgroundColor: colors.canvas,
-              fontFamily: fonts.bold,
-              fontSize: 18,
-              color: colors.ink,
-              minWidth: 0,
-              ...noOutline,
-            }}
-          />
-        </Row>
+          }
+          value={phone}
+          onChangeText={setPhone}
+          placeholder="803 000 0000"
+          keyboardType="phone-pad"
+          textContentType="telephoneNumber"
+          autoComplete="tel"
+          autoFocus
+          onSubmitEditing={() => ready && submit()}
+        />
         {error ? (
           <Text weight="semibold" color={colors.danger} accessibilityLiveRegion="polite">
             {error}
