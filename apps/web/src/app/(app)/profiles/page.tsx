@@ -1,7 +1,8 @@
 import type { Profile, ProfileVersion } from '@agrobays/api-client';
 import { Card, Chip, PageHeader, cn } from '@agrobays/ui/web';
-import { Home, Leaf, Lock, ShieldCheck, Trees, type LucideIcon } from 'lucide-react';
+import { BookOpen, Home, Leaf, Lock, ShieldCheck, Trees, TriangleAlert, type LucideIcon } from 'lucide-react';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { Suspense } from 'react';
 import { Block, PageHeaderSkeleton, PanelSkeleton } from '@/components/common/Skeletons';
 import { api, guard } from '@/lib/api';
@@ -16,22 +17,27 @@ const profileIcons: Record<string, LucideIcon> = {
 
 const iconTones = ['bg-info-bg text-info-ink', 'bg-warning-bg text-warning-ink'];
 
-export default function ProfilesPage() {
+export default function ProfilesPage({ searchParams }: PageProps<'/profiles'>) {
   return (
     <Suspense fallback={<ProfilesSkeleton />}>
-      <Profiles />
+      <Profiles searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Profiles() {
+async function Profiles({ searchParams }: Pick<PageProps<'/profiles'>, 'searchParams'>) {
+  const query = await searchParams;
   const client = await api();
   const [profiles, dictionary] = await Promise.all([
     guard(client.profiles.list({ per_page: 50 })),
     guard(client.profiles.dictionary({ per_page: 100 })),
   ]);
-  const enabled = profiles.data.find((profile) => profile.status === 'enabled' && profile.latest_version_id);
-  const version = enabled?.latest_version_id ? await guard(client.profiles.version(enabled.latest_version_id)) : null;
+  const built = profiles.data.filter((profile) => profile.latest_version_id);
+  const selected =
+    built.find((profile) => profile.slug === query.profile) ??
+    built.find((profile) => profile.status === 'enabled') ??
+    built[0];
+  const version = selected?.latest_version_id ? await guard(client.profiles.version(selected.latest_version_id)) : null;
 
   return (
     <>
@@ -39,7 +45,12 @@ async function Profiles() {
 
       <section aria-label="Profile library" className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-5">
         {profiles.data.map((profile, index) => (
-          <ProfileCard key={profile.slug} profile={profile} toneIndex={index} />
+          <ProfileCard
+            key={profile.slug}
+            profile={profile}
+            toneIndex={index}
+            selected={profile.slug === selected?.slug}
+          />
         ))}
       </section>
 
@@ -70,12 +81,16 @@ async function Profiles() {
   );
 }
 
-function ProfileCard({ profile, toneIndex }: { profile: Profile; toneIndex: number }) {
+function ProfileCard({ profile, toneIndex, selected }: { profile: Profile; toneIndex: number; selected: boolean }) {
   const Icon = profileIcons[profile.slug] ?? Leaf;
   const enabled = profile.status === 'enabled';
 
-  return (
-    <Card tone={enabled ? 'forest' : 'surface'} as="article" className="flex flex-col gap-3.5 p-6">
+  const card = (
+    <Card
+      tone={enabled ? 'forest' : 'surface'}
+      as="article"
+      className={cn('flex h-full flex-col gap-3.5 p-6', selected && 'ring-2 ring-lime ring-offset-2 ring-offset-canvas')}
+    >
       <div className="flex items-center justify-between">
         <span
           aria-hidden="true"
@@ -97,6 +112,22 @@ function ProfileCard({ profile, toneIndex }: { profile: Profile; toneIndex: numb
       </p>
     </Card>
   );
+
+  if (!profile.latest_version_id) {
+    return card;
+  }
+
+  return (
+    <Link
+      href={`/profiles?profile=${encodeURIComponent(profile.slug)}`}
+      aria-current={selected ? 'true' : undefined}
+      aria-label={`Show the ${profile.name} contract`}
+      className="rounded-card"
+      scroll={false}
+    >
+      {card}
+    </Link>
+  );
 }
 
 function ContractCard({ version }: { version: ProfileVersion }) {
@@ -108,6 +139,8 @@ function ContractCard({ version }: { version: ProfileVersion }) {
     { title: 'Submission', body: version.contract.submission },
   ];
   const next = (Number(version.version) + 0.1).toFixed(1);
+  const sources = Object.entries(version.contract.sources ?? {});
+  const advice = version.contract.advisor_review ?? [];
 
   return (
     <Card aria-labelledby="contract-h" className="flex flex-col gap-[18px] p-7">
@@ -141,6 +174,35 @@ function ContractCard({ version }: { version: ProfileVersion }) {
           </li>
         ))}
       </ol>
+      {sources.length ? (
+        <section aria-labelledby="sources-h" className="flex flex-col gap-3">
+          <h3 id="sources-h" className="m-0 flex items-center gap-2 text-[15px] font-bold">
+            <BookOpen aria-hidden="true" size={17} className="text-forest-soft" />
+            Where each rule comes from
+          </h3>
+          <dl className="m-0 grid grid-cols-[minmax(160px,max-content)_1fr] gap-x-5 gap-y-2.5">
+            {sources.map(([rule, citation]) => (
+              <div key={rule} className="contents">
+                <dt className="font-mono text-xs leading-6 font-semibold text-ink-soft">{rule}</dt>
+                <dd className="m-0 text-[13px] leading-6 text-muted">{citation}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ) : null}
+      {advice.length ? (
+        <section aria-labelledby="advice-h" className="flex flex-col gap-3 rounded-2xl bg-warning-bg/60 p-5">
+          <h3 id="advice-h" className="m-0 flex items-center gap-2 text-[15px] font-bold text-warning-ink">
+            <TriangleAlert aria-hidden="true" size={17} />
+            For a compliance advisor to confirm
+          </h3>
+          <ul className="m-0 flex list-disc flex-col gap-1.5 pl-5 text-[13px] leading-relaxed text-ink-soft">
+            {advice.map((point) => (
+              <li key={point}>{point}</li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </Card>
   );
 }
