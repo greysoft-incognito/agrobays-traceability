@@ -10,8 +10,8 @@ export async function WorkspaceCard() {
         <Egg aria-hidden="true" size={18} />
       </span>
       <div className="flex min-w-0 flex-col">
-        <span className="truncate text-sm font-bold text-white">{user.tenant.name}</span>
-        <span className="truncate text-xs text-sage-dim">{user.tenant.active_profile}</span>
+        <span className="truncate text-sm font-bold text-white">{user.tenant?.name ?? 'No workspace'}</span>
+        <span className="truncate text-xs text-sage-dim">{user.tenant?.active_profile ?? 'No active profile'}</span>
       </div>
     </div>
   );

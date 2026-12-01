@@ -86,7 +86,7 @@ export function GenealogyGraph({ genealogy }: { genealogy: Genealogy }) {
       <div className="dot-grid overflow-x-auto rounded-2xl p-5">
         <div className="flex min-w-[900px] items-start">
           {genealogy.stages.map((column, index) => {
-            const Icon = stageIcons[column.stage] ?? Package;
+            const Icon = stageIcons[column.stage as Stage] ?? Package;
 
             return (
               <Fragment key={column.stage}>

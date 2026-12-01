@@ -1,19 +1,14 @@
-import type { Actor, ActorRole, Origin } from '@agrobays/api-client';
+import type { ActorType, Origin } from '@agrobays/api-client';
 import type { Tone } from '@agrobays/ui/tokens';
 
-export const roleLabels: Record<ActorRole, string> = {
+export const roleLabels: Record<ActorType, string> = {
   producer: 'Producer',
   aggregator: 'Aggregator',
   processor: 'Processor',
   distributor: 'Distributor',
-  inspector: 'Hygiene inspector',
+  transporter: 'Transporter',
   buyer: 'Buyer',
-};
-
-export const loginLabels: Record<Actor['login_method'], string> = {
-  phone_otp: 'Phone · OTP',
-  email: 'Email',
-  shared_device: 'Shared device',
+  agent: 'Field agent',
 };
 
 export const precisionLooks: Record<Origin['precision']['level'], { label: string; tone: Tone }> = {

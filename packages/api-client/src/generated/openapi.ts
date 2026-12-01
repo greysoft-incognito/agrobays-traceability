@@ -1,0 +1,3539 @@
+/**
+ * Generated from the Agrobays API OpenAPI spec by `pnpm generate`. Do not edit by hand.
+ * Source: https://raw.githubusercontent.com/greysoft-incognito/agrobays-traceability-api/main/docs/openapi.json
+ */
+// @ts-nocheck
+export interface paths {
+    "/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            api: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/update-profile-picture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Update the user profile picture */
+        post: operations["update.profile.picture"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/update-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Update the user password */
+        post: operations["update.password"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Display a listing of the resource */
+        get: operations["index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/{identifier}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update the specified resource in storage */
+        put: operations["update"];
+        post?: never;
+        /** Mark the user for deletion */
+        delete: operations["destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/actors/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Counts of actors by type and by verification status */
+        get: operations["actors.summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/actors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List actors, filtered by type, verification status or a code/pseudonym search */
+        get: operations["actors.index"];
+        put?: never;
+        /** Register an actor with their identity */
+        post: operations["actors.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/actors/{actor}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["actors.show"];
+        /** Change an actor's roles, site or verification status */
+        put: operations["actors.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign in with email and password and receive an API token */
+        post: operations["login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in user in the active tenant */
+        get: operations["auth.me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Destroy an authenticated session */
+        post: operations["auth.logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["authenticated.devices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/devices/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Destroy all selected authenticated sessions */
+        post: operations["devices.logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Destroy an authenticated session */
+        post: operations["logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List batches, newest first. Filter by `kind`, `origin_id` or a code prefix in `q` */
+        get: operations["batches.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/batches/{batch}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["batches.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/batches/{batch}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The batch's history, oldest first: events on the batch and on everything upstream of it,
+         *     from harvest on. Pass `scope=own` for events on this batch only
+         */
+        get: operations["batches.events"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/batches/{batch}/genealogy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The backward genealogy in stage columns, for display. `view=buyer` shows pseudonyms;
+         *     members who can't see identities always get that view
+         */
+        get: operations["batches.genealogy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/batches/{batch}/trace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every batch upstream (`direction=backward`, the default) or downstream (`forward`) of this
+         *     one, with the share of this batch each accounts for or received
+         */
+        get: operations["batches.trace"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/commodities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Commodity types configured for the tenant */
+        get: operations["commodities.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/configurations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Display a listing of the resource */
+        get: operations["configurations.index"];
+        put?: never;
+        /** Save the configuration */
+        post: operations["configurations.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/configurations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Display the specified resource */
+        get: operations["configurations.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/data-dictionary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The tenant's data dictionary, optionally for one group (such as `hygiene`) or subject */
+        get: operations["data-dictionary.index"];
+        put?: never;
+        /** Add a tenant-owned dictionary key */
+        post: operations["data-dictionary.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List events, newest first. Filter by `type`, `status` (accepted, flagged) or `current=1`
+         *     to leave out events a correction replaced
+         */
+        get: operations["events.index"];
+        put?: never;
+        /**
+         * Record one event. The body is validated against the published event schemas, then projected
+         *     into the genealogy. Sending the same id again returns the stored event with 200; the same id
+         *     with different data is a 409. Quantity problems do not reject the event: it is stored with
+         *     status `flagged` and a list of flags
+         */
+        post: operations["events.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/events/{event}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["events.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/schemas/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List published event payload schemas */
+        get: operations["schemas.events.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/schemas/events/examples/{type}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download an example payload for an event type */
+        get: operations["schemas.events.example"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/schemas/events/{file}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download a raw JSON Schema file: `harvest.collected.json` for the newest version,
+         *     `harvest.collected.v1.json` for a pinned one, or `envelope.v1.json` / `common.v1.json`
+         */
+        get: operations["schemas.events.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/facts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Facts about one subject. Pass `current=1` for only the newest value per key */
+        get: operations["facts.index"];
+        put?: never;
+        /** Record a fact checked against the data dictionary */
+        post: operations["facts.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/reset-password/check-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Handle an incoming check password request */
+        post: operations["password.code.check"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Handle an incoming new password request */
+        post: operations["password.update"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Display a listing of the resource */
+        get: operations["notifications.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/notifications/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove the specified resource from storage */
+        delete: operations["notifications.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/configurations/notifications/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Display a listing of the resource */
+        get: operations["templates.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/configurations/notifications/templates/{template}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Display the specified resource */
+        get: operations["templates.show"];
+        /** Update the specified resource in storage */
+        put: operations["templates.update"];
+        post?: never;
+        delete: operations["templates.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/origins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List origins, optionally for one actor or of one kind */
+        get: operations["origins.index"];
+        put?: never;
+        /** Register an origin from a GeoJSON Point (point, facility) or Polygon (plot) */
+        post: operations["origins.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/origins/{origin}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["origins.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/forgot-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Handle an incoming password reset link request */
+        post: operations["password.email"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/otp/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a sign-in code by SMS. Always answers the same way, whether or not the phone is registered */
+        post: operations["auth.otp.request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/otp/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Exchange a sign-in code for a long-lived device token and the field actor */
+        post: operations["auth.otp.verify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Handle an incoming registration request */
+        post: operations["register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/register/preflight/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Log the newly registered user in */
+        get: operations["register.preflight"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["sites.index"];
+        put?: never;
+        post: operations["sites.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Display a listing of the resource */
+        get: operations["users.index"];
+        put?: never;
+        /** Store a newly created resource in storage */
+        post: operations["users.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/users/{user}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Display the specified resource */
+        get: operations["users.show"];
+        /** Update the specified resource in storage */
+        put: operations["users.update"];
+        post?: never;
+        /** Remove the specified resource from storage */
+        delete: operations["users.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/verify/with-code/{type}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ping the verification notification to know the status */
+        get: operations["verification.show"];
+        /** Mark the authenticated user's email address as verified */
+        put: operations["verification.update"];
+        /** Send a new email verification notification */
+        post: operations["verification.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+}
+export type webhooks = Record<string, never>;
+export interface components {
+    schemas: {
+        /** ActorCollection */
+        ActorCollection: components["schemas"]["ActorResource"][];
+        /** ActorResource */
+        ActorResource: {
+            id: string;
+            code: string;
+            type: components["schemas"]["ActorType"];
+            roles: Record<string, never>;
+            pseudonym: string;
+            verification_status: components["schemas"]["VerificationStatus"];
+            site_id: string | null;
+            user_id: number | null;
+            identity?: {
+                legal_name: string | null;
+                phone: string | null;
+                documents: unknown[];
+            };
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
+        };
+        /** ActorSummaryResource */
+        ActorSummaryResource: {
+            total: string;
+            by_type: {
+                [key: string]: number;
+            };
+            by_verification_status: {
+                [key: string]: number;
+            };
+        };
+        /**
+         * ActorType
+         * @enum {string}
+         */
+        ActorType: "producer" | "aggregator" | "processor" | "distributor" | "transporter" | "buyer" | "agent";
+        /** AuthSessionResource */
+        AuthSessionResource: {
+            token: string;
+            expires_at: string | null;
+            abilities: string;
+            user: components["schemas"]["UserResource"];
+            actor?: components["schemas"]["FieldActorResource"] | null;
+        };
+        /** BatchCollection */
+        BatchCollection: (components["schemas"]["BatchResource"] & Record<string, never>)[];
+        /**
+         * BatchKind
+         * @enum {string}
+         */
+        BatchKind: "harvest" | "lot" | "graded" | "crate";
+        /** BatchResource */
+        BatchResource: {
+            id: string;
+            code: string;
+            kind: components["schemas"]["BatchKind"];
+            stage: string;
+            quantity: number;
+            unit: string;
+            allocated: number;
+            remaining: unknown;
+            grade: string | null;
+            custody_model: components["schemas"]["CustodyModel"] | null;
+            commodity?: {
+                key: string;
+                name: string;
+            } | null;
+            origin?: {
+                id: string;
+                code: string;
+                name: string | null;
+            } | null;
+            /** Format: date-time */
+            produced_at: string;
+            dispatch_code: string | null;
+            /** Format: date-time */
+            dispatched_at: string | null;
+            holder_ref: string | null;
+            /** Format: date-time */
+            delivered_at: string | null;
+            created_by_event_id: string;
+        };
+        /**
+         * CaptureMethod
+         * @enum {string}
+         */
+        CaptureMethod: "gps" | "map_drawn" | "imported";
+        /** CommodityTypeCollection */
+        CommodityTypeCollection: components["schemas"]["CommodityTypeResource"][];
+        /** CommodityTypeResource */
+        CommodityTypeResource: {
+            key: string;
+            name: string;
+            unit: string;
+            pieces_per_unit: number | null;
+            piece_name: string | null;
+            grades: string[];
+            stages: string[];
+        };
+        /** Configuration */
+        Configuration: {
+            id: number;
+            key: string;
+            title: string | null;
+            type: unknown;
+            group: string;
+            value: unknown;
+            count: number | null;
+            max: number | null;
+            col: number | null;
+            hint: string | null;
+            autogrow: boolean;
+            secret: boolean;
+            choices: string | null;
+            multiple: boolean;
+        };
+        /**
+         * CustodyModel
+         * @enum {string}
+         */
+        CustodyModel: "identity_preserved" | "segregated" | "mass_balance";
+        /** DictionaryKeyCollection */
+        DictionaryKeyCollection: components["schemas"]["DictionaryKeyResource"][];
+        /** DictionaryKeyResource */
+        DictionaryKeyResource: {
+            key: string;
+            label: string;
+            group: string;
+            value_type: components["schemas"]["ValueType"];
+            unit: string | null;
+            options: string[];
+            subjects: string[];
+            owner: string;
+            help: string | null;
+        };
+        /** EventCollection */
+        EventCollection: components["schemas"]["EventResource"][];
+        /** EventResource */
+        EventResource: {
+            id: string;
+            type: string;
+            stage: string;
+            schema_version: number;
+            summary: string;
+            status: string;
+            flags: {
+                flag: string;
+                detail: string;
+            }[];
+            actor_id: number | null;
+            device_id: string | null;
+            site_id: string | null;
+            /** Format: date-time */
+            occurred_at: string;
+            /** Format: date-time */
+            recorded_at: string;
+            supersedes: string | null;
+            superseded_by?: string | null;
+            payload: unknown[];
+        };
+        /** EventSchemaCollection */
+        EventSchemaCollection: components["schemas"]["EventSchemaResource"][];
+        /** EventSchemaResource */
+        EventSchemaResource: {
+            type: string;
+            stage: string;
+            version: string;
+            url: string;
+            example_url: string;
+        };
+        /** FactCollection */
+        FactCollection: components["schemas"]["FactResource"][];
+        /** FactResource */
+        FactResource: {
+            id: string;
+            subject_type: string;
+            subject_id: string;
+            key: string;
+            value: string | number | boolean | null;
+            unit: string | null;
+            evidence_file_id: number | null;
+            recorded_by: number | null;
+            event_id: string | null;
+            /** Format: date-time */
+            recorded_at: string;
+        };
+        /**
+         * FactSubject
+         * @enum {string}
+         */
+        FactSubject: "actor" | "origin" | "batch";
+        /** FieldActorResource */
+        FieldActorResource: {
+            id: string;
+            code: string;
+            name: string | null;
+            type: components["schemas"]["ActorType"];
+            roles: Record<string, never>;
+            tenant: {
+                id: string;
+                name: string;
+            } | null;
+            site: components["schemas"]["SiteResource"] | null;
+        };
+        /** GenealogyResource */
+        GenealogyResource: {
+            root: string;
+            root_label: string;
+            /** @enum {string} */
+            view: "full" | "buyer";
+            traced_origins: number;
+            stages: {
+                stage: string;
+                label: string;
+                nodes: {
+                    code: string;
+                    stage: string;
+                    quantity: number;
+                    unit: string;
+                    title: string;
+                    lines: string[];
+                    occurred_at: string;
+                    custody_model: string | null;
+                    on_path: boolean;
+                    selected: boolean;
+                    share: number | null;
+                    group_count?: number;
+                }[];
+            }[];
+            links: {
+                from: string;
+                to: string;
+                /** @enum {string} */
+                kind: "merge" | "split" | "transform";
+                quantity: number;
+            }[];
+            detail: {
+                commodity_label: string;
+                origin: string;
+                location: string;
+                producer: string;
+                inspector: string | null;
+                share: string;
+            };
+            privacy_note: string;
+        };
+        /**
+         * HttpStatus
+         * @description HTTP Status codes.
+         * @enum {integer}
+         */
+        HttpStatus: 200 | 201 | 202 | 204 | 400 | 401 | 403 | 404 | 405 | 409 | 422 | 429 | 500;
+        /** LoginRequest */
+        LoginRequest: {
+            /** Format: email */
+            email: string;
+            password: string;
+        };
+        /** MessageBag */
+        MessageBag: {
+            [key: string]: string[];
+        };
+        /** NotificationCollection */
+        NotificationCollection: components["schemas"]["NotificationCollection"][];
+        /** NotificationTemplateCollection */
+        NotificationTemplateCollection: components["schemas"]["NotificationTemplateResource"][];
+        /** NotificationTemplateResource */
+        NotificationTemplateResource: {
+            id: number;
+            key: string;
+            subject: string;
+            plain: string;
+            html: string;
+            args: {
+                [key: string]: string;
+            };
+            active: boolean;
+            allowed: string | null;
+        };
+        /** OriginCollection */
+        OriginCollection: components["schemas"]["OriginResource"][];
+        /**
+         * OriginKind
+         * @enum {string}
+         */
+        OriginKind: "point" | "polygon" | "facility";
+        /** OriginResource */
+        OriginResource: {
+            id: string;
+            code: string;
+            name: string;
+            kind: components["schemas"]["OriginKind"];
+            actor_id: string;
+            site_id: string | null;
+            /** @description GeoJSON Point or Polygon in WGS84, exactly as captured. */
+            geometry: {
+                /** @enum {string} */
+                type: "Point" | "Polygon";
+                coordinates: unknown[];
+            };
+            accuracy_m: number | null;
+            capture_method: components["schemas"]["CaptureMethod"];
+            /** @description Plot area in hectares, for polygons only. */
+            area_ha: number | null;
+            actor?: components["schemas"]["ActorResource"];
+            /** Format: date-time */
+            created_at: string | null;
+        };
+        /** SiteCollection */
+        SiteCollection: components["schemas"]["SiteResource"][];
+        /**
+         * SiteKind
+         * @enum {string}
+         */
+        SiteKind: "farm" | "collection_point" | "cold_room" | "depot" | "office";
+        /** SiteResource */
+        SiteResource: {
+            id: string;
+            code: string;
+            name: string;
+            kind: components["schemas"]["SiteKind"];
+        };
+        /** StoreActorRequest */
+        StoreActorRequest: {
+            type: components["schemas"]["ActorType"];
+            roles?: components["schemas"]["ActorType"][];
+            legal_name: string;
+            phone?: string | null;
+            documents?: {
+                kind: string;
+                number: string;
+            }[] | null;
+            /** Format: uuid */
+            site_id?: string | null;
+            user_id?: number | null;
+        };
+        /** StoreDictionaryKeyRequest */
+        StoreDictionaryKeyRequest: {
+            key: string;
+            label: string;
+            group?: string;
+            value_type: components["schemas"]["ValueType"];
+            unit?: string | null;
+            options?: string[];
+            subjects: components["schemas"]["FactSubject"][];
+            help?: string | null;
+        };
+        /**
+         * StoreEventRequest
+         * @description An event envelope. The full shape is checked against the published JSON Schemas
+         *     (`/schemas/events/envelope.v1.json` and the payload schema of its type).
+         */
+        StoreEventRequest: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "origin.registered" | "production.recorded" | "harvest.collected" | "lot.received" | "storage.recorded" | "lot.graded" | "crates.packed" | "labels.printed" | "dispatch.sent" | "crate.assigned" | "entry.corrected";
+            stage: string;
+            schema_version: number;
+            /** Format: date-time */
+            occurred_at: string;
+            site_id?: string | null;
+            batch_refs?: string[];
+            /** Format: uuid */
+            supersedes?: string | null;
+            payload: string[];
+        };
+        /** StoreFactRequest */
+        StoreFactRequest: {
+            subject_type: components["schemas"]["FactSubject"];
+            /** Format: uuid */
+            subject_id: string;
+            key: string;
+            value: string;
+            unit?: string | null;
+            evidence_file_id?: number | null;
+        };
+        /** StoreOriginRequest */
+        StoreOriginRequest: {
+            /** Format: uuid */
+            actor_id: string;
+            /** Format: uuid */
+            site_id?: string | null;
+            name: string;
+            kind: components["schemas"]["OriginKind"];
+            geometry: {
+                /** @enum {string} */
+                type: "Point" | "Polygon";
+                coordinates: string[];
+            };
+            accuracy_m?: number | null;
+            capture_method: components["schemas"]["CaptureMethod"];
+        };
+        /** StoreSiteRequest */
+        StoreSiteRequest: {
+            name: string;
+            kind: components["schemas"]["SiteKind"];
+        };
+        /** TenantResource */
+        TenantResource: {
+            id: string;
+            name: string;
+            slug: string;
+            status: components["schemas"]["TenantStatus"];
+            commodity: string | null;
+            active_profile: string | null;
+        };
+        /**
+         * TenantStatus
+         * @enum {string}
+         */
+        TenantStatus: "active" | "suspended";
+        /**
+         * TraceDirection
+         * @enum {string}
+         */
+        TraceDirection: "backward" | "forward";
+        /** TraceEventCollection */
+        TraceEventCollection: components["schemas"]["TraceEventResource"][];
+        /** TraceEventResource */
+        TraceEventResource: {
+            id: string;
+            type: string;
+            stage: string;
+            summary: string;
+            status: string;
+            batch_code: string | null;
+            /** Format: date-time */
+            occurred_at: string;
+            /** Format: date-time */
+            recorded_at: string;
+            /** Format: date-time */
+            synced_at: string | null;
+            recorded_offline: boolean;
+            in_progress: boolean;
+        };
+        /** TraceStepCollection */
+        TraceStepCollection: components["schemas"]["TraceStepResource"][];
+        /** TraceStepResource */
+        TraceStepResource: {
+            code: string;
+            kind: components["schemas"]["BatchKind"];
+            stage: string;
+            quantity: number;
+            unit: string;
+            grade: string | null;
+            origin_id: string | null;
+            /** Format: date-time */
+            produced_at: string;
+            /** @description Links between the traced batch and this one. */
+            depth: number;
+            /** @description Fraction of the traced batch this batch accounts for (backward) or received (forward), 0 to 1. */
+            share: number;
+        };
+        /** UpdateActorRequest */
+        UpdateActorRequest: {
+            roles?: components["schemas"]["ActorType"][];
+            verification_status?: components["schemas"]["VerificationStatus"];
+            /** Format: uuid */
+            site_id?: string | null;
+        };
+        /** UserCollection */
+        UserCollection: components["schemas"]["UserResource"][];
+        /** UserResource */
+        UserResource: {
+            id: number;
+            name: string;
+            initials: string;
+            /** @enum {string|null} */
+            access_level: "producer" | "client_admin" | "buyer_auditor" | "operator" | null;
+            tenant: components["schemas"]["TenantResource"] | null;
+            username: string;
+            firstname: string;
+            lastname: string | null;
+            image: string;
+            email: string;
+            phone: string | null;
+            address: string | null;
+            country: string | null;
+            state: string | null;
+            city: string | null;
+            /** Format: date-time */
+            email_verified_at: string | null;
+            /** Format: date-time */
+            phone_verified_at: string | null;
+            /** Format: date-time */
+            deleting_at?: string;
+            /** Format: date-time */
+            last_attempt: string | null;
+            roles?: {
+                relations: [
+                    "roles"
+                ];
+            }[];
+            permissions?: unknown[];
+            user_data: string | null;
+            access_data: string | null;
+        };
+        /**
+         * ValueType
+         * @enum {string}
+         */
+        ValueType: "string" | "number" | "integer" | "boolean" | "date" | "enum" | "file";
+        /**
+         * VerificationStatus
+         * @enum {string}
+         */
+        VerificationStatus: "unverified" | "verified" | "rejected";
+    };
+    responses: {
+        /** @description Unauthenticated */
+        AuthenticationException: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description Error overview. */
+                    message: string;
+                };
+            };
+        };
+        /** @description Validation error */
+        ValidationException: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description Errors overview. */
+                    message: string;
+                    /** @description A detailed description of each field that failed validation. */
+                    errors: {
+                        [key: string]: string[];
+                    };
+                };
+            };
+        };
+        /** @description Not found */
+        ModelNotFoundException: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description Error overview. */
+                    message: string;
+                };
+            };
+        };
+    };
+    parameters: never;
+    requestBodies: never;
+    headers: never;
+    pathItems: never;
+}
+export type $defs = Record<string, never>;
+export interface operations {
+    "update.profile.picture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description Maximum file size: 1024 kilobytes.
+                     */
+                    image: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "update.password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    current_password: string;
+                    new_password: string;
+                    new_password_confirmation: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    index: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identifier: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    otp: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    destroy: {
+        parameters: {
+            query: {
+                reason: string;
+            };
+            header?: never;
+            path: {
+                identifier: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "actors.summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 200;
+                        message: string;
+                        data: components["schemas"]["ActorSummaryResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "actors.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 200;
+                        message: string;
+                        data: components["schemas"]["ActorCollection"];
+                        meta?: {
+                            current_page: number;
+                            last_page: number;
+                            per_page: number;
+                            total: number;
+                            from: number | null;
+                            to: number | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "actors.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreActorRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 201;
+                        message: string;
+                        data: components["schemas"]["ActorResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "actors.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The actor ID */
+                actor: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 200;
+                        message: string;
+                        data: components["schemas"]["ActorResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "actors.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The actor ID */
+                actor: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateActorRequest"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 202;
+                        message: string;
+                        data: components["schemas"]["ActorResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginRequest"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 202;
+                        message: string;
+                        data: components["schemas"]["AuthSessionResource"];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "auth.me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 200;
+                        message: string;
+                        data: components["schemas"]["UserResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "auth.logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "authenticated.devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 200;
+                        message: string;
+                        data: {
+                            /** @constant */
+                            message: "Tokens retrieved successfully";
+                            data: string[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "devices.logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    token_ids: string[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    logout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "batches.index": {
+        parameters: {
+            query?: {
+                kind?: components["schemas"]["BatchKind"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 200;
+                        message: string;
+                        data: components["schemas"]["BatchCollection"];
+                        meta?: {
+                            current_page: number;
+                            last_page: number;
+                            per_page: number;
+                            total: number;
+                            from: number | null;
+                            to: number | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "batches.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The batch code */
+                batch: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 200;
+                        message: string;
+                        data: components["schemas"]["BatchResource"] & Record<string, never>;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "batches.events": {
+        parameters: {
+            query?: {
+                scope?: "lineage" | "own" | null;
+            };
+            header?: never;
+            path: {
+                /** @description The batch code */
+                batch: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 200;
+                        message: string;
+                        data: components["schemas"]["TraceEventCollection"];
+                        meta?: {
+                            current_page: number;
+                            last_page: number;
+                            per_page: number;
+                            total: number;
+                            from: number | null;
+                            to: number | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "batches.genealogy": {
+        parameters: {
+            query?: {
+                view?: "full" | "buyer" | null;
+            };
+            header?: never;
+            path: {
+                /** @description The batch code */
+                batch: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 200;
+                        message: string;
+                        data: components["schemas"]["GenealogyResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "batches.trace": {
+        parameters: {
+            query?: {
+                direction?: components["schemas"]["TraceDirection"] | null;
+                page?: number;
+            };
+            header?: never;
+            path: {
+                /** @description The batch code */
+                batch: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 200;
+                        message: string;
+                        data: components["schemas"]["TraceStepCollection"];
+                        meta?: {
+                            current_page: number;
+                            last_page: number;
+                            per_page: number;
+                            total: number;
+                            from: number | null;
+                            to: number | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "commodities.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 200;
+                        message: string;
+                        data: components["schemas"]["CommodityTypeCollection"];
+                        meta?: {
+                            current_page: number;
+                            last_page: number;
+                            per_page: number;
+                            total: number;
+                            from: number | null;
+                            to: number | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "configurations.index": {
+        parameters: {
+            query?: {
+                group?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 200;
+                        message: string;
+                        data: {
+                            data: components["schemas"]["Configuration"][] | string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "configurations.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @default false */
+                    group?: boolean;
+                };
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 202;
+                        message: string;
+                        data: {
+                            data: components["schemas"]["Configuration"][] | string;
+                            config: string;
+                            /** @constant */
+                            message: "Configuration Saved!";
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "configurations.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string | number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 200;
+                        message: string;
+                        data: {
+                            data: components["schemas"]["Configuration"] | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "data-dictionary.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 200;
+                        message: string;
+                        data: components["schemas"]["DictionaryKeyCollection"];
+                        meta?: {
+                            current_page: number;
+                            last_page: number;
+                            per_page: number;
+                            total: number;
+                            from: number | null;
+                            to: number | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "data-dictionary.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreDictionaryKeyRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 201;
+                        message: string;
+                        data: components["schemas"]["DictionaryKeyResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "events.index": {
+        parameters: {
+            query?: {
+                current?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 200;
+                        message: string;
+                        data: components["schemas"]["EventCollection"];
+                        meta?: {
+                            current_page: number;
+                            last_page: number;
+                            per_page: number;
+                            total: number;
+                            from: number | null;
+                            to: number | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "events.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreEventRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "events.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The event ID */
+                event: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 200;
+                        message: string;
+                        data: components["schemas"]["EventResource"] & Record<string, never>;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "schemas.events.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 200;
+                        message: string;
+                        data: components["schemas"]["EventSchemaCollection"];
+                        meta?: {
+                            current_page: number;
+                            last_page: number;
+                            per_page: number;
+                            total: number;
+                            from: number | null;
+                            to: number | null;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "schemas.events.example": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                type: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description An error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example
+                         */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "schemas.events.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/schema+json": string;
+                };
+            };
+            /** @description An error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example
+                         */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "facts.index": {
+        parameters: {
+            query: {
+                subject_type: components["schemas"]["FactSubject"];
+                subject_id: string;
+                current?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 200;
+                        message: string;
+                        data: components["schemas"]["FactCollection"];
+                        meta?: {
+                            current_page: number;
+                            last_page: number;
+                            per_page: number;
+                            total: number;
+                            from: number | null;
+                            to: number | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "facts.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreFactRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 201;
+                        message: string;
+                        data: components["schemas"]["FactResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "password.code.check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 202;
+                        message: string;
+                        data: {
+                            /** @constant */
+                            message: "Your reset code is valid, you can change your password now.";
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "password.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    code: string;
+                    password: string;
+                    password_confirmation: string;
+                };
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 202;
+                        message: string;
+                        data: {
+                            /** @constant */
+                            message: "Your password has successfully been chaged.";
+                        };
+                    } | {
+                        /** @constant */
+                        status: "error";
+                        /** @constant */
+                        status_code: 202;
+                        message: string;
+                        data: {
+                            /** @constant */
+                            message: "An error occured.";
+                            errors: {
+                                /** @constant */
+                                code: "The link you followed has expired, please request a new reset link.";
+                            };
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "notifications.index": {
+        parameters: {
+            query?: {
+                limit?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `NotificationCollection` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["NotificationCollection"];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            current_page: number;
+                            from: number | null;
+                            last_page: number;
+                            /** @description Generated paginator links. */
+                            links: {
+                                url: string | null;
+                                label: string;
+                                active: boolean;
+                            }[];
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description Number of the last item in the slice. */
+                            to: number | null;
+                            /** @description Total number of items being paginated. */
+                            total: number;
+                        };
+                        /** @enum {string} */
+                        message: "Data Fetched." | "Created." | "Accepted." | "Conflict." | "We are sorry, but you do not have permission to perform this action." | "The requested resource was not found." | "No Content." | "Something went wrong." | "Unauthenticated: Please login to continue." | "Whoops! Something went wrong on our end. Please try again later." | "You have made too many requests. Please try again later." | "The requested method is not allowed." | "The given data was invalid." | "Not found.";
+                        /** @constant */
+                        status: "success";
+                        status_code: components["schemas"]["HttpStatus"];
+                        stats: {
+                            read: number;
+                            unread: number;
+                            important: number;
+                        };
+                        important: components["schemas"]["NotificationCollection"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "notifications.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `NotificationCollection` */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["NotificationCollection"];
+                        /** @constant */
+                        message: "Notification Deleted";
+                        /** @constant */
+                        status: "success";
+                        status_code: components["schemas"]["HttpStatus"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "templates.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `NotificationTemplateCollection` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["NotificationTemplateCollection"];
+                        /** @enum {string} */
+                        message: "Data Fetched." | "Created." | "Accepted." | "Conflict." | "We are sorry, but you do not have permission to perform this action." | "The requested resource was not found." | "No Content." | "Something went wrong." | "Unauthenticated: Please login to continue." | "Whoops! Something went wrong on our end. Please try again later." | "You have made too many requests. Please try again later." | "The requested method is not allowed." | "The given data was invalid." | "Not found.";
+                        /** @constant */
+                        status: "success";
+                        statusCode: components["schemas"]["HttpStatus"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "templates.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The template ID */
+                template: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `NotificationTemplateResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["NotificationTemplateResource"];
+                        /** @enum {string} */
+                        message: "Data Fetched." | "Created." | "Accepted." | "Conflict." | "We are sorry, but you do not have permission to perform this action." | "The requested resource was not found." | "No Content." | "Something went wrong." | "Unauthenticated: Please login to continue." | "Whoops! Something went wrong on our end. Please try again later." | "You have made too many requests. Please try again later." | "The requested method is not allowed." | "The given data was invalid." | "Not found.";
+                        /** @constant */
+                        status: "success";
+                        statusCode: components["schemas"]["HttpStatus"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "templates.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The template ID */
+                template: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @default false */
+                    active?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description `NotificationTemplateResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["NotificationTemplateResource"];
+                        /** @constant */
+                        message: "Notification template successfully saved.";
+                        /** @constant */
+                        status: "success";
+                        statusCode: components["schemas"]["HttpStatus"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "templates.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The template ID */
+                template: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `NotificationTemplateResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["NotificationTemplateResource"];
+                        /** @constant */
+                        message: "Notification template has been reset to default state.";
+                        /** @constant */
+                        status: "success";
+                        statusCode: components["schemas"]["HttpStatus"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "origins.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 200;
+                        message: string;
+                        data: components["schemas"]["OriginCollection"];
+                        meta?: {
+                            current_page: number;
+                            last_page: number;
+                            per_page: number;
+                            total: number;
+                            from: number | null;
+                            to: number | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "origins.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreOriginRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 201;
+                        message: string;
+                        data: components["schemas"]["OriginResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "origins.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The origin ID */
+                origin: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 200;
+                        message: string;
+                        data: components["schemas"]["OriginResource"] & Record<string, never>;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "password.email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: email */
+                    email: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 201;
+                        message: string;
+                        data: {
+                            /** @constant */
+                            message: "We have sent you a message to help with recovering your password.";
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "auth.otp.request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    phone: string;
+                };
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 202;
+                        message: string;
+                        data: {
+                            data: {
+                                /** @constant */
+                                expires_in: 600;
+                            };
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "auth.otp.verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    phone: string;
+                    code: string;
+                    device_name: string;
+                };
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 202;
+                        message: string;
+                        data: components["schemas"]["AuthSessionResource"];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    /** Format: email */
+                    email?: string;
+                    phone?: string;
+                    password: string;
+                    firstname?: string | null;
+                    lastname?: string | null;
+                    password_confirmation: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "register.preflight": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `UserResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["UserResource"];
+                    };
+                };
+            };
+        };
+    };
+    "sites.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 200;
+                        message: string;
+                        data: components["schemas"]["SiteCollection"];
+                        meta?: {
+                            current_page: number;
+                            last_page: number;
+                            per_page: number;
+                            total: number;
+                            from: number | null;
+                            to: number | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "sites.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreSiteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 201;
+                        message: string;
+                        data: components["schemas"]["SiteResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "users.index": {
+        parameters: {
+            query?: {
+                type?: string;
+                search?: string;
+                limit?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `UserResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["UserCollection"];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            current_page: number;
+                            from: number | null;
+                            last_page: number;
+                            /** @description Generated paginator links. */
+                            links: {
+                                url: string | null;
+                                label: string;
+                                active: boolean;
+                            }[];
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description Number of the last item in the slice. */
+                            to: number | null;
+                            /** @description Total number of items being paginated. */
+                            total: number;
+                        };
+                        /** @enum {string} */
+                        message: "Data Fetched." | "Created." | "Accepted." | "Conflict." | "We are sorry, but you do not have permission to perform this action." | "The requested resource was not found." | "No Content." | "Something went wrong." | "Unauthenticated: Please login to continue." | "Whoops! Something went wrong on our end. Please try again later." | "You have made too many requests. Please try again later." | "The requested method is not allowed." | "The given data was invalid." | "Not found.";
+                        /** @constant */
+                        status: "success";
+                        status_code: components["schemas"]["HttpStatus"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "users.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    image?: string | null;
+                    name?: string;
+                    /** Format: email */
+                    email?: string;
+                    phone?: string;
+                    password: string;
+                    firstname?: string | null;
+                    laststname?: string | null;
+                    /** @enum {string|null} */
+                    type?: "user" | "admin" | "..." | null;
+                    password_confirmation: string;
+                };
+            };
+        };
+        responses: {
+            /** @description `UserResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["UserResource"];
+                        /** @constant */
+                        message: "User created successfully";
+                        /** @constant */
+                        status: "success";
+                        status_code: components["schemas"]["HttpStatus"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "users.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The user ID */
+                user: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `UserResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["UserResource"];
+                        /** @enum {string} */
+                        message: "Data Fetched." | "Created." | "Accepted." | "Conflict." | "We are sorry, but you do not have permission to perform this action." | "The requested resource was not found." | "No Content." | "Something went wrong." | "Unauthenticated: Please login to continue." | "Whoops! Something went wrong on our end. Please try again later." | "You have made too many requests. Please try again later." | "The requested method is not allowed." | "The given data was invalid." | "Not found.";
+                        /** @constant */
+                        status: "success";
+                        status_code: components["schemas"]["HttpStatus"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "users.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The user ID */
+                user: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    image?: string | null;
+                    name?: string;
+                    /** Format: email */
+                    email?: string;
+                    phone?: string;
+                    password?: string | null;
+                    firstname?: string | null;
+                    laststname?: string | null;
+                    /** @enum {string|null} */
+                    type?: "user" | "admin" | "..." | null;
+                    roles?: ("super-admin" | "admin" | "manager" | "support" | "user")[];
+                    permissions?: ("dashboard" | "transactions" | "manage-users" | "manage-admins" | "configuration" | "manage-configuration" | "users.user" | "users.list" | "users.create" | "users.update" | "users.delete" | "notifications-temps")[];
+                    password_confirmation?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description `UserResource` */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["UserResource"];
+                        /** @constant */
+                        message: "User update successfull";
+                        /** @constant */
+                        status: "success";
+                        status_code: components["schemas"]["HttpStatus"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "users.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The user ID */
+                user: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `UserCollection` */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["UserCollection"];
+                        /** @constant */
+                        message: "User deleted successfully";
+                        /** @constant */
+                        status: "success";
+                        status_code: components["schemas"]["HttpStatus"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "verification.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description **Optional** */
+                type: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 200;
+                        message: string;
+                        data: components["schemas"]["UserResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "verification.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description **Optional** */
+                type: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "verification.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description **Optional** */
+                type: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "info";
+                        /** @constant */
+                        status_code: 200;
+                        message: string;
+                        data: components["schemas"]["UserResource"];
+                    };
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 201;
+                        message: string;
+                        data: components["schemas"]["UserResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+}
