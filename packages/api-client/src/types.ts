@@ -58,7 +58,7 @@ export type TraceDirection = Schemas['TraceDirection'];
 
 export type Tenant = Schemas['TenantResource'];
 
-export type User = Pick<Schemas['UserResource'], 'id' | 'name' | 'initials' | 'email' | 'access_level' | 'tenant'>;
+export type User = Pick<Schemas['UserResource'], 'id' | 'name' | 'initials' | 'email' | 'access_level' | 'tenant' | 'platform_admin'>;
 
 export type LoginRequest = {
   email: string;
@@ -167,3 +167,20 @@ export type AccessChannel = Schemas['AccessChannel'];
 export type AccessLogEntry = Schemas['AccessLogResource'];
 
 export type PublicCrate = Schemas['PublicCrateResource'];
+
+export type ConfigurationType = 'boolean' | 'number' | 'string' | 'text' | 'email' | 'url' | 'array' | 'file';
+
+/** A runtime setting as the admin configurations endpoint sends it. Secret entries are never sent. */
+export type ConfigurationEntry = {
+  id: number;
+  key: string;
+  title: string;
+  type: ConfigurationType;
+  group: string;
+  value: unknown;
+  hint: string | null;
+  max: number | null;
+  choices: string[];
+};
+
+export type ConfigurationValues = Record<string, string | number | boolean | null>;
