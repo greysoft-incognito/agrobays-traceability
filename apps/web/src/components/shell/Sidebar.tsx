@@ -1,5 +1,7 @@
 import { Suspense } from 'react';
 import { Logo } from '@/components/brand/Logo';
+import { AccessPolicy } from '@/lib/access';
+import { currentUser } from '@/lib/api';
 import { NavLink, NavLinkView } from './NavLink';
 import { navigation, type NavItem } from './navigation';
 import { WorkspaceCard, WorkspaceCardSkeleton } from './WorkspaceCard';
@@ -53,6 +55,24 @@ export function MobileNav() {
 }
 
 function SidebarLink({ item, compact }: { item: NavItem; compact?: boolean }) {
+  if (item.staffOnly) {
+    return (
+      <Suspense fallback={null}>
+        <StaffLink item={item} compact={compact} />
+      </Suspense>
+    );
+  }
+
+  return <PlainLink item={item} compact={compact} />;
+}
+
+async function StaffLink({ item, compact }: { item: NavItem; compact?: boolean }) {
+  const allowed = AccessPolicy.for(await currentUser()).canValidate;
+
+  return allowed ? <PlainLink item={item} compact={compact} /> : null;
+}
+
+function PlainLink({ item, compact }: { item: NavItem; compact?: boolean }) {
   const Icon = item.icon;
   const props = {
     href: item.href,

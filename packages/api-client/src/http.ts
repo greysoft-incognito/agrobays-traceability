@@ -52,6 +52,21 @@ export class HttpClient {
     return (await this.send<T>('POST', path, { body })).data;
   }
 
+  /** Calls an endpoint that answers with a file instead of the JSON envelope. */
+  async file(path: string, query?: Query): Promise<Response> {
+    const response = await this.fetcher(this.url(path, query), {
+      ...this.options.init,
+      method: 'GET',
+      headers: this.headers(),
+    });
+
+    if (!response.ok) {
+      throw await this.errorFrom(response);
+    }
+
+    return response;
+  }
+
   url(path: string, query?: Query): string {
     const search = new URLSearchParams();
 
@@ -67,15 +82,10 @@ export class HttpClient {
   }
 
   private async send<T>(method: string, path: string, { query, body }: RequestOptions) {
-    const headers = new Headers(this.options.init?.headers);
-    headers.set('Accept', 'application/json');
+    const headers = this.headers();
 
     if (body !== undefined) {
       headers.set('Content-Type', 'application/json');
-    }
-
-    if (this.options.token) {
-      headers.set('Authorization', `Bearer ${this.options.token}`);
     }
 
     const response = await this.fetcher(this.url(path, query), {
@@ -85,16 +95,37 @@ export class HttpClient {
       body: body === undefined ? undefined : JSON.stringify(body),
     });
 
+    if (!response.ok) {
+      throw await this.errorFrom(response);
+    }
+
     const payload = (await response.json().catch(() => null)) as Envelope<T> | null;
 
-    if (!response.ok || !payload || payload.status === 'error') {
-      throw new ApiError(
-        payload?.message ?? response.statusText ?? 'Request failed',
-        payload?.status_code ?? response.status,
-        payload?.errors,
-      );
+    if (!payload || payload.status === 'error') {
+      throw new ApiError(payload?.message ?? 'Request failed', payload?.status_code ?? response.status, payload?.errors);
     }
 
     return payload;
+  }
+
+  private headers(): Headers {
+    const headers = new Headers(this.options.init?.headers);
+    headers.set('Accept', 'application/json');
+
+    if (this.options.token) {
+      headers.set('Authorization', `Bearer ${this.options.token}`);
+    }
+
+    return headers;
+  }
+
+  private async errorFrom(response: Response): Promise<ApiError> {
+    const payload = (await response.json().catch(() => null)) as Partial<Envelope<unknown>> | null;
+
+    return new ApiError(
+      payload?.message ?? (response.statusText || 'Request failed'),
+      payload?.status_code ?? response.status,
+      payload?.errors,
+    );
   }
 }

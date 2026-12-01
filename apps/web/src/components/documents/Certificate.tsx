@@ -3,11 +3,7 @@ import { cn } from '@agrobays/ui/web';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
 import QRCode from 'qrcode';
 import { Fragment } from 'react';
-import { dayDateTime, longDate } from '@/lib/format';
-
-function shortHash(hash: string): string {
-  return hash.length > 10 ? `${hash.slice(0, 4)}…${hash.slice(-4)}` : hash;
-}
+import { dayDateTime, longDate, shortHash } from '@/lib/format';
 
 /** On-screen rendering of a generated certificate, mirroring the PDF layout. */
 export async function Certificate({ document, verifyUrl }: { document: TraceDocument; verifyUrl: string }) {

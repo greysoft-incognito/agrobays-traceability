@@ -1,5 +1,5 @@
 import { Card, PageHeader, buttonClasses, cn } from '@agrobays/ui/web';
-import { Download, FileText, Info } from 'lucide-react';
+import { Download, FileText } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
@@ -51,13 +51,6 @@ async function Documents({ searchParams }: Pick<PageProps<'/documents'>, 'search
           ) : null
         }
       />
-
-      {query.notice === 'pdf' ? (
-        <p role="status" className="m-0 flex items-center gap-2.5 rounded-2xl bg-info-bg px-5 py-3.5 text-sm font-semibold text-info-ink">
-          <Info aria-hidden="true" size={17} />
-          PDFs are rendered by the API. This preview runs on sample data, so only the JSON package downloads for now.
-        </p>
-      ) : null}
 
       <div className="flex flex-wrap items-start gap-5">
         <Card aria-labelledby="list-h" className="flex flex-[1_1_280px] flex-col gap-1.5 p-5">

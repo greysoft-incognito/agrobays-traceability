@@ -26,7 +26,20 @@ export async function runValidation(form: FormData): Promise<void> {
 
 export async function generateCertificate(form: FormData): Promise<void> {
   const runId = String(form.get('run') ?? '');
-  const document = await guard((await api()).documents.generate(runId));
+  const batch = String(form.get('batch') ?? '');
+  const profile = String(form.get('profile') ?? '');
 
-  redirect(routes.documents(document.id));
+  let documentId: string;
+
+  try {
+    documentId = (await guard((await api()).documents.generate(runId))).id;
+  } catch (error) {
+    if (error instanceof ApiError && error.isValidation) {
+      redirect(`${routes.validation(batch)}&profile=${encodeURIComponent(profile)}&notice=stale`);
+    }
+
+    throw error;
+  }
+
+  redirect(routes.documents(documentId));
 }

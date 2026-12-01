@@ -76,3 +76,8 @@ export function greeting(now = new Date()): string {
 export function time(iso: string): string {
   return formatters.time.format(new Date(iso));
 }
+
+/** "4be1…90c3": enough of a SHA-256 to recognise it at a glance. */
+export function shortHash(hash: string): string {
+  return hash.length > 12 ? `${hash.slice(0, 4)}…${hash.slice(-4)}` : hash;
+}

@@ -13,6 +13,8 @@ export type NavItem = {
   href: string;
   label: string;
   icon: LucideIcon;
+  /** Shown only to members who may validate batches. */
+  staffOnly?: boolean;
 };
 
 export const navigation: { section: string; items: NavItem[] }[] = [
@@ -27,7 +29,7 @@ export const navigation: { section: string; items: NavItem[] }[] = [
   {
     section: 'Compliance',
     items: [
-      { href: '/validation', label: 'Validation', icon: ShieldCheck },
+      { href: '/validation', label: 'Validation', icon: ShieldCheck, staffOnly: true },
       { href: '/documents', label: 'Documents', icon: FileText },
       { href: '/profiles', label: 'Destination profiles', icon: Layers },
     ],

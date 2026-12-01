@@ -7,6 +7,7 @@ import { Suspense } from 'react';
 import { SectionHeading } from '@/components/common/SectionHeading';
 import { Block, PageHeaderSkeleton, PanelSkeleton } from '@/components/common/Skeletons';
 import { GenealogyGraph } from '@/components/genealogy/GenealogyGraph';
+import { AccessPolicy } from '@/lib/access';
 import { api, currentUser, guard } from '@/lib/api';
 import { dayDateTime, time } from '@/lib/format';
 import { routes } from '@/lib/routes';
@@ -30,7 +31,7 @@ async function BatchGenealogy({ params, searchParams }: PageProps<'/genealogy/[c
   const requested: GenealogyView = (await searchParams).view === 'buyer' ? 'buyer' : 'full';
   const client = await api();
   const user = await currentUser();
-  const canSwitch = user.access_level === 'client_admin' || user.access_level === 'operator';
+  const canSwitch = AccessPolicy.for(user).canSwitchGenealogyView;
 
   const view: GenealogyView = canSwitch ? requested : 'buyer';
   const [genealogy, events] = await Promise.all([
