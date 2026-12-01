@@ -11,6 +11,7 @@ import { EventRecorder } from '@/domain/EventRecorder';
 import { Lineage } from '@/domain/Lineage';
 import { Projector } from '@/domain/Projector';
 import { config } from '@/lib/config';
+import { EventWireFormat } from '@/sync/EventWireFormat';
 import { HttpFieldApi } from '@/sync/HttpFieldApi';
 import { MockFieldApi } from '@/sync/MockFieldApi';
 import { SyncEngine } from '@/sync/SyncEngine';
@@ -51,9 +52,13 @@ export class FieldApp {
     const tasks = new TaskRepository(db);
     const codes = new CodeAllocator(db);
     const kv = new KeyValueStore(db);
-    const api = config.useMockApi ? new MockFieldApi() : new HttpFieldApi(config.apiUrl);
-
     let app: FieldApp | null = null;
+    const api = config.useMockApi
+      ? new MockFieldApi()
+      : new HttpFieldApi(
+          config.apiUrl,
+          new EventWireFormat(() => app?.commodity ?? defaultCommodity),
+        );
 
     const session = () => {
       const { token, deviceId } = useSessionStore.getState();
