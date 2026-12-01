@@ -50,8 +50,11 @@ describe('AgrobaysClient against the mock API', () => {
     const buyer = await signIn('buyer@agrobays.test');
     const genealogy = await buyer.batches.genealogy('AB-2291', 'full');
 
+    const events = await buyer.batches.events('AB-2291');
+
     expect(genealogy.view).toBe('buyer');
     expect(genealogy.detail.producer).toMatch(/^Hidden/);
+    expect(JSON.stringify(events.data)).not.toContain('Danjuma');
   });
 
   it('serves the public crate lookup without a token', async () => {

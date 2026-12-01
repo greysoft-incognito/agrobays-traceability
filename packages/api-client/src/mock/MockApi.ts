@@ -120,10 +120,15 @@ export class MockApi {
 
       return genealogy ? this.ok(genealogy) : this.error(404, 'Batch not found.');
     });
-    this.on('GET', '/batches/:code/events', ({ params, query }) => {
+    this.on('GET', '/batches/:code/events', ({ params, query, user }) => {
       const events = fx.batchEvents[params[0]!];
+      const buyerView = this.isBuyer(user) || query.get('view') === 'buyer';
 
-      return events ? this.page(events, query) : this.error(404, 'Batch not found.');
+      if (!events) {
+        return this.error(404, 'Batch not found.');
+      }
+
+      return this.page(buyerView ? events.map(fx.pseudonymiseEvent) : events, query);
     });
 
     this.on('GET', '/validation-runs/lots', ({ query }) => this.page(fx.lotValidations, query));

@@ -71,3 +71,8 @@ export function greeting(now = new Date()): string {
 
   return hour < 17 ? 'Good afternoon' : 'Good evening';
 }
+
+/** "15:10" */
+export function time(iso: string): string {
+  return formatters.time.format(new Date(iso));
+}

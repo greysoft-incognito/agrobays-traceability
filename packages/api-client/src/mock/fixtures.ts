@@ -274,6 +274,9 @@ const crateEvents: TraceEvent[] = [
 
 export const batchEvents: Record<string, TraceEvent[]> = {
   'AB-2291': crateEvents,
+  'H-0412': crateEvents.slice(1),
+  'AG-0188': crateEvents.slice(1),
+  'G-0412-A': crateEvents,
   'AB-2360': crateEvents.map((event) => ({
     ...event,
     summary: event.summary
@@ -282,7 +285,21 @@ export const batchEvents: Record<string, TraceEvent[]> = {
   })),
 };
 
+batchEvents['H-0414'] = batchEvents['AB-2360']!.slice(1);
+batchEvents['G-0414-A'] = batchEvents['AB-2360']!;
+
 type Names = { farmA: string; farmB: string; farmC: string; producer: string; inspector: string; buyer: string };
+
+/** Replaces actor names in an event summary with the pseudonyms outsiders see. */
+export function pseudonymiseEvent(event: TraceEvent): TraceEvent {
+  let summary = event.summary;
+
+  for (const actor of actors) {
+    summary = summary.replaceAll(actor.display_name, `Farm ${actor.pseudonym}`);
+  }
+
+  return { ...event, summary };
+}
 
 const names: Record<GenealogyView, Names> = {
   full: {
@@ -303,7 +320,31 @@ const names: Record<GenealogyView, Names> = {
   },
 };
 
+const ancestors: Record<string, { crate: string; label: string }> = {
+  'H-0412': { crate: 'AB-2291', label: 'Harvest batch' },
+  'AG-0188': { crate: 'AB-2291', label: 'Collection lot' },
+  'G-0412-A': { crate: 'AB-2291', label: 'Graded lot' },
+  'H-0414': { crate: 'AB-2360', label: 'Harvest batch' },
+  'G-0414-A': { crate: 'AB-2360', label: 'Graded lot' },
+};
+
 export function genealogyFor(code: string, view: GenealogyView): Genealogy | null {
+  const ancestor = ancestors[code];
+
+  if (ancestor) {
+    const tree = genealogyFor(ancestor.crate, view)!;
+
+    return {
+      ...tree,
+      root: code,
+      root_label: ancestor.label,
+      stages: tree.stages.map((column) => ({
+        ...column,
+        nodes: column.nodes.map((node) => ({ ...node, selected: node.code === code })),
+      })),
+    };
+  }
+
   const isRigasa = code === 'AB-2360';
 
   if (code !== 'AB-2291' && !isRigasa) {
@@ -316,6 +357,7 @@ export function genealogyFor(code: string, view: GenealogyView): Genealogy | nul
 
   return {
     root: code,
+    root_label: 'Crate',
     view,
     traced_origins: 1,
     stages: [

@@ -155,6 +155,7 @@ export type GenealogyView = 'full' | 'buyer';
 
 export type Genealogy = {
   root: string;
+  root_label: string;
   view: GenealogyView;
   traced_origins: number;
   stages: { stage: Stage; label: string; nodes: GenealogyNode[] }[];
