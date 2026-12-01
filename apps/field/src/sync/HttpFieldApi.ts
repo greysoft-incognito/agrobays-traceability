@@ -7,6 +7,7 @@ import {
   type PushEvent,
   type PushResult,
 } from './types';
+import type { EventWireFormat } from './EventWireFormat';
 
 type LabelRange = { prefix: string; from: number; to: number; width?: number };
 
@@ -39,6 +40,7 @@ type Envelope<T> = {
 export class HttpFieldApi implements FieldApi {
   constructor(
     private readonly baseUrl: string,
+    private readonly wire: EventWireFormat,
     private readonly timeoutMs = 20_000,
   ) {}
 
@@ -66,7 +68,7 @@ export class HttpFieldApi implements FieldApi {
     const data = await this.send<{ results: PushResult[] }>(
       'POST',
       '/api/v1/events/sync',
-      { device_id: deviceId, events },
+      { device_id: deviceId, events: events.map((event) => this.wire.encode(event)) },
       token,
     );
 
