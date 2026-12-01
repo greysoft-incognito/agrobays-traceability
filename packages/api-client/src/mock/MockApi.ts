@@ -8,6 +8,7 @@ type Context = {
   query: URLSearchParams;
   body: Record<string, unknown>;
   user: User | null;
+  token: string | null;
 };
 
 type Handler = (ctx: Context) => Response;
@@ -42,8 +43,12 @@ export class MockApi {
     return async (input, init) => this.handle(input, init);
   }
 
+  /** Tokens signed out through the mock, which it no longer accepts. */
+  private readonly revoked = new Set<string>();
+
+  /** A fresh token per sign-in, so signing out one session leaves the others working. */
   static tokenFor(user: Pick<User, 'id'>): string {
-    return `mock.${user.id}`;
+    return `mock.${user.id}.${crypto.randomUUID()}`;
   }
 
   private async handle(input: string, init: RequestInit = {}): Promise<Response> {
@@ -61,7 +66,9 @@ export class MockApi {
       return this.error(404, 'Not found.');
     }
 
-    const user = this.userFrom(new Headers(init.headers));
+    const headers = new Headers(init.headers);
+    const token = headers.get('Authorization')?.replace(/^Bearer\s+/i, '') ?? null;
+    const user = this.userFrom(token);
 
     if (route.auth && !user) {
       return this.error(401, 'Unauthenticated.');
@@ -74,12 +81,11 @@ export class MockApi {
     const params = (path.match(route.pattern) ?? []).slice(1).map(decodeURIComponent);
     const body = typeof init.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : {};
 
-    return route.handler({ params, query: url.searchParams, body, user });
+    return route.handler({ params, query: url.searchParams, body, user, token });
   }
 
-  private userFrom(headers: Headers): User | null {
-    const token = headers.get('Authorization')?.replace(/^Bearer\s+/i, '');
-    const match = fx.users.find((user) => token === MockApi.tokenFor(user));
+  private userFrom(token: string | null): User | null {
+    const match = token && !this.revoked.has(token) ? fx.users.find((user) => token.startsWith(`mock.${user.id}.`)) : undefined;
 
     if (!match) {
       return null;
@@ -99,7 +105,13 @@ export class MockApi {
   private registerRoutes(): void {
     this.on('POST', '/auth/login', ({ body }) => this.login(body), { auth: false });
     this.on('GET', '/auth/me', ({ user }) => this.ok(user));
-    this.on('POST', '/auth/logout', () => this.ok(null, 'Logged out.'));
+    this.on('POST', '/auth/logout', ({ token }) => {
+      if (token) {
+        this.revoked.add(token);
+      }
+
+      return this.ok(null, 'Logged out.');
+    });
 
     this.on('GET', '/dashboard', () => this.ok(fx.dashboard));
 

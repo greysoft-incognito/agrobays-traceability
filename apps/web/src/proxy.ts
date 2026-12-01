@@ -12,6 +12,14 @@ export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const signedIn = request.cookies.has(SESSION_COOKIE);
 
+  // The API refused the token, so drop the cookie here; pages can't change cookies while rendering.
+  if (pathname === '/login' && request.nextUrl.searchParams.has('expired')) {
+    const response = NextResponse.next();
+    response.cookies.delete(SESSION_COOKIE);
+
+    return response;
+  }
+
   if (pathname === '/login' && signedIn) {
     return NextResponse.redirect(new URL('/', request.url));
   }
