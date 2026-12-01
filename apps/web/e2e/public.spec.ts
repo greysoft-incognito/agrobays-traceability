@@ -15,3 +15,11 @@ test('an unknown crate code explains what to check', async ({ page }) => {
 
   await expect(page.getByText('We could not find this crate')).toBeVisible();
 });
+
+test('pages cannot be framed by other sites', async ({ request }) => {
+  const response = await request.get('/login');
+
+  expect(response.headers()['x-frame-options']).toBe('DENY');
+  expect(response.headers()['content-security-policy']).toContain("frame-ancestors 'none'");
+  expect(response.headers()['x-content-type-options']).toBe('nosniff');
+});
