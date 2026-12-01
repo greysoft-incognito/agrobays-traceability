@@ -2,7 +2,7 @@
 
 import { ApiError } from '@agrobays/api-client';
 import { redirect } from 'next/navigation';
-import { guestApi } from '@/lib/api';
+import { api, guestApi } from '@/lib/api';
 import { Session } from '@/lib/session';
 
 export type LoginState = {
@@ -11,11 +11,11 @@ export type LoginState = {
   fieldErrors: Partial<Record<'email' | 'password', string>>;
 };
 
-/** Only same-site paths are allowed as a post-login destination. */
+/** Only same-site paths are allowed as a post-login destination. Browsers read `\` as `/`, so `/\host` is refused too. */
 function safeNext(value: FormDataEntryValue | null): string {
   const next = typeof value === 'string' ? value : '';
 
-  return next.startsWith('/') && !next.startsWith('//') ? next : '/';
+  return /^\/(?![\/\\])[^\\\s]*$/.test(next) ? next : '/';
 }
 
 export async function login(_state: LoginState, form: FormData): Promise<LoginState> {
@@ -54,9 +54,7 @@ export async function logout(): Promise<void> {
   const token = await Session.token();
 
   if (token) {
-    await guestApi()
-      .auth.logout()
-      .catch(() => null);
+    await (await api()).auth.logout().catch(() => null);
   }
 
   await Session.end();
