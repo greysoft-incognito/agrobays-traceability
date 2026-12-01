@@ -1,0 +1,29 @@
+import type { AttentionItem } from '@agrobays/api-client';
+
+/** Single place that turns domain references into app URLs. */
+export const routes = {
+  home: '/',
+  login: '/login',
+  genealogy: (code: string, view?: 'buyer') =>
+    `/genealogy/${encodeURIComponent(code)}${view ? `?view=${view}` : ''}`,
+  registry: (tab: 'actors' | 'origins' = 'actors') => `/registry?tab=${tab}`,
+  validation: (batch?: string) =>
+    batch ? `/validation?batch=${encodeURIComponent(batch)}` : '/validation',
+  documents: (id?: string) => (id ? `/documents?doc=${encodeURIComponent(id)}` : '/documents'),
+  profiles: '/profiles',
+  access: '/access',
+  publicCrate: (code: string) => `/c/${encodeURIComponent(code)}`,
+
+  attention(item: AttentionItem): string {
+    switch (item.link.screen) {
+      case 'actor':
+        return routes.registry('actors');
+      case 'origin':
+        return routes.registry('origins');
+      case 'validation':
+        return routes.validation(item.link.ref);
+      case 'access':
+        return routes.access;
+    }
+  },
+};

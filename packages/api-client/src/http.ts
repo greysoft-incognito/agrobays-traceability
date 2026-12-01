@@ -1,0 +1,100 @@
+import { ApiError } from './errors';
+import type { Envelope, Paginated } from './types';
+
+export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
+
+export type HttpClientOptions = {
+  baseUrl: string;
+  token?: string | null;
+  fetch?: FetchLike;
+  /** Extra RequestInit merged into every call, e.g. Next.js cache hints. */
+  init?: RequestInit;
+};
+
+type Query = Record<string, string | number | boolean | null | undefined>;
+
+type RequestOptions = {
+  query?: Query;
+  body?: unknown;
+};
+
+/** Thin JSON client that speaks the API's {status, status_code, message, data} envelope. */
+export class HttpClient {
+  private readonly baseUrl: string;
+  private readonly fetcher: FetchLike;
+
+  constructor(private readonly options: HttpClientOptions) {
+    this.baseUrl = options.baseUrl.replace(/\/+$/, '');
+    this.fetcher = options.fetch ?? ((input, init) => fetch(input, init));
+  }
+
+  async get<T>(path: string, query?: Query): Promise<T> {
+    return (await this.send<T>('GET', path, { query })).data;
+  }
+
+  async getPage<T>(path: string, query?: Query): Promise<Paginated<T>> {
+    const envelope = await this.send<T[]>('GET', path, { query });
+
+    return {
+      data: envelope.data,
+      meta: envelope.meta ?? {
+        current_page: 1,
+        last_page: 1,
+        per_page: envelope.data.length,
+        total: envelope.data.length,
+        from: envelope.data.length ? 1 : null,
+        to: envelope.data.length || null,
+      },
+    };
+  }
+
+  async post<T>(path: string, body?: unknown): Promise<T> {
+    return (await this.send<T>('POST', path, { body })).data;
+  }
+
+  url(path: string, query?: Query): string {
+    const search = new URLSearchParams();
+
+    for (const [key, value] of Object.entries(query ?? {})) {
+      if (value !== undefined && value !== null && value !== '') {
+        search.set(key, String(value));
+      }
+    }
+
+    const qs = search.toString();
+
+    return `${this.baseUrl}${path}${qs ? `?${qs}` : ''}`;
+  }
+
+  private async send<T>(method: string, path: string, { query, body }: RequestOptions) {
+    const headers = new Headers(this.options.init?.headers);
+    headers.set('Accept', 'application/json');
+
+    if (body !== undefined) {
+      headers.set('Content-Type', 'application/json');
+    }
+
+    if (this.options.token) {
+      headers.set('Authorization', `Bearer ${this.options.token}`);
+    }
+
+    const response = await this.fetcher(this.url(path, query), {
+      ...this.options.init,
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+
+    const payload = (await response.json().catch(() => null)) as Envelope<T> | null;
+
+    if (!response.ok || !payload || payload.status === 'error') {
+      throw new ApiError(
+        payload?.message ?? response.statusText ?? 'Request failed',
+        payload?.status_code ?? response.status,
+        payload?.errors,
+      );
+    }
+
+    return payload;
+  }
+}
