@@ -801,7 +801,7 @@ export class MockApi {
         from: slice.length ? start + 1 : null,
         to: slice.length ? start + slice.length : null,
       },
-    });
+    };
   }
 
   private ok<T>(data: T, message = 'OK', status = 200): Response {
