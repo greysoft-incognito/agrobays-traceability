@@ -98,7 +98,9 @@ export type GeoPoint = { type: 'Point'; coordinates: [number, number] };
 export type GeoPolygon = { type: 'Polygon'; coordinates: [number, number][][] };
 
 /** Origin ready for display, with a label and a precision grade derived from the capture. */
-export type Origin = Omit<ApiOrigin, 'actor' | 'geometry'> & {
+export type Origin = Omit<ApiOrigin, 'actor' | 'geometry' | 'name'> & {
+  /** The origin's name, or its code for members the API shows pseudonyms to. */
+  name: string;
   geometry: GeoPoint | GeoPolygon;
   kind_label: string;
   precision: {

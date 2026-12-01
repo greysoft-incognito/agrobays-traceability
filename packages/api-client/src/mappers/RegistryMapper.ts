@@ -53,6 +53,7 @@ export class RegistryMapper {
 
     return {
       ...rest,
+      name: origin.name ?? origin.code,
       geometry: origin.geometry as GeoPoint | GeoPolygon,
       kind_label: this.kindLabel(origin),
       precision: {
