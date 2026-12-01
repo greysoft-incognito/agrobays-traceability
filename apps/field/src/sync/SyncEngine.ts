@@ -7,6 +7,7 @@ import type { KeyValueStore } from '@/data/KeyValueStore';
 import type { OriginRepository } from '@/data/OriginRepository';
 import type { TaskRepository } from '@/data/TaskRepository';
 import { config } from '@/lib/config';
+import type { AttachmentUploader } from './AttachmentUploader';
 import { useSyncStatusStore } from './syncStatus';
 import { ApiError, type Bootstrap, type FieldApi, type PushEvent } from './types';
 
@@ -32,6 +33,7 @@ export class SyncEngine {
     private readonly repos: Repos,
     private readonly session: () => Session,
     private readonly onUnauthorized: () => void,
+    private readonly uploader: AttachmentUploader,
   ) {}
 
   async start(): Promise<void> {
@@ -124,6 +126,7 @@ export class SyncEngine {
     try {
       await this.push(session);
       await this.pull(session);
+      await this.uploader.run(session.token, session.deviceId);
       useSyncStatusStore.setState({ lastSyncedAt: new Date().toISOString() });
       await this.repos.kv.set('last_synced_at', new Date().toISOString());
     } catch (error) {
