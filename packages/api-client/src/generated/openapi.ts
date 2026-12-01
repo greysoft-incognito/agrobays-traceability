@@ -426,6 +426,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The command center for a week (Monday to Saturday): collection, packing, crates ready
+         *     for a certificate under the active profile, events waiting on phones, cycle progress,
+         *     what needs attention and the latest activity. `week` is any day in it, default today
+         */
+        get: operations["dashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/data-dictionary": {
         parameters: {
             query?: never;
@@ -603,6 +624,26 @@ export interface paths {
         put?: never;
         /** Record a fact checked against the data dictionary */
         post: operations["facts.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/label-codes/reserve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reserve a block of crate label codes for printing. Record the print run afterwards with a
+         *     `labels.printed` event
+         */
+        post: operations["label-codes.reserve"];
         delete?: never;
         options?: never;
         head?: never;
@@ -939,6 +980,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sync/bootstrap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reference data, open batches, tasks and code blocks for a field device. Pass the last
+         *     `cursor` as `since` to get only origins and batches that changed after it. Code blocks
+         *     belong to the `X-Device-Id` header's device, or else to the sign-in token
+         */
+        get: operations["sync.bootstrap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/events/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record queued events from a device, in order. Each event is stored or refused on its own,
+         *     so one bad entry does not hold back the rest. `queued` is how many events the device still
+         *     holds after this push; it feeds the command center's waiting-to-sync count
+         */
+        post: operations["events.sync"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/users": {
         parameters: {
             query?: never;
@@ -1195,28 +1278,77 @@ export interface components {
             grades: string[];
             stages: string[];
         };
-        /** Configuration */
-        Configuration: {
-            id: number;
-            key: string;
-            title: string | null;
-            type: unknown;
-            group: string;
-            value: unknown;
-            count: number | null;
-            max: number | null;
-            col: number | null;
-            hint: string | null;
-            autogrow: boolean;
-            secret: boolean;
-            choices: string | null;
-            multiple: boolean;
+        /** ConfigurationResource */
+        ConfigurationResource: {
+            [key: string]: unknown;
         };
         /**
          * CustodyModel
          * @enum {string}
          */
         CustodyModel: "identity_preserved" | "segregated" | "mass_balance";
+        /** DashboardResource */
+        DashboardResource: {
+            week: {
+                start: string;
+                end: string;
+            };
+            stats: {
+                collected: {
+                    crates: number;
+                    farms: number;
+                    daily: number[];
+                };
+                packed: {
+                    crates: number;
+                    rejected: number;
+                    flagged: number;
+                };
+                ready: {
+                    crates: number;
+                    of: number;
+                    with_gaps: number;
+                };
+                unsynced: {
+                    events: number;
+                    devices: number;
+                };
+            };
+            cycle: {
+                status_label: string;
+                steps: {
+                    key: string;
+                    label: string;
+                    detail: string;
+                    /** @enum {string} */
+                    state: "done" | "current" | "upcoming";
+                }[];
+            };
+            attention: {
+                id: string;
+                /** @enum {string} */
+                kind: "unverified_actor" | "quantity_breach" | "device_offline" | "precision_gap";
+                title: string;
+                detail: string;
+                link: {
+                    /** @enum {string} */
+                    screen: "actor" | "validation" | "access" | "origin";
+                    ref: string;
+                };
+            }[];
+            activity: components["schemas"]["TraceEventResource"][];
+        };
+        /** DeviceTokenCollection */
+        DeviceTokenCollection: components["schemas"]["DeviceTokenResource"][];
+        /** DeviceTokenResource */
+        DeviceTokenResource: {
+            id: number;
+            name: string;
+            platform: unknown[] | null | string;
+            platform_id: string;
+            current: boolean;
+            last_used: string | null;
+        };
         /** DictionaryKeyCollection */
         DictionaryKeyCollection: components["schemas"]["DictionaryKeyResource"][];
         /** DictionaryKeyResource */
@@ -1343,6 +1475,88 @@ export interface components {
             } | null;
             site: components["schemas"]["SiteResource"] | null;
         };
+        /** FieldBootstrapResource */
+        FieldBootstrapResource: {
+            actor: components["schemas"]["FieldActorResource"] | null;
+            commodity: {
+                key: string;
+                name: string;
+                unit: string;
+                pieces_per_unit: number | null;
+                piece_name: string | null;
+                grades: string[];
+            } | null;
+            dictionary: {
+                key: string;
+                label: string;
+                group: string;
+            }[];
+            origins: {
+                id: string;
+                code: string;
+                name: string;
+                actor_name: string | null;
+                /** @enum {string} */
+                kind: "point" | "polygon" | "facility";
+                geometry: {
+                    latitude: number;
+                    longitude: number;
+                    accuracy: number | null;
+                }[];
+                accuracy_m: number | null;
+                area_ha: number | null;
+                facts: {
+                    [key: string]: unknown;
+                };
+            }[];
+            batches: {
+                code: string;
+                /** @enum {string} */
+                kind: "harvest" | "lot" | "graded" | "crate";
+                commodity: string | null;
+                quantity: number;
+                unit: string;
+                stage: string;
+                /** @enum {string} */
+                status: "open" | "consumed" | "dispatched";
+                origin_id: string | null;
+                custody: string | null;
+                grade: string | null;
+                parents: string[];
+                meta: Record<string, never>;
+                created_at: string;
+                updated_at: string;
+            }[];
+            tasks: {
+                id: string;
+                /** @enum {string} */
+                kind: "receive" | "grade" | "pack";
+                title: string;
+                subtitle: string;
+                batch_code: string;
+                due_label: string | null;
+                position: number;
+                done: number;
+            }[];
+            buyers: {
+                id: string;
+                name: string;
+                kind: string;
+                verified: boolean;
+            }[];
+            vehicles: {
+                id: string;
+                plate: string;
+                driver: string;
+            }[];
+            label_ranges: {
+                prefix: string;
+                from: number;
+                to: number;
+                width: number;
+            }[];
+            cursor: string;
+        };
         /** GenealogyResource */
         GenealogyResource: {
             root: string;
@@ -1385,12 +1599,15 @@ export interface components {
             };
             privacy_note: string;
         };
-        /**
-         * HttpStatus
-         * @description HTTP Status codes.
-         * @enum {integer}
-         */
-        HttpStatus: 200 | 201 | 202 | 204 | 400 | 401 | 403 | 404 | 405 | 409 | 422 | 429 | 500;
+        /** LabelRangeResource */
+        LabelRangeResource: {
+            prefix: string;
+            from: number;
+            to: number;
+            width: number;
+            first_code: string;
+            last_code: string;
+        };
         /** LoginRequest */
         LoginRequest: {
             /** Format: email */
@@ -1425,10 +1642,8 @@ export interface components {
             /** Format: date-time */
             last_seen_at: string | null;
         };
-        /** MessageBag */
-        MessageBag: {
-            [key: string]: string[];
-        };
+        /** MessageResource */
+        MessageResource: string[];
         /** NotificationCollection */
         NotificationCollection: components["schemas"]["NotificationResource"][];
         /** NotificationResource */
@@ -1483,6 +1698,10 @@ export interface components {
             actor?: components["schemas"]["ActorResource"];
             /** Format: date-time */
             created_at: string | null;
+        };
+        /** PhoneCodeResource */
+        PhoneCodeResource: {
+            expires_in: string;
         };
         /** ProfileCollection */
         ProfileCollection: components["schemas"]["ProfileResource"][];
@@ -1636,6 +1855,10 @@ export interface components {
             name: string;
             kind: components["schemas"]["SiteKind"];
         };
+        /** SyncResultResource */
+        SyncResultResource: {
+            results: string;
+        };
         /** TenantResource */
         TenantResource: {
             id: string;
@@ -1665,7 +1888,7 @@ export interface components {
             stage: string;
             summary: string;
             status: string;
-            batch_code: string | null;
+            batch_code: string;
             /** Format: date-time */
             occurred_at: string;
             /** Format: date-time */
@@ -1857,26 +2080,32 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Paginated set of `AccessLogResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["AccessLogCollection"];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            to: number | null;
+                            from: number | null;
+                            total: number;
+                            per_page: number;
+                            last_page: number;
+                            current_page: number;
+                        };
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 200;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["AccessLogCollection"];
-                        meta?: {
-                            current_page: number;
-                            last_page: number;
-                            per_page: number;
-                            total: number;
-                            from: number | null;
-                            to: number | null;
-                        };
                     };
                 };
             };
@@ -1903,12 +2132,19 @@ export interface operations {
             };
         };
         responses: {
-            200: {
+            /** @description `UserResource` */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": {
+                        data: components["schemas"]["UserResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
                 };
             };
             401: components["responses"]["AuthenticationException"];
@@ -1932,12 +2168,19 @@ export interface operations {
             };
         };
         responses: {
-            200: {
+            /** @description `UserResource` */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": {
+                        data: components["schemas"]["UserResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
                 };
             };
             401: components["responses"]["AuthenticationException"];
@@ -1953,12 +2196,19 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description `UserResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": {
+                        data: components["schemas"]["UserResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
                 };
             };
             401: components["responses"]["AuthenticationException"];
@@ -1981,12 +2231,20 @@ export interface operations {
             };
         };
         responses: {
-            200: {
+            /** @description `UserResource` */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": {
+                        data: components["schemas"]["UserResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                        image: string;
+                    };
                 };
             };
             401: components["responses"]["AuthenticationException"];
@@ -2006,12 +2264,19 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: {
+            /** @description `MessageResource` */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": {
+                        data: components["schemas"]["MessageResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
                 };
             };
             401: components["responses"]["AuthenticationException"];
@@ -2027,18 +2292,18 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description `ActorSummaryResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["ActorSummaryResource"];
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 200;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["ActorSummaryResource"];
                     };
                 };
             };
@@ -2054,26 +2319,32 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Paginated set of `ActorResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["ActorCollection"];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            to: number | null;
+                            from: number | null;
+                            total: number;
+                            per_page: number;
+                            last_page: number;
+                            current_page: number;
+                        };
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 200;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["ActorCollection"];
-                        meta?: {
-                            current_page: number;
-                            last_page: number;
-                            per_page: number;
-                            total: number;
-                            from: number | null;
-                            to: number | null;
-                        };
                     };
                 };
             };
@@ -2093,18 +2364,18 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `ActorResource` */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["ActorResource"];
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 201;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["ActorResource"];
                     };
                 };
             };
@@ -2124,18 +2395,18 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description `ActorResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["ActorResource"] & Record<string, never>;
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 200;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["ActorResource"] & Record<string, never>;
                     };
                 };
             };
@@ -2159,18 +2430,18 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `ActorResource` */
             202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["ActorResource"] & Record<string, never>;
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 202;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["ActorResource"] & Record<string, never>;
                     };
                 };
             };
@@ -2192,18 +2463,18 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `AuthSessionResource` */
             202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["AuthSessionResource"];
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 202;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["AuthSessionResource"];
                     };
                 };
             };
@@ -2219,18 +2490,18 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description `UserResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["UserResource"];
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 200;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["UserResource"];
                     };
                 };
             };
@@ -2246,12 +2517,19 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: {
+            /** @description `MessageResource` */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": {
+                        data: components["schemas"]["MessageResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
                 };
             };
             401: components["responses"]["AuthenticationException"];
@@ -2266,22 +2544,18 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description `DeviceTokenCollection` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["DeviceTokenCollection"];
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 200;
+                        status_code: number;
                         message: string;
-                        data: {
-                            /** @constant */
-                            message: "Tokens retrieved successfully";
-                            data: string[];
-                        };
                     };
                 };
             };
@@ -2303,12 +2577,19 @@ export interface operations {
             };
         };
         responses: {
-            200: {
+            /** @description `MessageResource` */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": {
+                        data: components["schemas"]["MessageResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
                 };
             };
             401: components["responses"]["AuthenticationException"];
@@ -2324,12 +2605,19 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: {
+            /** @description `MessageResource` */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": {
+                        data: components["schemas"]["MessageResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
                 };
             };
             401: components["responses"]["AuthenticationException"];
@@ -2346,26 +2634,32 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Paginated set of `BatchResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["BatchCollection"];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            to: number | null;
+                            from: number | null;
+                            total: number;
+                            per_page: number;
+                            last_page: number;
+                            current_page: number;
+                        };
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 200;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["BatchCollection"];
-                        meta?: {
-                            current_page: number;
-                            last_page: number;
-                            per_page: number;
-                            total: number;
-                            from: number | null;
-                            to: number | null;
-                        };
                     };
                 };
             };
@@ -2385,18 +2679,18 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description `BatchResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["BatchResource"] & Record<string, never>;
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 200;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["BatchResource"] & Record<string, never>;
                     };
                 };
             };
@@ -2418,26 +2712,32 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Paginated set of `TraceEventResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["TraceEventCollection"];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            to: number | null;
+                            from: number | null;
+                            total: number;
+                            per_page: number;
+                            last_page: number;
+                            current_page: number;
+                        };
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 200;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["TraceEventCollection"];
-                        meta?: {
-                            current_page: number;
-                            last_page: number;
-                            per_page: number;
-                            total: number;
-                            from: number | null;
-                            to: number | null;
-                        };
                     };
                 };
             };
@@ -2460,18 +2760,18 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description `GenealogyResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["GenealogyResource"];
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 200;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["GenealogyResource"];
                     };
                 };
             };
@@ -2495,26 +2795,32 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Paginated set of `TraceStepResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["TraceStepCollection"];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            to: number | null;
+                            from: number | null;
+                            total: number;
+                            per_page: number;
+                            last_page: number;
+                            current_page: number;
+                        };
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 200;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["TraceStepCollection"];
-                        meta?: {
-                            current_page: number;
-                            last_page: number;
-                            per_page: number;
-                            total: number;
-                            from: number | null;
-                            to: number | null;
-                        };
                     };
                 };
             };
@@ -2532,26 +2838,32 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Paginated set of `CommodityTypeResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["CommodityTypeCollection"];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            to: number | null;
+                            from: number | null;
+                            total: number;
+                            per_page: number;
+                            last_page: number;
+                            current_page: number;
+                        };
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 200;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["CommodityTypeCollection"];
-                        meta?: {
-                            current_page: number;
-                            last_page: number;
-                            per_page: number;
-                            total: number;
-                            from: number | null;
-                            to: number | null;
-                        };
                     };
                 };
             };
@@ -2569,20 +2881,18 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description `ConfigurationResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["ConfigurationResource"];
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 200;
+                        status_code: number;
                         message: string;
-                        data: {
-                            data: components["schemas"]["Configuration"][] | string;
-                        };
                     };
                 };
             };
@@ -2605,23 +2915,19 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `ConfigurationResource` */
             202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["ConfigurationResource"];
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 202;
+                        status_code: number;
                         message: string;
-                        data: {
-                            data: components["schemas"]["Configuration"][] | string;
-                            config: string;
-                            /** @constant */
-                            message: "Configuration Saved!";
-                        };
+                        config: string;
                     };
                 };
             };
@@ -2640,24 +2946,52 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description `ConfigurationResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["ConfigurationResource"];
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 200;
+                        status_code: number;
                         message: string;
-                        data: {
-                            data: components["schemas"]["Configuration"] | null;
-                        };
                     };
                 };
             };
             401: components["responses"]["AuthenticationException"];
+        };
+    };
+    dashboard: {
+        parameters: {
+            query?: {
+                week?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `DashboardResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DashboardResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "data-dictionary.index": {
@@ -2669,26 +3003,32 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Paginated set of `DictionaryKeyResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["DictionaryKeyCollection"];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            to: number | null;
+                            from: number | null;
+                            total: number;
+                            per_page: number;
+                            last_page: number;
+                            current_page: number;
+                        };
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 200;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["DictionaryKeyCollection"];
-                        meta?: {
-                            current_page: number;
-                            last_page: number;
-                            per_page: number;
-                            total: number;
-                            from: number | null;
-                            to: number | null;
-                        };
                     };
                 };
             };
@@ -2708,18 +3048,18 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `DictionaryKeyResource` */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["DictionaryKeyResource"];
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 201;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["DictionaryKeyResource"];
                     };
                 };
             };
@@ -2736,26 +3076,32 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Paginated set of `DocumentListResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["DocumentCollection"];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            to: number | null;
+                            from: number | null;
+                            total: number;
+                            per_page: number;
+                            last_page: number;
+                            current_page: number;
+                        };
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 200;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["DocumentCollection"];
-                        meta?: {
-                            current_page: number;
-                            last_page: number;
-                            per_page: number;
-                            total: number;
-                            from: number | null;
-                            to: number | null;
-                        };
                     };
                 };
             };
@@ -2778,18 +3124,18 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `DocumentResource` */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["DocumentResource"];
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 201;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["DocumentResource"];
                     };
                 };
             };
@@ -2810,18 +3156,18 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description `DocumentResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["DocumentResource"];
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 200;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["DocumentResource"];
                     };
                 };
             };
@@ -2869,26 +3215,32 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Paginated set of `EventResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["EventCollection"];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            to: number | null;
+                            from: number | null;
+                            total: number;
+                            per_page: number;
+                            last_page: number;
+                            current_page: number;
+                        };
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 200;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["EventCollection"];
-                        meta?: {
-                            current_page: number;
-                            last_page: number;
-                            per_page: number;
-                            total: number;
-                            from: number | null;
-                            to: number | null;
-                        };
                     };
                 };
             };
@@ -2908,12 +3260,19 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `EventResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": string;
+                    "application/json": {
+                        data: components["schemas"]["EventResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
                 };
             };
             401: components["responses"]["AuthenticationException"];
@@ -2932,18 +3291,18 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description `EventResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["EventResource"] & Record<string, never>;
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 200;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["EventResource"] & Record<string, never>;
                     };
                 };
             };
@@ -2960,26 +3319,20 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description `EventSchemaCollection` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["EventSchemaCollection"];
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 200;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["EventSchemaCollection"];
-                        meta?: {
-                            current_page: number;
-                            last_page: number;
-                            per_page: number;
-                            total: number;
-                            from: number | null;
-                            to: number | null;
-                        };
+                        envelope_url: string;
+                        common_url: string;
                     };
                 };
             };
@@ -3070,26 +3423,32 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Paginated set of `FactResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["FactCollection"];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            to: number | null;
+                            from: number | null;
+                            total: number;
+                            per_page: number;
+                            last_page: number;
+                            current_page: number;
+                        };
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 200;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["FactCollection"];
-                        meta?: {
-                            current_page: number;
-                            last_page: number;
-                            per_page: number;
-                            total: number;
-                            from: number | null;
-                            to: number | null;
-                        };
                     };
                 };
             };
@@ -3110,18 +3469,53 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `FactResource` */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["FactResource"];
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 201;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["FactResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "label-codes.reserve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    count: number;
+                    printer?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description `LabelRangeResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LabelRangeResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
                     };
                 };
             };
@@ -3138,26 +3532,32 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Paginated set of `MemberResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["MemberCollection"];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            to: number | null;
+                            from: number | null;
+                            total: number;
+                            per_page: number;
+                            last_page: number;
+                            current_page: number;
+                        };
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 200;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["MemberCollection"];
-                        meta?: {
-                            current_page: number;
-                            last_page: number;
-                            per_page: number;
-                            total: number;
-                            from: number | null;
-                            to: number | null;
-                        };
                     };
                 };
             };
@@ -3177,18 +3577,18 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `MemberResource` */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["MemberResource"];
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 201;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["MemberResource"];
                     };
                 };
             };
@@ -3208,18 +3608,18 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description `MessageResource` */
             202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["MessageResource"];
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 202;
+                        status_code: number;
                         message: string;
-                        data: string[];
                     };
                 };
             };
@@ -3245,18 +3645,18 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `MemberResource` */
             202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["MemberResource"];
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 202;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["MemberResource"];
                     };
                 };
             };
@@ -3280,21 +3680,18 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `MessageResource` */
             202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["MessageResource"];
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 202;
+                        status_code: number;
                         message: string;
-                        data: {
-                            /** @constant */
-                            message: "Your reset code is valid, you can change your password now.";
-                        };
                     };
                 };
             };
@@ -3318,35 +3715,18 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `MessageResource` */
             202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["MessageResource"];
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 202;
+                        status_code: number;
                         message: string;
-                        data: {
-                            /** @constant */
-                            message: "Your password has successfully been chaged.";
-                        };
-                    } | {
-                        /** @constant */
-                        status: "error";
-                        /** @constant */
-                        status_code: 202;
-                        message: string;
-                        data: {
-                            /** @constant */
-                            message: "An error occured.";
-                            errors: {
-                                /** @constant */
-                                code: "The link you followed has expired, please request a new reset link.";
-                            };
-                        };
                     };
                 };
             };
@@ -3379,29 +3759,17 @@ export interface operations {
                             next: string | null;
                         };
                         meta: {
-                            current_page: number;
-                            from: number | null;
-                            last_page: number;
-                            /** @description Generated paginator links. */
-                            links: {
-                                url: string | null;
-                                label: string;
-                                active: boolean;
-                            }[];
-                            /** @description Base path for paginator generated URLs. */
-                            path: string | null;
-                            /** @description Number of items shown per page. */
-                            per_page: number;
-                            /** @description Number of the last item in the slice. */
                             to: number | null;
-                            /** @description Total number of items being paginated. */
+                            from: number | null;
                             total: number;
+                            per_page: number;
+                            last_page: number;
+                            current_page: number;
                         };
-                        /** @enum {string} */
-                        message: "Data Fetched." | "Created." | "Accepted." | "Conflict." | "We are sorry, but you do not have permission to perform this action." | "The requested resource was not found." | "No Content." | "Something went wrong." | "Unauthenticated: Please login to continue." | "Whoops! Something went wrong on our end. Please try again later." | "You have made too many requests. Please try again later." | "The requested method is not allowed." | "The given data was invalid." | "Not found.";
                         /** @constant */
                         status: "success";
-                        status_code: components["schemas"]["HttpStatus"];
+                        status_code: number;
+                        message: string;
                         stats: {
                             read: number;
                             unread: number;
@@ -3425,19 +3793,18 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description `NotificationCollection` */
+            /** @description `MessageResource` */
             202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["NotificationCollection"];
-                        /** @constant */
-                        message: "Notification Deleted";
+                        data: components["schemas"]["MessageResource"];
                         /** @constant */
                         status: "success";
-                        status_code: components["schemas"]["HttpStatus"];
+                        status_code: number;
+                        message: string;
                     };
                 };
             };
@@ -3461,11 +3828,10 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["NotificationTemplateCollection"];
-                        /** @enum {string} */
-                        message: "Data Fetched." | "Created." | "Accepted." | "Conflict." | "We are sorry, but you do not have permission to perform this action." | "The requested resource was not found." | "No Content." | "Something went wrong." | "Unauthenticated: Please login to continue." | "Whoops! Something went wrong on our end. Please try again later." | "You have made too many requests. Please try again later." | "The requested method is not allowed." | "The given data was invalid." | "Not found.";
                         /** @constant */
                         status: "success";
-                        statusCode: components["schemas"]["HttpStatus"];
+                        status_code: number;
+                        message: string;
                     };
                 };
             };
@@ -3492,11 +3858,10 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["NotificationTemplateResource"];
-                        /** @enum {string} */
-                        message: "Data Fetched." | "Created." | "Accepted." | "Conflict." | "We are sorry, but you do not have permission to perform this action." | "The requested resource was not found." | "No Content." | "Something went wrong." | "Unauthenticated: Please login to continue." | "Whoops! Something went wrong on our end. Please try again later." | "You have made too many requests. Please try again later." | "The requested method is not allowed." | "The given data was invalid." | "Not found.";
                         /** @constant */
                         status: "success";
-                        statusCode: components["schemas"]["HttpStatus"];
+                        status_code: number;
+                        message: string;
                     };
                 };
             };
@@ -3532,10 +3897,9 @@ export interface operations {
                     "application/json": {
                         data: components["schemas"]["NotificationTemplateResource"];
                         /** @constant */
-                        message: "Notification template successfully saved.";
-                        /** @constant */
                         status: "success";
-                        statusCode: components["schemas"]["HttpStatus"];
+                        status_code: number;
+                        message: string;
                     };
                 };
             };
@@ -3564,10 +3928,9 @@ export interface operations {
                     "application/json": {
                         data: components["schemas"]["NotificationTemplateResource"];
                         /** @constant */
-                        message: "Notification template has been reset to default state.";
-                        /** @constant */
                         status: "success";
-                        statusCode: components["schemas"]["HttpStatus"];
+                        status_code: number;
+                        message: string;
                     };
                 };
             };
@@ -3584,26 +3947,32 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Paginated set of `OriginResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["OriginCollection"];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            to: number | null;
+                            from: number | null;
+                            total: number;
+                            per_page: number;
+                            last_page: number;
+                            current_page: number;
+                        };
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 200;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["OriginCollection"];
-                        meta?: {
-                            current_page: number;
-                            last_page: number;
-                            per_page: number;
-                            total: number;
-                            from: number | null;
-                            to: number | null;
-                        };
                     };
                 };
             };
@@ -3623,18 +3992,18 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `OriginResource` */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["OriginResource"];
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 201;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["OriginResource"];
                     };
                 };
             };
@@ -3654,18 +4023,18 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description `OriginResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["OriginResource"] & Record<string, never>;
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 200;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["OriginResource"] & Record<string, never>;
                     };
                 };
             };
@@ -3689,21 +4058,18 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `MessageResource` */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["MessageResource"];
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 201;
+                        status_code: number;
                         message: string;
-                        data: {
-                            /** @constant */
-                            message: "We have sent you a message to help with recovering your password.";
-                        };
                     };
                 };
             };
@@ -3737,23 +4103,18 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `PhoneCodeResource` */
             202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["PhoneCodeResource"];
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 202;
+                        status_code: number;
                         message: string;
-                        data: {
-                            data: {
-                                /** @constant */
-                                expires_in: 600;
-                            };
-                        };
                     };
                 };
             };
@@ -3789,18 +4150,18 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `AuthSessionResource` */
             202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["AuthSessionResource"];
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 202;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["AuthSessionResource"];
                     };
                 };
             };
@@ -3830,26 +4191,32 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Paginated set of `ProfileResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["ProfileCollection"];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            to: number | null;
+                            from: number | null;
+                            total: number;
+                            per_page: number;
+                            last_page: number;
+                            current_page: number;
+                        };
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 200;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["ProfileCollection"];
-                        meta?: {
-                            current_page: number;
-                            last_page: number;
-                            per_page: number;
-                            total: number;
-                            from: number | null;
-                            to: number | null;
-                        };
                     };
                 };
             };
@@ -3868,18 +4235,18 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description `ProfileVersionResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["ProfileVersionResource"];
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 200;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["ProfileVersionResource"];
                     };
                 };
             };
@@ -3898,18 +4265,18 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description `PublicCrateResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["PublicCrateResource"];
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 200;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["PublicCrateResource"];
                     };
                 };
             };
@@ -3950,12 +4317,18 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `UserResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": {
+                        data: components["schemas"]["UserResource"];
+                        status: string;
+                        status_code: number;
+                        message: string;
+                    };
                 };
             };
             422: components["responses"]["ValidationException"];
@@ -3980,6 +4353,9 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["UserResource"];
+                        status: string;
+                        status_code: number;
+                        message: string;
                     };
                 };
             };
@@ -3994,26 +4370,32 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Paginated set of `SiteResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["SiteCollection"];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            to: number | null;
+                            from: number | null;
+                            total: number;
+                            per_page: number;
+                            last_page: number;
+                            current_page: number;
+                        };
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 200;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["SiteCollection"];
-                        meta?: {
-                            current_page: number;
-                            last_page: number;
-                            per_page: number;
-                            total: number;
-                            from: number | null;
-                            to: number | null;
-                        };
                     };
                 };
             };
@@ -4033,18 +4415,87 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `SiteResource` */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["SiteResource"];
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 201;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["SiteResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "sync.bootstrap": {
+        parameters: {
+            query?: {
+                since?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `FieldBootstrapResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FieldBootstrapResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "events.sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    device_id: string;
+                    queued?: number | null;
+                    events: {
+                        /** Format: uuid */
+                        id: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description `SyncResultResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SyncResultResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
                     };
                 };
             };
@@ -4080,29 +4531,17 @@ export interface operations {
                             next: string | null;
                         };
                         meta: {
-                            current_page: number;
-                            from: number | null;
-                            last_page: number;
-                            /** @description Generated paginator links. */
-                            links: {
-                                url: string | null;
-                                label: string;
-                                active: boolean;
-                            }[];
-                            /** @description Base path for paginator generated URLs. */
-                            path: string | null;
-                            /** @description Number of items shown per page. */
-                            per_page: number;
-                            /** @description Number of the last item in the slice. */
                             to: number | null;
-                            /** @description Total number of items being paginated. */
+                            from: number | null;
                             total: number;
+                            per_page: number;
+                            last_page: number;
+                            current_page: number;
                         };
-                        /** @enum {string} */
-                        message: "Data Fetched." | "Created." | "Accepted." | "Conflict." | "We are sorry, but you do not have permission to perform this action." | "The requested resource was not found." | "No Content." | "Something went wrong." | "Unauthenticated: Please login to continue." | "Whoops! Something went wrong on our end. Please try again later." | "You have made too many requests. Please try again later." | "The requested method is not allowed." | "The given data was invalid." | "Not found.";
                         /** @constant */
                         status: "success";
-                        status_code: components["schemas"]["HttpStatus"];
+                        status_code: number;
+                        message: string;
                     };
                 };
             };
@@ -4144,10 +4583,9 @@ export interface operations {
                     "application/json": {
                         data: components["schemas"]["UserResource"];
                         /** @constant */
-                        message: "User created successfully";
-                        /** @constant */
                         status: "success";
-                        status_code: components["schemas"]["HttpStatus"];
+                        status_code: number;
+                        message: string;
                     };
                 };
             };
@@ -4175,11 +4613,10 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["UserResource"];
-                        /** @enum {string} */
-                        message: "Data Fetched." | "Created." | "Accepted." | "Conflict." | "We are sorry, but you do not have permission to perform this action." | "The requested resource was not found." | "No Content." | "Something went wrong." | "Unauthenticated: Please login to continue." | "Whoops! Something went wrong on our end. Please try again later." | "You have made too many requests. Please try again later." | "The requested method is not allowed." | "The given data was invalid." | "Not found.";
                         /** @constant */
                         status: "success";
-                        status_code: components["schemas"]["HttpStatus"];
+                        status_code: number;
+                        message: string;
                     };
                 };
             };
@@ -4227,10 +4664,9 @@ export interface operations {
                     "application/json": {
                         data: components["schemas"]["UserResource"];
                         /** @constant */
-                        message: "User update successfull";
-                        /** @constant */
                         status: "success";
-                        status_code: components["schemas"]["HttpStatus"];
+                        status_code: number;
+                        message: string;
                     };
                 };
             };
@@ -4251,19 +4687,18 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description `UserCollection` */
+            /** @description `MessageResource` */
             202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["UserCollection"];
-                        /** @constant */
-                        message: "User deleted successfully";
+                        data: components["schemas"]["MessageResource"];
                         /** @constant */
                         status: "success";
-                        status_code: components["schemas"]["HttpStatus"];
+                        status_code: number;
+                        message: string;
                     };
                 };
             };
@@ -4288,18 +4723,18 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `ValidationRunResource` */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["ValidationRunResource"];
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 201;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["ValidationRunResource"];
                     };
                 };
             };
@@ -4319,18 +4754,18 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description `ValidationRunResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["ValidationRunResource"];
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 200;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["ValidationRunResource"];
                     };
                 };
             };
@@ -4364,26 +4799,32 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Paginated set of `LotValidationResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["LotValidationCollection"];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            to: number | null;
+                            from: number | null;
+                            total: number;
+                            per_page: number;
+                            last_page: number;
+                            current_page: number;
+                        };
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 200;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["LotValidationCollection"];
-                        meta?: {
-                            current_page: number;
-                            last_page: number;
-                            per_page: number;
-                            total: number;
-                            from: number | null;
-                            to: number | null;
-                        };
                     };
                 };
             };
@@ -4403,18 +4844,22 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description `UserResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["UserResource"];
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 200;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["UserResource"];
+                        reboot: boolean;
+                        time_left: string;
+                        try_at: string;
+                        verified: boolean;
                     };
                 };
             };
@@ -4439,12 +4884,20 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `UserResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": {
+                        data: components["schemas"]["UserResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                        reboot: boolean;
+                    };
                 };
             };
             401: components["responses"]["AuthenticationException"];
@@ -4475,33 +4928,36 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description `UserResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        status: "info";
-                        /** @constant */
-                        status_code: 200;
-                        message: string;
                         data: components["schemas"]["UserResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                        reboot: boolean;
                     };
                 };
             };
+            /** @description `UserResource` */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["UserResource"];
                         /** @constant */
                         status: "success";
-                        /** @constant */
-                        status_code: 201;
+                        status_code: number;
                         message: string;
-                        data: components["schemas"]["UserResource"];
+                        time_left: string;
+                        try_at: string;
                     };
                 };
             };

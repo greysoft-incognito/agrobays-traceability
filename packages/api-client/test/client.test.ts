@@ -95,4 +95,13 @@ describe('AgrobaysClient against the mock API', () => {
   it('raises the API error when a download is refused', async () => {
     await expect(client().documents.download('doc_814', 'pdf')).rejects.toMatchObject({ isUnauthorized: true });
   });
+
+  it('shows actor codes instead of names on the dashboard for buyers', async () => {
+    const admin = await (await signIn()).dashboard.summary();
+    const buyer = await (await signIn('buyer@agrobays.test')).dashboard.summary();
+
+    expect(admin.attention[0]!.title).toContain('Rigasa Poultry');
+    expect(buyer.attention[0]!.title).toContain('ACT-0047');
+    expect(JSON.stringify(buyer.attention)).not.toContain('Rigasa Poultry');
+  });
 });

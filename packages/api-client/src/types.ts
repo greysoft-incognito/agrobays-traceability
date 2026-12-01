@@ -1,8 +1,8 @@
 /**
  * Contract types for the Agrobays Traceability API.
  *
- * Shapes come from the API's OpenAPI spec (`pnpm --filter @agrobays/api-client generate`).
- * The command center dashboard is not in the spec yet and stays hand-written from the build plan.
+ * Shapes come from the API's OpenAPI spec (`pnpm --filter @agrobays/api-client generate`); the
+ * display shapes built from them live next to their wire types.
  */
 import type { components } from './generated/openapi';
 
@@ -122,31 +122,11 @@ export type TraceEvent = Schemas['TraceEventResource'];
 
 export type TraceStep = Schemas['TraceStepResource'];
 
-export type CycleStepState = 'done' | 'current' | 'upcoming';
+export type DashboardSummary = Schemas['DashboardResource'];
 
-export type DashboardSummary = {
-  week: { start: string; end: string };
-  stats: {
-    collected: { crates: number; farms: number; daily: number[] };
-    packed: { crates: number; rejected: number; flagged: number };
-    ready: { crates: number; of: number; with_gaps: number };
-    unsynced: { events: number; devices: number };
-  };
-  cycle: {
-    status_label: string;
-    steps: { key: string; label: string; detail: string; state: CycleStepState }[];
-  };
-  attention: AttentionItem[];
-  activity: TraceEvent[];
-};
+export type AttentionItem = DashboardSummary['attention'][number];
 
-export type AttentionItem = {
-  id: string;
-  kind: 'unverified_actor' | 'quantity_breach' | 'device_offline' | 'precision_gap';
-  title: string;
-  detail: string;
-  link: { screen: 'actor' | 'validation' | 'access' | 'origin'; ref: string };
-};
+export type CycleStepState = DashboardSummary['cycle']['steps'][number]['state'];
 
 export type RunStatus = Schemas['RunStatus'];
 

@@ -1,5 +1,6 @@
 import type {
   AccessLogEntry,
+  AttentionItem,
   ApiActor,
   ApiOrigin,
   DashboardSummary,
@@ -336,6 +337,21 @@ export const batchEvents: Record<string, TraceEvent[]> = {
 
 batchEvents['H-0414'] = batchEvents['AB-2360']!.slice(1);
 batchEvents['G-0414-A'] = batchEvents['AB-2360']!;
+
+/** Swaps actor names for actor codes, as the API does for members who can't see identities. */
+export function withActorCodes(item: AttentionItem): AttentionItem {
+  let title = item.title;
+
+  for (const actor of actors) {
+    const name = actor.identity?.legal_name;
+
+    if (name) {
+      title = title.replaceAll(name, actor.code);
+    }
+  }
+
+  return { ...item, title };
+}
 
 type Names = { farmA: string; farmB: string; farmC: string; producer: string; inspector: string; buyer: string };
 
