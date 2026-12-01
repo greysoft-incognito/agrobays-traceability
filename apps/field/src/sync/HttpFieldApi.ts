@@ -66,11 +66,20 @@ export class HttpFieldApi implements FieldApi {
     return HttpFieldApi.normalizeBootstrap(data);
   }
 
-  async pushEvents(token: string, deviceId: string, events: PushEvent[]): Promise<PushResult[]> {
+  async pushEvents(
+    token: string,
+    deviceId: string,
+    events: PushEvent[],
+    queued: number,
+  ): Promise<PushResult[]> {
     const data = await this.send<{ results: PushResult[] }>(
       'POST',
       '/api/v1/events/sync',
-      { device_id: deviceId, events: events.map((event) => this.wire.encode(event)) },
+      {
+        device_id: deviceId,
+        events: events.map((event) => this.wire.encode(event)),
+        queued,
+      },
       token,
     );
 

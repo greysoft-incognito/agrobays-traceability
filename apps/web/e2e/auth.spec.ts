@@ -40,3 +40,35 @@ test('signing out ends the session', async ({ page }) => {
 
   await expect(page).toHaveURL(/\/login/);
 });
+
+test('a session the API refuses goes to login once and drops the cookie', async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: 'agb_session', value: 'mock.revoked', url: baseURL! }]);
+
+  await page.goto('/');
+
+  await expect(page).toHaveURL(/\/login\?expired=1/);
+  expect((await context.cookies()).find((cookie) => cookie.name === 'agb_session')).toBeUndefined();
+});
+
+test('signing out revokes the token, not only the cookie', async ({ page, context, baseURL }) => {
+  await signIn(page);
+  const token = (await context.cookies()).find((cookie) => cookie.name === 'agb_session')!.value;
+
+  await page.getByLabel(/Account menu/).click();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL(/\/login/);
+
+  await context.addCookies([{ name: 'agb_session', value: token, url: baseURL! }]);
+  await page.goto('/');
+
+  await expect(page).toHaveURL(/\/login\?expired=1/);
+});
+
+test('signing in never redirects off the site', async ({ page }) => {
+  await page.goto('/login?next=%2F%5Cexample.com');
+  await page.getByLabel('Work email').fill('obi@agrobays.test');
+  await page.getByLabel('Password').fill('password');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+
+  await expect(page).toHaveURL(/^http:\/\/localhost:\d+\/$/);
+});
