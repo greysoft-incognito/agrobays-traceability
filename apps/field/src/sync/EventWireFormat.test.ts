@@ -167,6 +167,24 @@ describe('EventWireFormat', () => {
     });
   });
 
+  it('sends inspection readings with their own value types next to the checks', () => {
+    const graded = wire.encode(
+      event('lot.graded', {
+        lot_code: 'AG-0188',
+        input_quantity: 2,
+        outputs: [{ batch_code: 'G-0412-A', grade: 'A', quantity: 2 }],
+        hygiene: [{ key: 'hygiene.candled', label: 'Candled', passed: true }],
+        facts: { 'hygiene.temperature_c': 18.5, 'hygiene.inspector_note': 'Clean' },
+      }),
+    );
+
+    expect(graded.payload.facts).toEqual([
+      { key: 'hygiene.candled', value: true },
+      { key: 'hygiene.temperature_c', value: 18.5 },
+      { key: 'hygiene.inspector_note', value: 'Clean' },
+    ]);
+  });
+
   it('leaves non-numeric actor ids for the server to fill from the token', () => {
     expect(wire.encode({ ...samples.labels, actor_id: 'unknown' }).actor_id).toBeNull();
   });

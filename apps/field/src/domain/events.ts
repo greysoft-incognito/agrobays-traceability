@@ -1,3 +1,5 @@
+import type { FactValue } from './Dictionary';
+
 export type Stage =
   | 'origin'
   | 'production'
@@ -20,7 +22,7 @@ export type OriginRegistered = {
   accuracy_m: number | null;
   area_ha: number | null;
   capture_method: 'gps_walk' | 'gps_point';
-  facts: Record<string, string | number>;
+  facts: Record<string, FactValue>;
 };
 
 export type HarvestCollected = {
@@ -47,6 +49,8 @@ export type LotGraded = {
   input_quantity: number;
   outputs: { batch_code: string; grade: string; quantity: number }[];
   hygiene: { key: string; label: string; passed: boolean }[];
+  /** Inspection readings that are not pass or fail, keyed by dictionary key. */
+  facts?: Record<string, FactValue>;
 };
 
 export type CratesPacked = {
