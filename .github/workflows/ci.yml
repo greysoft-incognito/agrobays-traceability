@@ -22,3 +22,5 @@ jobs:
       - run: pnpm build
         env:
           API_MOCK: 'true'
+      - run: pnpm --filter @agrobays/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @agrobays/web e2e
