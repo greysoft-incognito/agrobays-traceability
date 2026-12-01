@@ -2,6 +2,7 @@ import type { Actor, PaginationMeta } from '@agrobays/api-client';
 import { Card, Chip, cn, initialsOf } from '@agrobays/ui/web';
 import { Lock } from 'lucide-react';
 import { Pagination } from '@/components/common/Pagination';
+import { dayDate } from '@/lib/format';
 import { roleLabels } from './labels';
 
 const avatarTones = ['bg-success-bg text-success-ink', 'bg-info-bg text-info-ink', 'bg-lime-soft text-forest-soft'];
@@ -50,13 +51,18 @@ export function ActorList({
                   <Chip key={role}>{roleLabels[role]}</Chip>
                 ))}
               </div>
-              <span className="text-[13px] text-muted">{actor.can_sign_in ? 'App sign-in' : 'No sign-in yet'}</span>
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <span className="truncate text-[13px] text-ink-soft">{actor.site_name ?? 'No site'}</span>
+                <span className="text-xs text-muted">{actor.can_sign_in ? 'App sign-in' : 'No sign-in yet'}</span>
+              </div>
               {pending ? (
                 <Chip tone={actor.verification_status === 'rejected' ? 'danger' : 'warning'}>
                   {actor.verification_status === 'rejected' ? 'Rejected' : 'Unverified'}
                 </Chip>
               ) : (
-                <Chip tone="success">Verified</Chip>
+                <Chip tone="success">
+                  Verified{actor.verified_at ? ` ${dayDate(actor.verified_at).slice(4)}` : ''}
+                </Chip>
               )}
             </li>
           );

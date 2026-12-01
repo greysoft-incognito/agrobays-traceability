@@ -102,7 +102,7 @@ export class MockApi {
         byType[actor.type] = (byType[actor.type] ?? 0) + 1;
       }
 
-      return this.ok({ total: String(fx.actors.length), by_type: byType, by_verification_status: byStatus });
+      return this.ok({ total: fx.actors.length, by_type: byType, by_verification_status: byStatus });
     });
     this.on('GET', '/actors', ({ query, user }) => {
       const search = query.get('search')?.toLowerCase() ?? '';

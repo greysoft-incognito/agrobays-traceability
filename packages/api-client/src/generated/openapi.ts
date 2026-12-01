@@ -2,7 +2,6 @@
  * Generated from the Agrobays API OpenAPI spec by `pnpm generate`. Do not edit by hand.
  * Source: https://raw.githubusercontent.com/greysoft-incognito/agrobays-traceability-api/main/docs/openapi.json
  */
-// @ts-nocheck
 export interface paths {
     "/": {
         parameters: {
@@ -838,16 +837,23 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /** ActorCollection */
-        ActorCollection: components["schemas"]["ActorResource"][];
+        ActorCollection: (components["schemas"]["ActorResource"] & Record<string, never>)[];
         /** ActorResource */
         ActorResource: {
             id: string;
             code: string;
             type: components["schemas"]["ActorType"];
-            roles: Record<string, never>;
+            roles: components["schemas"]["ActorType"][];
             pseudonym: string;
             verification_status: components["schemas"]["VerificationStatus"];
+            /** Format: date-time */
+            verified_at: string | null;
             site_id: string | null;
+            site?: {
+                id: string;
+                code: string;
+                name: string;
+            } | null;
             user_id: number | null;
             identity?: {
                 legal_name: string | null;
@@ -861,7 +867,7 @@ export interface components {
         };
         /** ActorSummaryResource */
         ActorSummaryResource: {
-            total: string;
+            total: number;
             by_type: {
                 [key: string]: number;
             };
@@ -1101,7 +1107,16 @@ export interface components {
             [key: string]: string[];
         };
         /** NotificationCollection */
-        NotificationCollection: components["schemas"]["NotificationCollection"][];
+        NotificationCollection: components["schemas"]["NotificationResource"][];
+        /** NotificationResource */
+        NotificationResource: {
+            id: string;
+            title: string;
+            message: string;
+            readAt: string;
+            important: string | boolean;
+            createdAt: string;
+        };
         /** NotificationTemplateCollection */
         NotificationTemplateCollection: components["schemas"]["NotificationTemplateResource"][];
         /** NotificationTemplateResource */
@@ -1647,7 +1662,7 @@ export interface operations {
                         /** @constant */
                         status_code: 200;
                         message: string;
-                        data: components["schemas"]["ActorResource"];
+                        data: components["schemas"]["ActorResource"] & Record<string, never>;
                     };
                 };
             };
@@ -1682,7 +1697,7 @@ export interface operations {
                         /** @constant */
                         status_code: 202;
                         message: string;
-                        data: components["schemas"]["ActorResource"];
+                        data: components["schemas"]["ActorResource"] & Record<string, never>;
                     };
                 };
             };
@@ -2609,7 +2624,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Paginated set of `NotificationCollection` */
+            /** @description Paginated set of `NotificationResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
