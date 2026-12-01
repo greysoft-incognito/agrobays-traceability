@@ -9,6 +9,7 @@ import { PublicResource } from './resources/PublicResource';
 import { ActorsResource, OriginsResource } from './resources/RegistryResource';
 import { ValidationResource } from './resources/ValidationResource';
 import { WorkspaceResource } from './resources/WorkspaceResource';
+import { WorkspacesResource } from './resources/WorkspacesResource';
 
 export class AgrobaysClient {
   readonly http: HttpClient;
@@ -21,6 +22,7 @@ export class AgrobaysClient {
   readonly documents: DocumentsResource;
   readonly profiles: ProfilesResource;
   readonly workspace: WorkspaceResource;
+  readonly workspaces: WorkspacesResource;
   readonly public: PublicResource;
   readonly configurations: ConfigurationsResource;
 
@@ -35,6 +37,7 @@ export class AgrobaysClient {
     this.documents = new DocumentsResource(this.http);
     this.profiles = new ProfilesResource(this.http);
     this.workspace = new WorkspaceResource(this.http);
+    this.workspaces = new WorkspacesResource(this.http);
     this.public = new PublicResource(this.http);
     this.configurations = new ConfigurationsResource(this.http);
   }

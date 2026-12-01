@@ -186,3 +186,45 @@ export type ConfigurationEntry = {
 };
 
 export type ConfigurationValues = Record<string, string | number | boolean | null>;
+
+export type WorkspaceStatus = 'active' | 'suspended';
+
+/** A client workspace as platform admins manage it. */
+export type Workspace = {
+  id: string;
+  name: string;
+  slug: string;
+  status: WorkspaceStatus;
+  /** Starter commodity template the workspace was set up with. */
+  commodity: string | null;
+  /** Slug of the profile lots are checked against by default. */
+  active_profile: string | null;
+  enabled_profiles: string[];
+  /** Whether the storefront crate lookup answers for this workspace. */
+  public_lookup: boolean;
+  created_at: string | null;
+};
+
+export type WorkspaceQuery = PageQuery & { search?: string; status?: WorkspaceStatus };
+
+/** A starter commodity a new workspace can be set up with; `dictionary_keys` is how many fields it installs. */
+export type CommodityTemplate = { key: string; name: string; unit: string; dictionary_keys: string };
+
+export type NewWorkspace = {
+  name: string;
+  slug: string;
+  commodity: string;
+  /** The first becomes the active profile. */
+  profiles: string[];
+  public_lookup?: boolean;
+  admin: { email?: string | null; phone?: string | null; firstname: string; lastname?: string | null };
+};
+
+export type WorkspaceChanges = {
+  name?: string;
+  active_profile?: string;
+  public_lookup?: boolean;
+  /** Platform admins only. */
+  status?: WorkspaceStatus;
+};
+

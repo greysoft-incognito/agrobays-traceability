@@ -9,7 +9,10 @@ export type Choice = {
   tone: string;
 };
 
-/** A radio group drawn as cards with an icon, a label and one line on what the choice means. */
+/**
+ * A radio group drawn as cards with an icon, a label and one line on what the choice means.
+ * With `multiple` the cards are checkboxes and `defaultValue` may list several values.
+ */
 export function ChoiceCards({
   name,
   legend,
@@ -17,14 +20,18 @@ export function ChoiceCards({
   defaultValue,
   error,
   columns = 'sm:grid-cols-2',
+  multiple = false,
 }: {
   name: string;
   legend: string;
   choices: Choice[];
-  defaultValue?: string;
+  defaultValue?: string | string[];
   error?: string;
   columns?: string;
+  multiple?: boolean;
 }) {
+  const selected = new Set(Array.isArray(defaultValue) ? defaultValue : [defaultValue]);
+
   return (
     <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
       <legend className="mb-2 p-0 text-[13px] font-semibold text-ink-soft">{legend}</legend>
@@ -32,10 +39,10 @@ export function ChoiceCards({
         {choices.map(({ value, label, detail, icon: Icon, tone }) => (
           <label key={value} className="group relative flex cursor-pointer">
             <input
-              type="radio"
+              type={multiple ? 'checkbox' : 'radio'}
               name={name}
               value={value}
-              defaultChecked={defaultValue === value}
+              defaultChecked={selected.has(value)}
               className="peer sr-only"
             />
             <span

@@ -5,6 +5,7 @@ import type {
   ConfigurationEntry,
   ApiActor,
   ApiOrigin,
+  CommodityTemplate,
   DashboardSummary,
   DictionaryKey,
   DocumentField,
@@ -19,6 +20,7 @@ import type {
   TraceEvent,
   User,
   ValidationRun,
+  Workspace,
 } from '../types';
 
 /** Sample Eggs@Agrobays workspace used until the API is live. */
@@ -933,3 +935,45 @@ export const configurations: ConfigurationEntry[] = [
     choices: [],
   },
 ];
+
+export const commodityTemplates: CommodityTemplate[] = [
+  { key: 'eggs', name: 'Table eggs', unit: 'crate', dictionary_keys: '18' },
+  { key: 'maize', name: 'Maize', unit: 'kg', dictionary_keys: '14' },
+];
+
+export const workspaces: Workspace[] = [
+  {
+    id: '0193a1c2-0000-7000-8000-000000000001',
+    name: 'Eggs@Agrobays',
+    slug: 'eggs-agrobays',
+    status: 'active',
+    commodity: 'eggs',
+    active_profile: 'domestic-movement',
+    enabled_profiles: ['domestic-movement'],
+    public_lookup: true,
+    created_at: '2026-11-01T09:00:00+01:00',
+  },
+  {
+    id: '0193a1c2-0000-7000-8000-000000000002',
+    name: 'Kano Grain Aggregators',
+    slug: 'kano-grain',
+    status: 'active',
+    commodity: 'maize',
+    active_profile: 'eu-deforestation',
+    enabled_profiles: ['eu-deforestation', 'domestic-movement'],
+    public_lookup: false,
+    created_at: '2026-11-20T11:30:00+01:00',
+  },
+  {
+    id: '0193a1c2-0000-7000-8000-000000000003',
+    name: 'Plateau Layers Pilot',
+    slug: 'plateau-layers',
+    status: 'suspended',
+    commodity: 'eggs',
+    active_profile: 'domestic-movement',
+    enabled_profiles: ['domestic-movement'],
+    public_lookup: false,
+    created_at: '2026-10-05T08:15:00+01:00',
+  },
+];
+

@@ -28,6 +28,11 @@ export class AccessPolicy {
     return this.level === 'client_admin';
   }
 
+  /** Sets up client workspaces and suspends or reopens them. */
+  get canManageWorkspaces(): boolean {
+    return this.platformAdmin;
+  }
+
   /** Runs validation, reads lot results and issues certificates. */
   get canValidate(): boolean {
     return this.isStaff;

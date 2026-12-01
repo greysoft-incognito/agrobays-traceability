@@ -7,6 +7,8 @@ import type {
   Member,
   TraceDocument,
   User,
+  Workspace,
+  WorkspaceStatus,
 } from '../types';
 import * as fx from './fixtures';
 import { MockPdf } from './MockPdf';
@@ -61,6 +63,7 @@ export class MockApi {
 
   /** Tokens signed out through the mock, which it no longer accepts. */
   private readonly revoked = new Set<string>();
+  private readonly workspaces: Workspace[] = structuredClone(fx.workspaces);
 
   /** A fresh token per sign-in, so signing out one session leaves the others working. */
   static tokenFor(user: Pick<User, 'id'>): string {
@@ -251,6 +254,18 @@ export class MockApi {
 
     this.on('GET', '/admin/configurations', () => this.ok(this.configurations), { platformOnly: true });
     this.on('POST', '/admin/configurations', ({ body }) => this.saveConfigurations(body), { platformOnly: true });
+    this.on('GET', '/admin/commodity-templates', ({ query }) => this.page(fx.commodityTemplates, query), { platformOnly: true });
+    this.on('GET', '/admin/workspaces', ({ query }) => this.page(this.findWorkspaces(query), query), { platformOnly: true });
+    this.on('POST', '/admin/workspaces', ({ body }) => this.createWorkspace(body), { platformOnly: true });
+    this.on('GET', '/admin/workspaces/:id', ({ params }) => this.withWorkspace(params[0]!, (workspace) => this.ok(workspace)), {
+      platformOnly: true,
+    });
+    this.on('PUT', '/admin/workspaces/:id', ({ params, body }) => this.withWorkspace(params[0]!, (workspace) => this.updateWorkspace(workspace, body)), {
+      platformOnly: true,
+    });
+    this.on('POST', '/admin/workspaces/:id/profiles', ({ params, body }) => this.withWorkspace(params[0]!, (workspace) => this.enableProfile(workspace, body)), {
+      platformOnly: true,
+    });
 
     this.on(
       'GET',
@@ -383,6 +398,127 @@ export class MockApi {
     }
 
     return member;
+  }
+
+  private findWorkspaces(query: URLSearchParams): Workspace[] {
+    const search = query.get('search')?.toLowerCase() ?? '';
+    const status = query.get('status');
+
+    return this.workspaces.filter(
+      (workspace) =>
+        (!search || `${workspace.name} ${workspace.slug}`.toLowerCase().includes(search)) &&
+        (!status || workspace.status === status),
+    );
+  }
+
+  private withWorkspace(id: string, handle: (workspace: Workspace) => Response): Response {
+    const workspace = this.workspaces.find((candidate) => candidate.id === id);
+
+    return workspace ? handle(workspace) : this.error(404, 'Workspace not found.');
+  }
+
+  private createWorkspace(body: Record<string, unknown>): Response {
+    const name = String(body.name ?? '').trim();
+    const slug = String(body.slug ?? '').trim();
+    const profiles = Array.isArray(body.profiles) ? body.profiles.map(String) : [];
+    const admin = (body.admin ?? {}) as Record<string, unknown>;
+    const errors: Record<string, string[]> = {};
+
+    if (!name) {
+      errors.name = ['The name field is required.'];
+    }
+
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) {
+      errors.slug = ['The slug field format is invalid.'];
+    } else if (this.workspaces.some((workspace) => workspace.slug === slug)) {
+      errors.slug = ['The slug has already been taken.'];
+    }
+
+    if (!fx.commodityTemplates.some((template) => template.key === body.commodity)) {
+      errors.commodity = ['The selected commodity is invalid.'];
+    }
+
+    if (!profiles.length) {
+      errors.profiles = ['The profiles field is required.'];
+    } else if (profiles.some((profile) => !fx.profiles.some((known) => known.slug === profile))) {
+      errors.profiles = ['Unknown profile.'];
+    }
+
+    if (!String(admin.firstname ?? '').trim()) {
+      errors['admin.firstname'] = ['The admin.firstname field is required.'];
+    }
+
+    if (!admin.email && !admin.phone) {
+      errors['admin.email'] = ['The admin.email field is required when admin.phone is not present.'];
+    }
+
+    if (Object.keys(errors).length) {
+      return this.error(422, 'The given data was invalid.', errors);
+    }
+
+    const workspace: Workspace = {
+      id: crypto.randomUUID(),
+      name,
+      slug,
+      status: 'active',
+      commodity: String(body.commodity),
+      active_profile: profiles[0]!,
+      enabled_profiles: profiles,
+      public_lookup: body.public_lookup === true,
+      created_at: new Date().toISOString(),
+    };
+
+    this.workspaces.unshift(workspace);
+
+    return this.ok(workspace, 'Workspace created.', 201);
+  }
+
+  private updateWorkspace(workspace: Workspace, body: Record<string, unknown>): Response {
+    if (body.active_profile !== undefined && !workspace.enabled_profiles.includes(String(body.active_profile))) {
+      return this.error(422, 'The given data was invalid.', {
+        active_profile: ['The active profile must be one of the enabled profiles.'],
+      });
+    }
+
+    if (typeof body.name === 'string' && !body.name.trim()) {
+      return this.error(422, 'The given data was invalid.', { name: ['The name field is required.'] });
+    }
+
+    if (typeof body.name === 'string') {
+      workspace.name = body.name.trim();
+    }
+
+    if (body.active_profile !== undefined) {
+      workspace.active_profile = String(body.active_profile);
+    }
+
+    if (typeof body.public_lookup === 'boolean') {
+      workspace.public_lookup = body.public_lookup;
+    }
+
+    if (body.status === 'active' || body.status === 'suspended') {
+      workspace.status = body.status as WorkspaceStatus;
+    }
+
+    return this.ok(workspace, 'Workspace updated.', 202);
+  }
+
+  private enableProfile(workspace: Workspace, body: Record<string, unknown>): Response {
+    const profile = String(body.profile ?? '');
+
+    if (!fx.profiles.some((known) => known.slug === profile)) {
+      return this.error(422, 'The given data was invalid.', { profile: [`Unknown profile ${profile}.`] });
+    }
+
+    if (!workspace.enabled_profiles.includes(profile)) {
+      workspace.enabled_profiles.push(profile);
+    }
+
+    if (body.active === true) {
+      workspace.active_profile = profile;
+    }
+
+    return this.ok(workspace, 'Profile enabled.', 202);
   }
 
   /** Applies known keys after checking each value against its entry's type, like the API's validator. */

@@ -52,6 +52,10 @@ export class HttpClient {
     return (await this.send<T>('POST', path, { body })).data;
   }
 
+  async put<T>(path: string, body?: unknown): Promise<T> {
+    return (await this.send<T>('PUT', path, { body })).data;
+  }
+
   async patch<T>(path: string, body?: unknown): Promise<T> {
     return (await this.send<T>('PATCH', path, { body })).data;
   }
