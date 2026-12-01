@@ -62,6 +62,11 @@ describe('RegistryMapper', () => {
     });
   });
 
+  it('names an origin by its code when the API withholds the name', () => {
+    expect(mapper.origin({ ...origin, name: null }).name).toBe(origin.code);
+    expect(mapper.origin(origin).name).toBe(origin.name);
+  });
+
   it('reads verification counts from the summary', () => {
     const summary = mapper.actorSummary({
       total: 5,

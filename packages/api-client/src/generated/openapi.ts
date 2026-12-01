@@ -506,7 +506,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The document as a PDF, or as the JSON package whose SHA-256 is the content hash */
+        /**
+         * The document in one of its download formats
+         * @description `pdf`, the canonical `json` package whose SHA-256 is the content hash, or a package format of
+         *     the issuing profile. The document's `downloads` lists them.
+         */
         get: operations["documents.download"];
         put?: never;
         post?: never;
@@ -619,7 +623,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Facts about one subject. Pass `current=1` for only the newest value per key */
+        /**
+         * Facts about one subject. Pass `current=1` for only the newest value per key. Facts about
+         *     actors are personal details, so only members who see identities can read them
+         */
         get: operations["facts.index"];
         put?: never;
         /** Record a fact checked against the data dictionary */
@@ -1378,8 +1385,7 @@ export interface components {
         DocumentResource: {
             id: string;
             number: string;
-            /** @constant */
-            type: "movement_certificate";
+            type: string;
             type_label: string;
             batch_code: string;
             /** Format: date-time */
@@ -1401,9 +1407,9 @@ export interface components {
                 mono?: boolean;
             }[];
             lineage: string[];
+            /** @description Download path per format: pdf, json and the package formats of the issuing profile. */
             downloads: {
-                pdf: string;
-                json: string;
+                [key: string]: string;
             };
         };
         /** EventCollection */
@@ -1429,7 +1435,8 @@ export interface components {
             recorded_at: string;
             supersedes: string | null;
             superseded_by?: string | null;
-            payload: unknown[];
+            /** @description The payload as captured, which can name farms and people. Null for members who see pseudonyms. */
+            payload: unknown[] | null;
         };
         /** EventSchemaCollection */
         EventSchemaCollection: components["schemas"]["EventSchemaResource"][];
@@ -1461,7 +1468,7 @@ export interface components {
          * FactSubject
          * @enum {string}
          */
-        FactSubject: "actor" | "origin" | "batch";
+        FactSubject: "actor" | "origin" | "batch" | "site";
         /** FieldActorResource */
         FieldActorResource: {
             id: string;
@@ -1681,7 +1688,8 @@ export interface components {
         OriginResource: {
             id: string;
             code: string;
-            name: string;
+            /** @description Null for members who see farms by pseudonym. */
+            name: string | null;
             kind: components["schemas"]["OriginKind"];
             actor_id: string;
             site_id: string | null;
@@ -1733,6 +1741,10 @@ export interface components {
                 rules: string[];
                 output: string;
                 submission: string;
+                sources?: {
+                    [key: string]: string;
+                };
+                advisor_review?: string[];
             };
         };
         /** PublicCrateResource */
@@ -3178,7 +3190,7 @@ export interface operations {
     "documents.download": {
         parameters: {
             query?: {
-                format?: "pdf" | "json" | null;
+                format?: string | null;
             };
             header?: never;
             path: {
@@ -3453,6 +3465,18 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
             422: components["responses"]["ValidationException"];
         };
     };
