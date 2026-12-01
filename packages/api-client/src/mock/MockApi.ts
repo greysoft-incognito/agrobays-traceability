@@ -1,4 +1,5 @@
 import type { FetchLike } from '../http';
+import { ATTACHMENT_MAX_BYTES, ATTACHMENT_TYPES } from '../resources/AttachmentsResource';
 import type {
   AccessLevel,
   ApiActor,
@@ -12,6 +13,7 @@ import type {
   Member,
   TraceDocument,
   User,
+  Attachment,
 } from '../types';
 import * as fx from './fixtures';
 import { MockPdf } from './MockPdf';
@@ -20,11 +22,13 @@ type Context = {
   params: string[];
   query: URLSearchParams;
   body: Record<string, unknown>;
+  /** Set for multipart requests such as uploads. */
+  form: FormData | null;
   user: User | null;
   token: string | null;
 };
 
-type Handler = (ctx: Context) => Response;
+type Handler = (ctx: Context) => Response | Promise<Response>;
 
 type RouteOptions = {
   auth?: boolean;
@@ -68,6 +72,7 @@ export class MockApi {
   private readonly actors: ApiActor[] = structuredClone(fx.actors);
   private readonly sites: Site[] = structuredClone(fx.sites);
   private readonly facts: Fact[] = structuredClone(fx.facts);
+  private readonly attachments: { meta: Attachment; bytes: ArrayBuffer }[] = [MockApi.sampleAttachment()];
   private readonly origins: ApiOrigin[] = structuredClone(fx.origins);
 
   /** Events as captured and corrected through the mock. */
@@ -77,6 +82,25 @@ export class MockApi {
   private readonly revoked = new Set<string>();
 
   /** A fresh token per sign-in, so signing out one session leaves the others working. */
+  private static sampleAttachment(): { meta: Attachment; bytes: ArrayBuffer } {
+    const bytes = Uint8Array.from(atob(fx.samplePhoto.base64), (char) => char.charCodeAt(0));
+
+    return {
+      bytes: bytes.buffer,
+      meta: {
+        id: fx.samplePhoto.id,
+        event_id: fx.samplePhoto.event_id,
+        name: fx.samplePhoto.name,
+        mime: 'image/png',
+        size: bytes.byteLength,
+        sha256: 'sample',
+        uploaded_by: 1,
+        created_at: '2026-11-28T08:40:00+01:00',
+        download_url: `/attachments/${fx.samplePhoto.id}/download`,
+      },
+    };
+  }
+
   static tokenFor(user: Pick<User, 'id'>): string {
     return `mock.${user.id}.${crypto.randomUUID()}`;
   }
@@ -111,7 +135,9 @@ export class MockApi {
     const params = (path.match(route.pattern) ?? []).slice(1).map(decodeURIComponent);
     const body = typeof init.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : {};
 
-    return route.handler({ params, query: url.searchParams, body, user, token });
+    const form = init.body instanceof FormData ? init.body : null;
+
+    return route.handler({ params, query: url.searchParams, body, form, user, token });
   }
 
   private userFrom(token: string | null): User | null {
@@ -197,6 +223,20 @@ export class MockApi {
     );
     this.on('POST', '/sites', ({ body }) => this.createSite(body), { staffOnly: true });
 
+    this.on('POST', '/attachments', ({ form, user }) =>
+      user?.access_level === 'buyer_auditor' ? this.error(403, 'This action is unauthorized.') : this.storeAttachment(form, user),
+    );
+    this.on('GET', '/attachments', ({ query, user }) =>
+      user?.access_level === 'buyer_auditor'
+        ? this.error(403, 'This action is unauthorized.')
+        : this.page(
+            this.attachments.map(({ meta }) => meta).filter((meta) => !query.get('event_id') || meta.event_id === query.get('event_id')),
+            query,
+          ),
+    );
+    this.on('GET', '/attachments/:id/download', ({ params, user }) =>
+      user?.access_level === 'buyer_auditor' ? this.error(403, 'This action is unauthorized.') : this.attachmentFile(params[0]!),
+    );
     this.on('GET', '/facts', ({ query, user }) => {
       if (query.get('subject_type') === 'actor' && !this.isStaff(user)) {
         return this.error(403, 'Facts about people are visible to workspace managers only.');
@@ -508,6 +548,68 @@ export class MockApi {
     return this.ok(site, 'Site created.', 201);
   }
 
+  /** Stores an upload in memory, like the API: one copy per client id, images and PDFs up to 10 MB. */
+  private async storeAttachment(form: FormData | null, user: User | null): Promise<Response> {
+    const file = form?.get('file');
+
+    if (!(file instanceof Blob)) {
+      return this.error(422, 'The given data was invalid.', { file: ['The file field is required.'] });
+    }
+
+    if (!ATTACHMENT_TYPES.includes(file.type)) {
+      return this.error(422, 'The given data was invalid.', {
+        file: ['The file field must be a file of type: jpg, jpeg, png, webp, heic, pdf.'],
+      });
+    }
+
+    if (file.size > ATTACHMENT_MAX_BYTES) {
+      return this.error(422, 'The given data was invalid.', {
+        file: ['The file field must not be greater than 10240 kilobytes.'],
+      });
+    }
+
+    const id = String(form?.get('id') || crypto.randomUUID());
+    const existing = this.attachments.find((attachment) => attachment.meta.id === id);
+
+    if (existing) {
+      return this.ok(existing.meta, 'Attachment stored.');
+    }
+
+    const bytes = await file.arrayBuffer();
+    const digest = await crypto.subtle.digest('SHA-256', bytes);
+    const meta: Attachment = {
+      id,
+      event_id: (form?.get('event_id') as string | null) || null,
+      name: file instanceof File ? file.name : null,
+      mime: file.type,
+      size: file.size,
+      sha256: [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join(''),
+      uploaded_by: user?.id ?? null,
+      created_at: new Date().toISOString(),
+      download_url: `/attachments/${id}/download`,
+    };
+
+    this.attachments.push({ meta, bytes });
+
+    return this.ok(meta, 'Attachment stored.', 201);
+  }
+
+  private attachmentFile(id: string): Response {
+    const attachment = this.attachments.find((candidate) => candidate.meta.id === id);
+
+    if (!attachment) {
+      return this.error(404, 'Not found.');
+    }
+
+    return new Response(attachment.bytes, {
+      headers: {
+        'Content-Type': attachment.meta.mime,
+        'Content-Disposition': `inline; filename="${attachment.meta.name ?? attachment.meta.id}"`,
+        'Content-Length': String(attachment.meta.size),
+      },
+    });
+  }
+
   /** Checks the value against its dictionary key, like the API's FactRecorder. */
   private recordFact(body: Record<string, unknown>, user: User | null): Response {
     if (user?.access_level === 'buyer_auditor') {
@@ -540,7 +642,7 @@ export class MockApi {
       key: key.key,
       value: value as Fact['value'],
       unit: (body.unit as string | null) ?? key.unit,
-      evidence_file_id: null,
+      evidence_id: (body.evidence_id as string | null) ?? null,
       recorded_by: user?.id ?? null,
       event_id: null,
       recorded_at: new Date().toISOString(),

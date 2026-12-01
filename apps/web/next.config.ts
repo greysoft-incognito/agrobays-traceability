@@ -16,6 +16,8 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   transpilePackages: ['@agrobays/ui', '@agrobays/api-client'],
   poweredByHeader: false,
+  // Evidence uploads go through server actions; the API takes files up to 10 MB.
+  experimental: { serverActions: { bodySizeLimit: '11mb' } },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },

@@ -20,6 +20,7 @@ export const routes = {
   access: '/access',
   inviteMember: '/access/invite',
   settings: (group?: string) => (group ? `/settings/${encodeURIComponent(group)}` : '/settings'),
+  attachment: (id: string) => `/attachments/${encodeURIComponent(id)}`,
   publicCrate: (code: string) => `/c/${encodeURIComponent(code)}`,
 
   attention(item: AttentionItem): string {
