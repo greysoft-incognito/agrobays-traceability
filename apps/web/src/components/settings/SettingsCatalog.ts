@@ -1,11 +1,11 @@
 import type { ConfigurationEntry, ConfigurationValues } from '@agrobays/api-client';
-import { Gauge, Globe, UserPlus, type LucideIcon } from 'lucide-react';
+import { BellRing, Gauge, Globe, ReceiptText, UserPlus, type LucideIcon } from 'lucide-react';
 
 type BaseField = { key: string; label: string; help: string };
 
 export type SettingField =
   | (BaseField & { kind: 'boolean' })
-  | (BaseField & { kind: 'number'; unit?: string; min?: number; max?: number })
+  | (BaseField & { kind: 'number'; unit?: string; min?: number; max?: number; step?: number })
   | (BaseField & { kind: 'text' | 'email'; placeholder?: string });
 
 export type SettingGroup = {
@@ -79,6 +79,52 @@ export class SettingsCatalog {
           unit: 'seconds',
           min: 0,
           max: 300,
+        },
+      ],
+    },
+    {
+      id: 'operations',
+      title: 'Operations alerts',
+      description: 'Who hears about it when the hourly health check finds a problem.',
+      icon: BellRing,
+      fields: [
+        {
+          key: 'ops_alert_emails',
+          kind: 'text',
+          label: 'Alert emails',
+          help: 'Separate addresses with commas. Each gets an email for every problem found.',
+          placeholder: 'ops@example.com, oncall@example.com',
+        },
+        {
+          key: 'ops_alert_phones',
+          kind: 'text',
+          label: 'Alert phone numbers',
+          help: 'Separate numbers with commas and include the country code. Each gets an SMS for the same problems.',
+          placeholder: '+2348012345678',
+        },
+      ],
+    },
+    {
+      id: 'billing',
+      title: 'Billing',
+      description: 'What a workspace pays for each field device active in a month.',
+      icon: ReceiptText,
+      fields: [
+        {
+          key: 'billing_device_rate',
+          kind: 'number',
+          label: 'Price per active device',
+          help: 'Charged for each field device that synced at least once in the month. Leave empty to count devices without pricing them.',
+          unit: 'per month',
+          min: 0,
+          step: 0.01,
+        },
+        {
+          key: 'billing_currency',
+          kind: 'text',
+          label: 'Currency',
+          help: 'Three-letter currency code used on monthly statements.',
+          placeholder: 'NGN',
         },
       ],
     },
