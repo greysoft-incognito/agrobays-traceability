@@ -38,7 +38,10 @@ export async function SettingsView({
         <Card
           as="nav"
           aria-label="Settings groups"
-          className={cn('flex flex-col gap-1 p-3', mobile === 'form' && 'hidden lg:flex')}
+          className={cn(
+            'flex flex-col gap-1 p-3 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto lg:overscroll-contain',
+            mobile === 'form' && 'hidden lg:flex',
+          )}
         >
           {SettingsCatalog.groups.map((item) => {
             const ItemIcon = item.icon;

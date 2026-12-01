@@ -44,3 +44,20 @@ test('members who are not platform admins get no settings page', async ({ page }
   await expect(page.getByRole('heading', { name: 'Nothing here' })).toBeVisible();
   await expect(page.getByRole('switch')).toHaveCount(0);
 });
+
+test('limits above their maximum are refused and valid ones save', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/settings/limits');
+
+  const timeout = page.getByLabel('Query timeout');
+  await expect(timeout).toHaveValue('30');
+  await expect(page.getByLabel('Field download limit')).toHaveValue('500');
+
+  await timeout.fill('301');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByText('Some values need fixing.')).toBeVisible();
+
+  await timeout.fill('30');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByText('Settings saved.')).toBeVisible();
+});

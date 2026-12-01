@@ -276,7 +276,10 @@ export class MockApi {
       const valid =
         value === null ||
         (entry.type === 'boolean' && typeof value === 'boolean') ||
-        (entry.type === 'number' && typeof value === 'number' && Number.isFinite(value)) ||
+        (entry.type === 'number' &&
+          typeof value === 'number' &&
+          Number.isFinite(value) &&
+          (entry.max === null || (value >= 0 && value <= entry.max))) ||
         (entry.type === 'email' && typeof value === 'string' && /^\S+@\S+\.\S+$/.test(value)) ||
         (['string', 'text', 'url'].includes(entry.type) && typeof value === 'string');
 

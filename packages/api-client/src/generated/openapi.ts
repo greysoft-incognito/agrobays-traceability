@@ -2924,6 +2924,8 @@ export interface operations {
             content: {
                 "application/json": {
                     registration_open?: boolean | null;
+                    field_download_limit?: number | null;
+                    query_timeout?: number | null;
                     /** @default false */
                     group?: boolean;
                 };
