@@ -69,7 +69,7 @@ export type PushResult = {
 export interface FieldApi {
   requestOtp(phone: string): Promise<OtpRequestResult>;
   verifyOtp(phone: string, code: string, deviceName: string): Promise<OtpVerifyResult>;
-  bootstrap(token: string, since: string | null): Promise<Bootstrap>;
+  bootstrap(token: string, deviceId: string, since: string | null): Promise<Bootstrap>;
   pushEvents(token: string, deviceId: string, events: PushEvent[]): Promise<PushResult[]>;
 }
 

@@ -52,13 +52,15 @@ export class HttpFieldApi implements FieldApi {
     return this.send('POST', '/api/v1/auth/otp/verify', { phone, code, device_name: deviceName });
   }
 
-  async bootstrap(token: string, since: string | null): Promise<Bootstrap> {
+  /** The device id keeps code ranges per device on the server, matching device_id in sync. */
+  async bootstrap(token: string, deviceId: string, since: string | null): Promise<Bootstrap> {
     const query = since ? `?since=${encodeURIComponent(since)}` : '';
     const data = await this.send<RawBootstrap>(
       'GET',
       `/api/v1/sync/bootstrap${query}`,
       undefined,
       token,
+      { 'X-Device-Id': deviceId },
     );
 
     return HttpFieldApi.normalizeBootstrap(data);
@@ -104,6 +106,7 @@ export class HttpFieldApi implements FieldApi {
     path: string,
     body?: unknown,
     token?: string,
+    extraHeaders: Record<string, string> = {},
   ): Promise<T> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
@@ -118,6 +121,7 @@ export class HttpFieldApi implements FieldApi {
           Accept: 'application/json',
           'Content-Type': 'application/json',
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...extraHeaders,
         },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
