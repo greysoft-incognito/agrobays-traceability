@@ -9,7 +9,10 @@ export class BatchesResource extends Resource {
     });
   }
 
-  events(code: string, query: PageQuery = {}): Promise<Paginated<TraceEvent>> {
+  events(
+    code: string,
+    query: PageQuery & { view?: GenealogyView } = {},
+  ): Promise<Paginated<TraceEvent>> {
     return this.http.getPage(`/batches/${encodeURIComponent(code)}/events`, query);
   }
 }
