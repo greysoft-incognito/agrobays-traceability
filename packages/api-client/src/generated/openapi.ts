@@ -39,6 +39,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/access-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who read or changed what in this workspace, newest first. Filter by `channel`, `decision`
+         *     or `subject` (a batch, crate or actor code)
+         */
+        get: operations["access-logs.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/account/update-profile-picture": {
         parameters: {
             query?: never;
@@ -538,6 +558,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Members of the current workspace with their access level and device activity */
+        get: operations["members.index"];
+        put?: never;
+        /**
+         * Add someone to the workspace by email or phone. A new person gets an account they sign in
+         *     to with a phone code or a password reset
+         */
+        post: operations["members.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/members/{user}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a member from the workspace. Their account stays */
+        delete: operations["members.destroy"];
+        options?: never;
+        head?: never;
+        /** Change a member's access level */
+        patch: operations["members.update"];
+        trace?: never;
+    };
     "/auth/reset-password/check-code": {
         parameters: {
             query?: never;
@@ -726,6 +785,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/crates/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a shopper sees after scanning a crate label. No sign-in. Pass `tenant` (a workspace
+         *     slug) only when the same code is printed by more than one workspace
+         */
+        get: operations["public.crates.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/register": {
         parameters: {
             query?: never;
@@ -836,6 +915,39 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AccessAction
+         * @description Reads and changes worth an audit line.
+         * @enum {string}
+         */
+        AccessAction: "crate.public_read" | "genealogy.read" | "trace.read" | "identity.read" | "member.added" | "member.changed" | "member.removed";
+        /**
+         * AccessChannel
+         * @enum {string}
+         */
+        AccessChannel: "public" | "buyer" | "admin" | "operator" | "producer";
+        /**
+         * AccessLevel
+         * @description The four access levels a member can hold inside a tenant, stored as spatie roles scoped to the tenant.
+         * @enum {string}
+         */
+        AccessLevel: "producer" | "client_admin" | "buyer_auditor" | "operator";
+        /** AccessLogCollection */
+        AccessLogCollection: components["schemas"]["AccessLogResource"][];
+        /** AccessLogResource */
+        AccessLogResource: {
+            id: string;
+            summary: string;
+            action: components["schemas"]["AccessAction"];
+            subject_ref: string | null;
+            /** Format: date-time */
+            occurred_at: string;
+            /** @enum {string} */
+            context_label: "denied" | "public view" | "buyer view" | "client admin" | "operator" | "producer";
+            /** @enum {string} */
+            decision: "allowed" | "denied";
+            channel: components["schemas"]["AccessChannel"];
+        };
         /** ActorCollection */
         ActorCollection: (components["schemas"]["ActorResource"] & Record<string, never>)[];
         /** ActorResource */
@@ -848,6 +960,8 @@ export interface components {
             verification_status: components["schemas"]["VerificationStatus"];
             /** Format: date-time */
             verified_at: string | null;
+            /** @description Whether the actor agreed to show their farm name on public crate pages. */
+            discloses_name_publicly: boolean;
             site_id: string | null;
             site?: {
                 id: string;
@@ -1102,6 +1216,23 @@ export interface components {
             email: string;
             password: string;
         };
+        /** MemberCollection */
+        MemberCollection: components["schemas"]["MemberResource"][];
+        /** MemberResource */
+        MemberResource: {
+            id: string;
+            name: string;
+            initials: string;
+            email: string;
+            phone: string | null;
+            access_level: string;
+            role_label: string;
+            devices_label: string;
+            /** @enum {string} */
+            status: "active" | "offline" | "invited";
+            /** Format: date-time */
+            last_seen_at: string | null;
+        };
         /** MessageBag */
         MessageBag: {
             [key: string]: string[];
@@ -1160,6 +1291,22 @@ export interface components {
             actor?: components["schemas"]["ActorResource"];
             /** Format: date-time */
             created_at: string | null;
+        };
+        /** PublicCrateResource */
+        PublicCrateResource: {
+            code: string;
+            traced: boolean;
+            facts: {
+                label: string;
+                value: string;
+            }[];
+            journey: {
+                stage: string;
+                title: string;
+                detail: string;
+                current: boolean;
+            }[];
+            privacy_note: string;
         };
         /** SiteCollection */
         SiteCollection: components["schemas"]["SiteResource"][];
@@ -1229,6 +1376,15 @@ export interface components {
             value: string;
             unit?: string | null;
             evidence_file_id?: number | null;
+        };
+        /** StoreMemberRequest */
+        StoreMemberRequest: {
+            /** Format: email */
+            email?: string | null;
+            phone?: string | null;
+            firstname: string;
+            lastname?: string | null;
+            access_level: components["schemas"]["AccessLevel"];
         };
         /** StoreOriginRequest */
         StoreOriginRequest: {
@@ -1313,6 +1469,7 @@ export interface components {
             verification_status?: components["schemas"]["VerificationStatus"];
             /** Format: uuid */
             site_id?: string | null;
+            discloses_name_publicly?: boolean;
         };
         /** UserCollection */
         UserCollection: components["schemas"]["UserResource"][];
@@ -1403,6 +1560,18 @@ export interface components {
                 };
             };
         };
+        /** @description Not found */
+        NotFoundHttpException: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description Error overview. */
+                    message: string;
+                };
+            };
+        };
     };
     parameters: never;
     requestBodies: never;
@@ -1411,6 +1580,45 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "access-logs.index": {
+        parameters: {
+            query?: {
+                channel?: components["schemas"]["AccessChannel"] | null;
+                decision?: "allowed" | "denied" | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 200;
+                        message: string;
+                        data: components["schemas"]["AccessLogCollection"];
+                        meta?: {
+                            current_page: number;
+                            last_page: number;
+                            per_page: number;
+                            total: number;
+                            from: number | null;
+                            to: number | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "update.profile.picture": {
         parameters: {
             query?: never;
@@ -2525,6 +2733,142 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "members.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 200;
+                        message: string;
+                        data: components["schemas"]["MemberCollection"];
+                        meta?: {
+                            current_page: number;
+                            last_page: number;
+                            per_page: number;
+                            total: number;
+                            from: number | null;
+                            to: number | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "members.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreMemberRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 201;
+                        message: string;
+                        data: components["schemas"]["MemberResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "members.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The user ID */
+                user: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 202;
+                        message: string;
+                        data: string[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "members.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The user ID */
+                user: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    access_level: components["schemas"]["AccessLevel"];
+                };
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 202;
+                        message: string;
+                        data: components["schemas"]["MemberResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "password.code.check": {
         parameters: {
             query?: never;
@@ -3065,6 +3409,47 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "public.crates.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        status_code: 200;
+                        message: string;
+                        data: components["schemas"]["PublicCrateResource"];
+                    };
+                };
+            };
+            404: components["responses"]["NotFoundHttpException"];
             /** @description Too many requests */
             429: {
                 headers: {
