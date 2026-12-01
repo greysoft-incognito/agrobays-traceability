@@ -73,7 +73,7 @@ export class AuthService {
     await this.kv.set('verified_at', new Date().toISOString());
     await this.kv.set('phone', pendingPhone);
 
-    const data = await this.api.bootstrap(token, null);
+    const data = await this.api.bootstrap(token, deviceId, null);
 
     await this.sync.applyBootstrap(data);
     useSessionStore.setState({

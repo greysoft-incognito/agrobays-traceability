@@ -49,7 +49,7 @@ export class MockFieldApi implements FieldApi {
     return { token: `mock-${Date.now()}`, actor: this.seed.actor };
   }
 
-  async bootstrap(_token: string, since: string | null): Promise<Bootstrap> {
+  async bootstrap(_token: string, _deviceId: string, since: string | null): Promise<Bootstrap> {
     await wait(this.latencyMs);
 
     if (since) {

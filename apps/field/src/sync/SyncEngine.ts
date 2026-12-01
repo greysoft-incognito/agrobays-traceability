@@ -183,7 +183,7 @@ export class SyncEngine {
 
   private async pull(session: NonNullable<Session>): Promise<void> {
     const cursor = await this.repos.kv.get<string>('cursor');
-    const data = await this.api.bootstrap(session.token, cursor);
+    const data = await this.api.bootstrap(session.token, session.deviceId, cursor);
 
     await this.applyBootstrap(data);
   }
