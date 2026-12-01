@@ -1,10 +1,9 @@
 /**
  * Contract types for the Agrobays Traceability API.
  *
- * Auth, registry, batch and genealogy shapes come from the API's OpenAPI spec
- * (`pnpm --filter @agrobays/api-client generate`). Endpoints the spec does not cover yet
- * (dashboard, validation, documents, profiles, access, public lookup) stay hand-written
- * from the build plan.
+ * Auth, registry, batch, genealogy, member, access log and public crate shapes come from the
+ * API's OpenAPI spec (`pnpm --filter @agrobays/api-client generate`). Endpoints the spec does
+ * not cover yet (dashboard, validation, documents, profiles) stay hand-written from the build plan.
  */
 import type { components } from './generated/openapi';
 
@@ -250,29 +249,11 @@ export type DictionaryKey = {
   owner: 'core' | 'tenant' | 'profile';
 };
 
-export type Member = {
-  id: string;
-  name: string;
-  initials: string;
-  devices_label: string;
-  access_level: AccessLevel;
-  role_label: string;
-  status: 'active' | 'offline' | 'invited';
-};
+/** Workspace member; the spec types `access_level` as a plain string, so it is narrowed here. */
+export type Member = Omit<Schemas['MemberResource'], 'access_level'> & { access_level: AccessLevel };
 
-export type AccessLogEntry = {
-  id: string;
-  summary: string;
-  occurred_at: string;
-  context_label: string;
-  decision: 'allowed' | 'denied';
-  channel: 'public' | 'buyer' | 'admin' | 'operator';
-};
+export type AccessChannel = Schemas['AccessChannel'];
 
-export type PublicCrate = {
-  code: string;
-  traced: boolean;
-  facts: { label: string; value: string }[];
-  journey: { stage: Stage; title: string; detail: string; current: boolean }[];
-  privacy_note: string;
-};
+export type AccessLogEntry = Schemas['AccessLogResource'];
+
+export type PublicCrate = Schemas['PublicCrateResource'];

@@ -90,7 +90,7 @@ function CrateFound({ crate }: { crate: PublicCrate }) {
         </h2>
         <ol className="m-0 list-none p-0">
           {crate.journey.map((step, index) => {
-            const Icon = stageIcons[step.stage] ?? Package;
+            const Icon = stageIcons[step.stage as Stage] ?? Package;
             const last = index === crate.journey.length - 1;
 
             return (

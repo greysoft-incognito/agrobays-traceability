@@ -58,6 +58,7 @@ export const actors: ApiActor[] = [
     pseudonym: 'FA-7Q2',
     verification_status: 'verified',
     verified_at: '2026-11-02T09:00:00+01:00',
+    discloses_name_publicly: true,
     site_id: 'site_ks',
     site: { id: 'site_ks', code: 'SITE-KS', name: 'Kaduna South' },
     user_id: 31,
@@ -73,6 +74,7 @@ export const actors: ApiActor[] = [
     pseudonym: 'FA-3K9',
     verification_status: 'verified',
     verified_at: '2026-11-04T09:00:00+01:00',
+    discloses_name_publicly: false,
     site_id: 'site_ks',
     site: { id: 'site_ks', code: 'SITE-KS', name: 'Kaduna South' },
     user_id: 38,
@@ -88,6 +90,7 @@ export const actors: ApiActor[] = [
     pseudonym: 'FA-8M4',
     verification_status: 'unverified',
     verified_at: null,
+    discloses_name_publicly: false,
     site_id: 'site_ig',
     site: { id: 'site_ig', code: 'SITE-IG', name: 'Igabi' },
     user_id: null,
@@ -103,6 +106,7 @@ export const actors: ApiActor[] = [
     pseudonym: 'CP-1B7',
     verification_status: 'verified',
     verified_at: '2026-10-28T09:00:00+01:00',
+    discloses_name_publicly: false,
     site_id: 'site_bw',
     site: { id: 'site_bw', code: 'SITE-BW', name: 'Barnawa' },
     user_id: 3,
@@ -118,6 +122,7 @@ export const actors: ApiActor[] = [
     pseudonym: 'ACT-2B5',
     verification_status: 'verified',
     verified_at: '2026-10-30T09:00:00+01:00',
+    discloses_name_publicly: false,
     site_id: null,
     site: null,
     user_id: null,
@@ -133,6 +138,7 @@ export const actors: ApiActor[] = [
     pseudonym: 'B-0042',
     verification_status: 'verified',
     verified_at: '2026-11-10T09:00:00+01:00',
+    discloses_name_publicly: false,
     site_id: null,
     site: null,
     user_id: 2,
@@ -290,7 +296,7 @@ export const dashboard: DashboardSummary = {
       kind: 'device_offline',
       title: 'Collection point phone offline',
       detail: 'Since Fri 16:40 · 3 packing events queued',
-      link: { screen: 'access', ref: 'mem_cp' },
+      link: { screen: 'access', ref: '3' },
     },
   ],
   activity,
@@ -698,18 +704,18 @@ export const dictionary: DictionaryKey[] = [
 ];
 
 export const members: Member[] = [
-  { id: 'mem_obi', name: 'Obi', initials: 'OB', devices_label: '2 devices', access_level: 'client_admin', role_label: 'Owner', status: 'active' },
-  { id: 'mem_cp', name: 'Collection point staff', initials: 'CP', devices_label: '1 shared phone', access_level: 'client_admin', role_label: 'Field operator', status: 'offline' },
-  { id: 'mem_am', name: 'A. Musa', initials: 'AM', devices_label: '1 device', access_level: 'producer', role_label: 'Hygiene inspector', status: 'active' },
-  { id: 'mem_dl', name: 'Danjuma Layers Farm', initials: 'DL', devices_label: '1 device', access_level: 'producer', role_label: 'Producer', status: 'active' },
-  { id: 'mem_b', name: 'Business buyer B-0042', initials: 'B', devices_label: '1 device', access_level: 'buyer_auditor', role_label: 'Buyer', status: 'active' },
+  { id: '1', name: 'Obi', initials: 'OB', email: 'obi@agrobays.test', phone: null, last_seen_at: '2026-11-28T09:30:00+01:00', devices_label: '2 devices', access_level: 'client_admin', role_label: 'Owner', status: 'active' },
+  { id: '3', name: 'Collection point staff', initials: 'CP', email: 'collection@agrobays.test', phone: '+2348030000003', last_seen_at: '2026-11-27T16:40:00+01:00', devices_label: '1 shared phone', access_level: 'client_admin', role_label: 'Field operator', status: 'offline' },
+  { id: '9', name: 'A. Musa', initials: 'AM', email: 'musa@agrobays.test', phone: '+2348030000009', last_seen_at: '2026-11-28T08:10:00+01:00', devices_label: '1 device', access_level: 'producer', role_label: 'Hygiene inspector', status: 'active' },
+  { id: '31', name: 'Danjuma Layers Farm', initials: 'DL', email: 'danjuma@agrobays.test', phone: '+2348030000031', last_seen_at: '2026-11-28T07:45:00+01:00', devices_label: '1 device', access_level: 'producer', role_label: 'Producer', status: 'active' },
+  { id: '2', name: 'Business buyer B-0042', initials: 'B', email: 'buyer@agrobays.test', phone: null, last_seen_at: '2026-11-27T16:21:00+01:00', devices_label: '1 device', access_level: 'buyer_auditor', role_label: 'Buyer', status: 'active' },
 ];
 
 export const accessLog: AccessLogEntry[] = [
-  { id: 'log_4', summary: 'Public crate page read AB-2291', occurred_at: '2026-11-28T09:14:00+01:00', context_label: 'public view', decision: 'allowed', channel: 'public' },
-  { id: 'log_3', summary: 'Buyer B-0042 asked for producer identity', occurred_at: '2026-11-27T16:21:00+01:00', context_label: 'denied', decision: 'denied', channel: 'buyer' },
-  { id: 'log_2', summary: 'Buyer B-0042 read genealogy of AB-2291', occurred_at: '2026-11-27T16:20:00+01:00', context_label: 'buyer view', decision: 'allowed', channel: 'buyer' },
-  { id: 'log_1', summary: 'Obi generated DMC-2026-000814', occurred_at: '2026-11-27T15:14:00+01:00', context_label: 'client admin', decision: 'allowed', channel: 'admin' },
+  { id: 'log_4', summary: 'Public crate page read AB-2291', action: 'crate.public_read', subject_ref: 'AB-2291', occurred_at: '2026-11-28T09:14:00+01:00', context_label: 'public view', decision: 'allowed', channel: 'public' },
+  { id: 'log_3', summary: 'Buyer B-0042 asked for producer identity', action: 'identity.read', subject_ref: 'ACT-0031', occurred_at: '2026-11-27T16:21:00+01:00', context_label: 'denied', decision: 'denied', channel: 'buyer' },
+  { id: 'log_2', summary: 'Buyer B-0042 read genealogy of AB-2291', action: 'genealogy.read', subject_ref: 'AB-2291', occurred_at: '2026-11-27T16:20:00+01:00', context_label: 'buyer view', decision: 'allowed', channel: 'buyer' },
+  { id: 'log_1', summary: 'Obi added Business buyer B-0042 as a buyer', action: 'member.added', subject_ref: null, occurred_at: '2026-11-27T15:14:00+01:00', context_label: 'client admin', decision: 'allowed', channel: 'admin' },
 ];
 
 export const publicCrates: Record<string, PublicCrate> = {

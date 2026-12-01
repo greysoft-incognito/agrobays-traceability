@@ -12,6 +12,7 @@ const actor: ApiActor = {
   pseudonym: 'FA-1A1',
   verification_status: 'verified',
   verified_at: null,
+  discloses_name_publicly: false,
   site_id: null,
   user_id: null,
   created_at: null,
