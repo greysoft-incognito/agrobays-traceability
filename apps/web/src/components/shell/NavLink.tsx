@@ -5,24 +5,18 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 
-function isActive(pathname: string, href: string): boolean {
-  return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
-}
-
-export function NavLink({
-  href,
-  label,
-  icon,
-  compact = false,
-}: {
+type NavLinkProps = {
   href: string;
   label: string;
   icon: ReactNode;
   compact?: boolean;
-}) {
-  const pathname = usePathname();
-  const active = isActive(pathname, href);
+};
 
+function isActive(pathname: string, href: string): boolean {
+  return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
+}
+
+export function NavLinkView({ href, label, icon, compact = false, active }: NavLinkProps & { active: boolean }) {
   return (
     <Link
       href={href}
@@ -39,4 +33,11 @@ export function NavLink({
       {label}
     </Link>
   );
+}
+
+/** Highlights itself for the current path; render inside Suspense with NavLinkView as fallback. */
+export function NavLink(props: NavLinkProps) {
+  const pathname = usePathname();
+
+  return <NavLinkView {...props} active={isActive(pathname, props.href)} />;
 }
