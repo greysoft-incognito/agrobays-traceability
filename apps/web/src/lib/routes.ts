@@ -23,6 +23,16 @@ export const routes = {
   },
   workspace: (id: string) => `/admin/workspaces/${encodeURIComponent(id)}`,
   newWorkspace: '/admin/workspaces/new',
+  usage: (page?: number) => (page && page > 1 ? `/usage?page=${page}` : '/usage'),
+  platformUsage: (month?: string, page?: number) => {
+    const query = new URLSearchParams(
+      Object.entries({ month, page: page && page > 1 ? String(page) : undefined }).flatMap(([key, value]) =>
+        value ? [[key, value]] : [],
+      ),
+    ).toString();
+
+    return `/admin/usage${query ? `?${query}` : ''}`;
+  },
   workspaceSetup: (tab?: 'commodities' | 'fields') => (tab ? `/workspace?tab=${tab}` : '/workspace'),
   newCommodity: '/workspace/commodities/new',
   commodity: (key: string) => `/workspace/commodities/${encodeURIComponent(key)}`,

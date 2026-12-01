@@ -43,6 +43,11 @@ export class AccessPolicy {
     return this.level === 'client_admin';
   }
 
+  /** Reads the workspace's metered active devices and monthly charges. */
+  get canSeeUsage(): boolean {
+    return this.level === 'client_admin';
+  }
+
   /** Runs validation, reads lot results and issues certificates. */
   get canValidate(): boolean {
     return this.isStaff;

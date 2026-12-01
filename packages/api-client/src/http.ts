@@ -33,19 +33,16 @@ export class HttpClient {
   }
 
   async getPage<T>(path: string, query?: Query): Promise<Paginated<T>> {
-    const envelope = await this.send<T[]>('GET', path, { query });
+    return this.toPage(await this.send<T[]>('GET', path, { query }));
+  }
 
-    return {
-      data: envelope.data,
-      meta: envelope.meta ?? {
-        current_page: 1,
-        last_page: 1,
-        per_page: envelope.data.length,
-        total: envelope.data.length,
-        from: envelope.data.length ? 1 : null,
-        to: envelope.data.length || null,
-      },
-    };
+  /** A page plus the extra top-level keys the endpoint sends beside it. */
+  async getPageWith<T, Extra extends object>(path: string, query?: Query): Promise<Paginated<T> & Extra> {
+    const envelope = (await this.send<T[]>('GET', path, { query })) as Envelope<T[]> & Extra;
+    const { status: _status, status_code: _code, message: _message, data: _data, meta: _meta, errors: _errors, ...extra } =
+      envelope;
+
+    return { ...this.toPage(envelope), ...(extra as unknown as Extra) };
   }
 
   async post<T>(path: string, body?: unknown): Promise<T> {
@@ -118,6 +115,20 @@ export class HttpClient {
     }
 
     return payload;
+  }
+
+  private toPage<T>(envelope: Envelope<T[]>): Paginated<T> {
+    return {
+      data: envelope.data,
+      meta: envelope.meta ?? {
+        current_page: 1,
+        last_page: 1,
+        per_page: envelope.data.length,
+        total: envelope.data.length,
+        from: envelope.data.length ? 1 : null,
+        to: envelope.data.length || null,
+      },
+    };
   }
 
   private headers(): Headers {

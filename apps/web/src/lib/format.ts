@@ -28,6 +28,7 @@ const formatters = {
   }),
   dayMonth: new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: zone }),
   hour: new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: zone }),
+  month: new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }),
 };
 
 const clean = (value: string) => value.replace(/,/g, '');
@@ -81,3 +82,24 @@ export function time(iso: string): string {
 export function shortHash(hash: string): string {
   return hash.length > 12 ? `${hash.slice(0, 4)}…${hash.slice(-4)}` : hash;
 }
+
+/** "December 2026", from the first day of a month. */
+export function monthName(firstDay: string): string {
+  return formatters.month.format(new Date(`${firstDay.slice(0, 10)}T00:00:00Z`));
+}
+
+/** "NGN 45,000.00", or the bare number when there is no currency. */
+export function money(amount: string | number, currency: string | null): string {
+  const value = Number(amount);
+
+  if (!currency) {
+    return value.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  try {
+    return new Intl.NumberFormat('en-GB', { style: 'currency', currency, currencyDisplay: 'code' }).format(value);
+  } catch {
+    return `${currency} ${value.toFixed(2)}`;
+  }
+}
+

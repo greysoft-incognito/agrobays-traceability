@@ -55,7 +55,7 @@ export function MobileNav() {
 }
 
 function SidebarLink({ item, compact }: { item: NavItem; compact?: boolean }) {
-  if (item.staffOnly || item.platformOnly) {
+  if (item.staffOnly || item.platformOnly || item.clientAdminOnly) {
     return (
       <Suspense fallback={null}>
         <GatedLink item={item} compact={compact} />
@@ -69,7 +69,9 @@ function SidebarLink({ item, compact }: { item: NavItem; compact?: boolean }) {
 async function GatedLink({ item, compact }: { item: NavItem; compact?: boolean }) {
   const policy = AccessPolicy.for(await currentUser());
   const allowed =
-    (!item.staffOnly || policy.canValidate) && (!item.platformOnly || policy.canManageSettings);
+    (!item.staffOnly || policy.canValidate) &&
+    (!item.platformOnly || policy.canManageSettings) &&
+    (!item.clientAdminOnly || policy.canSeeUsage);
 
   return allowed ? <PlainLink item={item} compact={compact} /> : null;
 }
