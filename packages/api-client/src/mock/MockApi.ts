@@ -101,7 +101,9 @@ export class MockApi {
     this.on('GET', '/auth/me', ({ user }) => this.ok(user));
     this.on('POST', '/auth/logout', () => this.ok(null, 'Logged out.'));
 
-    this.on('GET', '/dashboard', () => this.ok(fx.dashboard));
+    this.on('GET', '/dashboard', ({ user }) =>
+      this.ok(this.isBuyer(user) ? { ...fx.dashboard, attention: fx.dashboard.attention.map(fx.withActorCodes) } : fx.dashboard),
+    );
 
     this.on('GET', '/actors/summary', () => {
       const byStatus: Record<string, number> = {};
