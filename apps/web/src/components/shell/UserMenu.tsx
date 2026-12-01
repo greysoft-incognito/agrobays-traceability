@@ -1,13 +1,7 @@
 import { LogOut } from 'lucide-react';
 import { logout } from '@/app/login/actions';
 import { currentUser } from '@/lib/api';
-
-const levelLabels = {
-  producer: 'Producer',
-  client_admin: 'Client admin',
-  buyer_auditor: 'Buyer or auditor',
-  operator: 'Agrobays operator',
-};
+import { accessLevelLabels } from '@/lib/labels';
 
 export async function UserMenu() {
   const user = await currentUser();
@@ -24,7 +18,7 @@ export async function UserMenu() {
         <div className="flex flex-col gap-0.5 px-3 py-2.5">
           <span className="text-sm font-bold">{user.name}</span>
           <span className="truncate text-[13px] text-muted">{user.email}</span>
-          <span className="text-[13px] text-muted">{levelLabels[user.access_level]}</span>
+          <span className="text-[13px] text-muted">{accessLevelLabels[user.access_level]}</span>
         </div>
         <form action={logout}>
           <button
