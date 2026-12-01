@@ -68,7 +68,9 @@ function Navigator() {
       <Stack.Protected guard={status === 'signedIn'}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="origin" />
+        <Stack.Screen name="production" />
         <Stack.Screen name="collect" />
+        <Stack.Screen name="storage" />
         <Stack.Screen name="receive" />
         <Stack.Screen name="grade" />
         <Stack.Screen name="pack" />

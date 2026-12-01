@@ -7,6 +7,15 @@ export function describeEvent(event: DomainEvent): string {
       const p = event.payload as DomainEvent<'origin.registered'>['payload'];
       return `Register ${p.name}`;
     }
+    case 'production.recorded': {
+      const p = event.payload as DomainEvent<'production.recorded'>['payload'];
+      const count = Object.keys(p.facts).length;
+      return `Production at ${p.origin_id}, ${count} ${count === 1 ? 'fact' : 'facts'}`;
+    }
+    case 'storage.recorded': {
+      const p = event.payload as DomainEvent<'storage.recorded'>['payload'];
+      return `Store ${p.batch_code} in ${p.location}${p.temperature_c !== null ? ` at ${p.temperature_c} °C` : ''}`;
+    }
     case 'harvest.collected': {
       const p = event.payload as DomainEvent<'harvest.collected'>['payload'];
       return `Collect ${p.batch_code}, ${p.quantity} ${p.unit}s`;
