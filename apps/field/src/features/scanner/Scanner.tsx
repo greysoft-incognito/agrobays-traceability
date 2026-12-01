@@ -1,10 +1,10 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Camera, Keyboard } from 'lucide-react-native';
 import { useRef, useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, Row, Text } from '@/ui/components';
-import { colors, fonts, noOutline, radii } from '@/ui/theme';
+import { Button, InputBox, Row, Text } from '@/ui/components';
+import { colors, radii } from '@/ui/theme';
 import { parseCode } from './parseCode';
 
 type Props = { onCode: (code: string) => void; height?: number };
@@ -65,26 +65,19 @@ export function Scanner({ onCode, height = 280 }: Props) {
             <Text variant="eyebrow" color={colors.onDarkMuted}>
               Type the code on the label
             </Text>
-            <TextInput
+            <InputBox
+              tone="white"
+              height={58}
+              fontSize={22}
+              mono
               value={typed}
               onChangeText={setTyped}
               autoCapitalize="characters"
               autoCorrect={false}
               autoFocus
               placeholder="AB-2291"
-              placeholderTextColor={colors.inkFaint}
               onSubmitEditing={submitTyped}
               accessibilityLabel="Crate code"
-              style={{
-                height: 58,
-                borderRadius: radii.md,
-                backgroundColor: colors.white,
-                paddingHorizontal: 16,
-                fontFamily: fonts.monoBold,
-                fontSize: 22,
-                color: colors.ink,
-                ...noOutline,
-              }}
             />
             <Button tone="lime" label="Look up" onPress={submitTyped} disabled={!typed.trim()} />
           </View>
