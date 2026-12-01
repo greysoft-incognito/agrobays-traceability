@@ -11,6 +11,7 @@ const actor: ApiActor = {
   roles: ['producer'],
   pseudonym: 'FA-1A1',
   verification_status: 'verified',
+  verified_at: null,
   site_id: null,
   user_id: null,
   created_at: null,
@@ -62,7 +63,7 @@ describe('RegistryMapper', () => {
 
   it('reads verification counts from the summary', () => {
     const summary = mapper.actorSummary({
-      total: '5',
+      total: 5,
       by_type: {},
       by_verification_status: { verified: 4, unverified: 1 },
     });

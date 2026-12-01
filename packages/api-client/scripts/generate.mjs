@@ -11,13 +11,11 @@ const spec = source.startsWith('http')
   : new URL(source, `file://${process.cwd()}/`);
 const ast = await openapiTS(spec);
 
-// The spec can carry schema quirks (such as self-referencing collections) that tsc rejects, so the file is not type-checked itself.
 const header = [
   '/**',
   ' * Generated from the Agrobays API OpenAPI spec by `pnpm generate`. Do not edit by hand.',
   ` * Source: ${source}`,
   ' */',
-  '// @ts-nocheck',
   '',
 ].join('\n');
 

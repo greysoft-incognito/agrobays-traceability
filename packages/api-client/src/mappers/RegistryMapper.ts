@@ -28,6 +28,8 @@ export class RegistryMapper {
       pseudonym: actor.pseudonym,
       verification_status: actor.verification_status,
       roles: actor.roles,
+      verified_at: actor.verified_at,
+      site_name: actor.site?.name ?? null,
       display_name: legalName ?? `Actor ${actor.pseudonym}`,
       identified: legalName !== null,
       can_sign_in: actor.user_id !== null,
@@ -38,7 +40,7 @@ export class RegistryMapper {
     const byStatus = summary.by_verification_status;
 
     return {
-      total: Number(summary.total),
+      total: summary.total,
       verified: byStatus.verified ?? 0,
       unverified: byStatus.unverified ?? 0,
     };

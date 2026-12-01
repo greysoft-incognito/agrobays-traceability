@@ -71,11 +71,8 @@ export type LoginResponse = Pick<Schemas['AuthSessionResource'], 'token' | 'expi
   user: User;
 };
 
-/**
- * Actor as the API sends it; `identity` is only present for members who may see identities.
- * The spec types `roles` as an object, but the API sends the list of actor types.
- */
-export type ApiActor = Omit<Schemas['ActorResource'], 'roles'> & { roles: ActorType[] };
+/** Actor as the API sends it; `identity` is only present for members who may see identities. */
+export type ApiActor = Schemas['ActorResource'];
 
 export type ApiActorSummary = Schemas['ActorSummaryResource'];
 
@@ -83,9 +80,9 @@ export type ApiActorSummary = Schemas['ActorSummaryResource'];
 export type ApiOrigin = Schemas['OriginResource'];
 
 /** Actor ready for display: legal name when visible, otherwise the pseudonym. */
-export type Actor = Pick<ApiActor, 'id' | 'code' | 'type' | 'pseudonym' | 'verification_status'> & {
+export type Actor = Pick<ApiActor, 'id' | 'code' | 'type' | 'roles' | 'pseudonym' | 'verification_status' | 'verified_at'> & {
   display_name: string;
-  roles: ActorType[];
+  site_name: string | null;
   identified: boolean;
   /** Whether the actor is linked to a user account that can sign in. */
   can_sign_in: boolean;
