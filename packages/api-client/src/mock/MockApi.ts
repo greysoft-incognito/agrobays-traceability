@@ -1,6 +1,7 @@
 import type { FetchLike } from '../http';
-import type { Envelope, GenealogyView, User } from '../types';
+import type { Envelope, GenealogyView, TraceDocument, User } from '../types';
 import * as fx from './fixtures';
+import { MockPdf } from './MockPdf';
 
 type Context = {
   params: string[];
@@ -11,10 +12,15 @@ type Context = {
 
 type Handler = (ctx: Context) => Response;
 
-type Route = {
+type RouteOptions = {
+  auth?: boolean;
+  /** Only client admins and operators may call the route; others get 403. */
+  staffOnly?: boolean;
+};
+
+type Route = Required<RouteOptions> & {
   method: string;
   pattern: RegExp;
-  auth: boolean;
   handler: Handler;
 };
 
@@ -61,6 +67,10 @@ export class MockApi {
       return this.error(401, 'Unauthenticated.');
     }
 
+    if (route.staffOnly && !this.isStaff(user)) {
+      return this.error(403, 'This action is unauthorized.');
+    }
+
     const params = (path.match(route.pattern) ?? []).slice(1).map(decodeURIComponent);
     const body = typeof init.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : {};
 
@@ -80,14 +90,14 @@ export class MockApi {
     return user;
   }
 
-  private on(method: string, path: string, handler: Handler, auth = true): void {
+  private on(method: string, path: string, handler: Handler, { auth = true, staffOnly = false }: RouteOptions = {}): void {
     const pattern = new RegExp(`^${path.replace(/:[a-z_]+/g, '([^/]+)')}$`);
 
-    this.routes.push({ method, pattern, auth, handler });
+    this.routes.push({ method, pattern, auth, staffOnly, handler });
   }
 
   private registerRoutes(): void {
-    this.on('POST', '/auth/login', ({ body }) => this.login(body), false);
+    this.on('POST', '/auth/login', ({ body }) => this.login(body), { auth: false });
     this.on('GET', '/auth/me', ({ user }) => this.ok(user));
     this.on('POST', '/auth/logout', () => this.ok(null, 'Logged out.'));
 
@@ -130,12 +140,12 @@ export class MockApi {
       return this.page(events, query);
     });
 
-    this.on('GET', '/validation-runs/lots', ({ query }) => this.page(fx.lotValidations, query));
+    this.on('GET', '/validation-runs/lots', ({ query }) => this.page(fx.lotValidations, query), { staffOnly: true });
     this.on('GET', '/validation-runs/latest', ({ query }) => {
       const run = fx.validationRuns[query.get('batch_code') ?? ''];
 
       return run ? this.ok(run) : this.error(404, 'No validation run for this batch.');
-    });
+    }, { staffOnly: true });
     this.on('POST', '/validation-runs', ({ body }) => {
       const run = fx.validationRuns[String(body.batch_code ?? '')];
 
@@ -146,7 +156,7 @@ export class MockApi {
       }
 
       return this.ok({ ...run, checked_at: new Date().toISOString() }, 'Validation complete.', 201);
-    });
+    }, { staffOnly: true });
 
     this.on('GET', '/documents', ({ query }) => {
       const rows = fx.documents.map(({ id, number, batch_code, type_label, issued_at }) => ({
@@ -168,10 +178,21 @@ export class MockApi {
       const run = Object.values(fx.validationRuns).find((r) => r.id === body.validation_run_id);
 
       if (!run || run.status !== 'met') {
-        return this.error(422, 'Only a run with every requirement met can produce a certificate.');
+        return this.error(422, 'The given data was invalid.', {
+          validation_run_id: ['Only a run with every requirement met can produce a certificate.'],
+        });
       }
 
       return this.ok(fx.documents[0], 'Certificate generated.', 201);
+    }, { staffOnly: true });
+    this.on('GET', '/documents/:id/download', ({ params, query }) => {
+      const document = fx.documents.find((doc) => doc.id === params[0]);
+
+      if (!document) {
+        return this.error(404, 'Document not found.');
+      }
+
+      return query.get('format') === 'pdf' ? this.pdf(document) : this.file(document);
     });
 
     this.on('GET', '/profiles', ({ query }) => this.page(fx.profiles, query));
@@ -193,7 +214,7 @@ export class MockApi {
 
         return crate ? this.ok(crate) : this.error(404, 'We could not find a crate with that code.');
       },
-      false,
+      { auth: false },
     );
   }
 
@@ -211,6 +232,32 @@ export class MockApi {
     const { password: _password, ...user } = match;
 
     return this.ok({ token: MockApi.tokenFor(user), expires_at: null, abilities: '*', user }, 'Login successful.');
+  }
+
+  private isStaff(user: User | null): boolean {
+    return user?.access_level === 'client_admin' || user?.access_level === 'operator';
+  }
+
+  /** The certificate as a JSON file, the way the API serves `format=json`. */
+  private file(document: TraceDocument): Response {
+    return new Response(JSON.stringify(document, null, 2), {
+      headers: {
+        'Content-Type': 'application/json',
+        'Content-Disposition': `attachment; filename="${document.number}.json"`,
+        'X-Content-Hash': document.content_hash,
+      },
+    });
+  }
+
+  /** A one-page placeholder PDF naming the certificate, standing in for the API's render. */
+  private pdf(document: TraceDocument): Response {
+    return new Response(new MockPdf(`${document.number} · ${document.batch_code} · mock certificate`).render(), {
+      headers: {
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': `attachment; filename="${document.number}.pdf"`,
+        'X-Content-Hash': document.content_hash,
+      },
+    });
   }
 
   private isBuyer(user: User | null): boolean {

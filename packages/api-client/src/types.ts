@@ -1,9 +1,8 @@
 /**
  * Contract types for the Agrobays Traceability API.
  *
- * Auth, registry, batch, genealogy, member, access log and public crate shapes come from the
- * API's OpenAPI spec (`pnpm --filter @agrobays/api-client generate`). Endpoints the spec does
- * not cover yet (dashboard, validation, documents, profiles) stay hand-written from the build plan.
+ * Shapes come from the API's OpenAPI spec (`pnpm --filter @agrobays/api-client generate`).
+ * The command center dashboard is not in the spec yet and stays hand-written from the build plan.
  */
 import type { components } from './generated/openapi';
 
@@ -37,7 +36,7 @@ export type PageQuery = {
   per_page?: number;
 };
 
-export type AccessLevel = NonNullable<Schemas['UserResource']['access_level']>;
+export type AccessLevel = Schemas['AccessLevel'];
 
 export type Stage =
   | 'origin'
@@ -149,109 +148,38 @@ export type AttentionItem = {
   link: { screen: 'actor' | 'validation' | 'access' | 'origin'; ref: string };
 };
 
-export type RequirementResult = {
-  key: string;
-  title: string;
-  scope: string;
-  result: 'met' | 'gap';
-  subject: string | null;
-  fix: string | null;
-};
+export type RunStatus = Schemas['RunStatus'];
 
-export type ProfileVersionRef = {
-  id: string;
-  slug: string;
-  name: string;
-  version: string;
-};
+export type ValidationRun = Schemas['ValidationRunResource'];
 
-export type ValidationRun = {
-  id: string;
-  batch_code: string;
-  profile_version: ProfileVersionRef;
-  status: 'met' | 'gaps';
-  met: number;
-  total: number;
-  headline: string;
-  summary: string;
-  checked_at: string;
-  snapshot_hash: string;
-  requirements: RequirementResult[];
-  blocking_subject: { kind: 'actor' | 'origin'; ref: string; label: string } | null;
-};
+export type RequirementResult = ValidationRun['requirements'][number];
+
+export type ProfileVersionRef = ValidationRun['profile_version'];
 
 export type ValidationRequest = {
   batch_code: string;
   profile_version_id: string;
 };
 
-export type LotValidation = {
-  lot_code: string;
-  farm: string;
-  crates: number;
-  status: 'met' | 'gaps';
-  gap_count: number;
-  gaps_summary: string | null;
-};
+export type LotValidation = Schemas['LotValidationResource'];
 
-export type DocumentField = { label: string; value: string; mono?: boolean };
+export type TraceDocument = Schemas['DocumentResource'];
 
-export type TraceDocument = {
-  id: string;
-  number: string;
-  type: 'movement_certificate';
-  type_label: string;
-  batch_code: string;
-  issued_at: string;
-  validation_run_id: string;
-  profile_version: ProfileVersionRef & { met: number; total: number };
-  content_hash: string;
-  verify_path: string;
-  fields: DocumentField[];
-  lineage: string[];
-  downloads: { pdf: string; json: string };
-};
+export type DocumentField = TraceDocument['fields'][number];
 
-export type DocumentListItem = Pick<
-  TraceDocument,
-  'id' | 'number' | 'batch_code' | 'type_label' | 'issued_at'
->;
+export type DocumentFormat = keyof TraceDocument['downloads'];
 
-export type ProfileStatus = 'enabled' | 'available' | 'planned';
+export type DocumentListItem = Schemas['DocumentListResource'];
 
-export type Profile = {
-  slug: string;
-  name: string;
-  status: ProfileStatus;
-  status_label: string;
-  version_label: string;
-  description: string;
-  latest_version_id: string | null;
-};
+export type Profile = Schemas['ProfileResource'];
 
-export type ProfileVersion = ProfileVersionRef & {
-  status: 'published' | 'draft';
-  published_at: string | null;
-  locked: boolean;
-  contract: {
-    identity: string;
-    minimum_data: string;
-    rules: string[];
-    output: string;
-    submission: string;
-  };
-};
+export type ProfileStatus = Profile['status'];
 
-export type DictionaryKey = {
-  key: string;
-  label: string;
-  value_type: 'string' | 'number' | 'date' | 'datetime' | 'enum' | 'file';
-  owner: 'core' | 'tenant' | 'profile';
-};
+export type ProfileVersion = Schemas['ProfileVersionResource'];
 
-/** Workspace member; the spec types `access_level` as a plain string, so it is narrowed here. */
-export type Member = Omit<Schemas['MemberResource'], 'access_level'> & { access_level: AccessLevel };
+export type DictionaryKey = Schemas['DictionaryKeyResource'];
 
+export type Member = Schemas['MemberResource'];
 export type AccessChannel = Schemas['AccessChannel'];
 
 export type AccessLogEntry = Schemas['AccessLogResource'];

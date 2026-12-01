@@ -70,4 +70,29 @@ describe('AgrobaysClient against the mock API', () => {
 
     await expect(api.documents.generate(run.id)).rejects.toMatchObject({ status: 422 });
   });
+
+  it('keeps validation for client admins and operators', async () => {
+    const buyer = await signIn('buyer@agrobays.test');
+
+    await expect(buyer.validation.latest('AB-2291', 'pv_domestic_1_0')).rejects.toMatchObject({ isForbidden: true });
+    await expect(buyer.documents.list()).resolves.toMatchObject({ meta: { current_page: 1 } });
+  });
+
+  it('downloads the issued file with its content hash', async () => {
+    const api = await signIn();
+    const [listed] = (await api.documents.list()).data;
+    const document = await api.documents.find(listed!.id);
+
+    const json = await api.documents.download(document.id, 'json');
+    const pdf = await api.documents.download(document.id, 'pdf');
+
+    expect(json.headers.get('X-Content-Hash')).toBe(document.content_hash);
+    expect(await json.json()).toMatchObject({ number: document.number });
+    expect(pdf.headers.get('Content-Type')).toBe('application/pdf');
+    expect((await pdf.text()).startsWith('%PDF-')).toBe(true);
+  });
+
+  it('raises the API error when a download is refused', async () => {
+    await expect(client().documents.download('doc_814', 'pdf')).rejects.toMatchObject({ isUnauthorized: true });
+  });
 });

@@ -548,13 +548,13 @@ export const validationRuns: Record<string, ValidationRun> = {
     headline: 'AB-2291 meets Domestic Movement',
     summary: 'Every requirement holds across 1 harvest batch, 1 collection lot and 1 graded lot.',
     checked_at: '2026-11-27T15:12:00+01:00',
-    snapshot_hash: '9f2c41e0',
+    snapshot_hash: '9f2c41e0fba6c75a956eb9407aebb5f902afb83f8e97a1d71a4492e0f47ea71f',
     blocking_subject: null,
     requirements: [
-      { key: 'origin.exists', title: 'Valid origin reference', scope: 'Every contributing origin', result: 'met', subject: null, fix: null },
-      { key: 'actor.verified', title: 'Responsible actor is verified', scope: 'Danjuma Layers Farm (ACT-0031)', result: 'met', subject: 'ACT-0031', fix: null },
-      { key: 'harvest.collected_at', title: 'Collection date recorded', scope: 'Harvest batch', result: 'met', subject: null, fix: null },
-      { key: 'links.balanced', title: 'Quantities balance across links', scope: 'Every merge, transform and split', result: 'met', subject: null, fix: null },
+      { key: 'origin.exists', title: 'Valid origin reference', scope: 'Every contributing origin', result: 'met', subject: null, fix: null, gap_label: null },
+      { key: 'actor.verified', title: 'Responsible actor is verified', scope: 'Danjuma Layers Farm (ACT-0031)', result: 'met', subject: 'ACT-0031', fix: null, gap_label: null },
+      { key: 'harvest.collected_at', title: 'Collection date recorded', scope: 'Harvest batch', result: 'met', subject: null, fix: null, gap_label: null },
+      { key: 'links.balanced', title: 'Quantities balance across links', scope: 'Every merge, transform and split', result: 'met', subject: null, fix: null, gap_label: null },
     ],
   },
   'AB-2360': {
@@ -568,10 +568,10 @@ export const validationRuns: Record<string, ValidationRun> = {
     summary:
       'Both gaps trace back to Rigasa Poultry (H-0414) and the packing of G-0414-A. Fixing them clears all 29 crates from that lot.',
     checked_at: '2026-11-27T16:02:00+01:00',
-    snapshot_hash: '1b77d3a9',
+    snapshot_hash: '1b77d3a9dd983408077446fc6fa764092c9f7ce6fb3d7df7ce2208a7db1259f7',
     blocking_subject: { kind: 'actor', ref: 'ACT-0047', label: 'Rigasa Poultry' },
     requirements: [
-      { key: 'origin.exists', title: 'Valid origin reference', scope: 'Every contributing origin', result: 'met', subject: null, fix: null },
+      { key: 'origin.exists', title: 'Valid origin reference', scope: 'Every contributing origin', result: 'met', subject: null, fix: null, gap_label: null },
       {
         key: 'actor.verified',
         title: 'Responsible actor is verified',
@@ -579,8 +579,9 @@ export const validationRuns: Record<string, ValidationRun> = {
         result: 'gap',
         subject: 'ACT-0047',
         fix: 'Verification pending since 20 Nov. Upload ID and confirm phone number.',
+        gap_label: 'Actor not verified',
       },
-      { key: 'harvest.collected_at', title: 'Collection date recorded', scope: 'Harvest batch', result: 'met', subject: null, fix: null },
+      { key: 'harvest.collected_at', title: 'Collection date recorded', scope: 'Harvest batch', result: 'met', subject: null, fix: null, gap_label: null },
       {
         key: 'links.balanced',
         title: 'Quantities balance across links',
@@ -588,6 +589,7 @@ export const validationRuns: Record<string, ValidationRun> = {
         result: 'gap',
         subject: 'G-0414-A',
         fix: '29 crates packed from a 28-crate lot. Recount, or record a correction event.',
+        gap_label: 'Over-count by 1',
       },
     ],
   },
@@ -641,9 +643,9 @@ function certificate(
 }
 
 export const documents: TraceDocument[] = [
-  certificate(814, 'AB-2291', 'Danjuma Layers Farm', '10.4740, 7.4180', ['H-0412', 'AG-0188', 'G-0412-A', 'AB-2291'], '4be1c07d9a90c'),
-  certificate(815, 'AB-2301', 'Danjuma Layers Farm', '10.4740, 7.4180', ['H-0412', 'AG-0188', 'G-0412-A', 'AB-2301'], '71ac2e4b1d03f'),
-  certificate(816, 'AB-2330', 'Kakuri Layers', '10.4682, 7.4306', ['H-0413', 'AG-0188', 'G-0413-A', 'AB-2330'], 'c3d9e0118f5b2'),
+  certificate(814, 'AB-2291', 'Danjuma Layers Farm', '10.4740, 7.4180', ['H-0412', 'AG-0188', 'G-0412-A', 'AB-2291'], '4be1c07d9a90c0a8db2b6eda531d9d6b2d74bead241c903e352aa1a179992ecc'),
+  certificate(815, 'AB-2301', 'Danjuma Layers Farm', '10.4740, 7.4180', ['H-0412', 'AG-0188', 'G-0412-A', 'AB-2301'], '71ac2e4b1d03ff501044c251015b5a95e5ca1cfe43edd7512b1f0e0787d00084'),
+  certificate(816, 'AB-2330', 'Kakuri Layers', '10.4682, 7.4306', ['H-0413', 'AG-0188', 'G-0413-A', 'AB-2330'], 'c3d9e0118f5b21e4ce3c79bf83ba4f4a1278796e40239bbf23ad205eab696d3d'),
 ];
 
 export const profiles: Profile[] = [
@@ -694,13 +696,13 @@ export const profileVersions: ProfileVersion[] = [
 ];
 
 export const dictionary: DictionaryKey[] = [
-  { key: 'harvest.collected_at', label: 'Collection date', value_type: 'datetime', owner: 'core' },
-  { key: 'egg.grade', label: 'Egg grade', value_type: 'enum', owner: 'tenant' },
-  { key: 'egg.cracked_count', label: 'Cracked eggs', value_type: 'number', owner: 'tenant' },
-  { key: 'hygiene.result', label: 'Hygiene result', value_type: 'enum', owner: 'tenant' },
-  { key: 'hygiene.inspector', label: 'Hygiene inspector', value_type: 'string', owner: 'tenant' },
-  { key: 'storage.temperature_c', label: 'Storage temperature', value_type: 'number', owner: 'tenant' },
-  { key: 'flock.id', label: 'Flock', value_type: 'string', owner: 'tenant' },
+  { key: 'harvest.collected_at', label: 'Collection date', value_type: 'date', owner: 'core', group: 'Harvest', unit: null, options: [], subjects: ['batch'], help: null },
+  { key: 'egg.grade', label: 'Egg grade', value_type: 'enum', owner: 'tenant', group: 'Grading', unit: null, options: ['A', 'B', 'reject'], subjects: ['batch'], help: null },
+  { key: 'egg.cracked_count', label: 'Cracked eggs', value_type: 'number', owner: 'tenant', group: 'Grading', unit: null, options: [], subjects: ['batch'], help: null },
+  { key: 'hygiene.result', label: 'Hygiene result', value_type: 'enum', owner: 'tenant', group: 'Hygiene', unit: null, options: ['pass', 'fail'], subjects: ['batch'], help: null },
+  { key: 'hygiene.inspector', label: 'Hygiene inspector', value_type: 'string', owner: 'tenant', group: 'Hygiene', unit: null, options: [], subjects: ['batch'], help: null },
+  { key: 'storage.temperature_c', label: 'Storage temperature', value_type: 'number', owner: 'tenant', group: 'Storage', unit: '°C', options: [], subjects: ['batch'], help: null },
+  { key: 'flock.id', label: 'Flock', value_type: 'string', owner: 'tenant', group: 'Production', unit: null, options: [], subjects: ['batch'], help: null },
 ];
 
 export const members: Member[] = [
