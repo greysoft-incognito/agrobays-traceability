@@ -59,7 +59,12 @@ export class MockFieldApi implements FieldApi {
     return this.seed;
   }
 
-  async pushEvents(_token: string, _deviceId: string, events: PushEvent[]): Promise<PushResult[]> {
+  async pushEvents(
+    _token: string,
+    _deviceId: string,
+    events: PushEvent[],
+    _queued: number,
+  ): Promise<PushResult[]> {
     await wait(this.latencyMs * 2);
 
     return events.map((event) => this.accept(event));
