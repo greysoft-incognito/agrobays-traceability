@@ -47,7 +47,7 @@ export function OriginsMap({ origins, styleUrl }: Props) {
     let cleanup: (() => void) | undefined;
 
     (async () => {
-      const { default: maplibregl } = await import('maplibre-gl');
+      const maplibregl = await import('maplibre-gl');
 
       if (disposed || !container.current) {
         return;
