@@ -2,6 +2,7 @@ import type { FetchLike } from '../http';
 import type {
   AccessLevel,
   ApiActor,
+  ApiOrigin,
   Fact,
   Site,
   CapturedEvent,
@@ -67,6 +68,7 @@ export class MockApi {
   private readonly actors: ApiActor[] = structuredClone(fx.actors);
   private readonly sites: Site[] = structuredClone(fx.sites);
   private readonly facts: Fact[] = structuredClone(fx.facts);
+  private readonly origins: ApiOrigin[] = structuredClone(fx.origins);
 
   /** Events as captured and corrected through the mock. */
   private readonly events: CapturedEvent[] = structuredClone(fx.events);
@@ -177,7 +179,15 @@ export class MockApi {
     });
     this.on('POST', '/actors', ({ body }) => this.registerActor(body), { staffOnly: true });
     this.on('PATCH', '/actors/:id', ({ params, body }) => this.updateActor(params[0]!, body), { staffOnly: true });
-    this.on('GET', '/origins', ({ query }) => this.page(fx.origins, query));
+    this.on('GET', '/origins', ({ query }) =>
+      this.page(
+        this.origins.filter(
+          (origin) => !query.get('actor_id') || origin.actor_id === query.get('actor_id'),
+        ),
+        query,
+      ),
+    );
+    this.on('POST', '/origins', ({ body }) => this.registerOrigin(body), { staffOnly: true });
 
     this.on('GET', '/sites', ({ query }) =>
       this.page(
@@ -428,6 +438,52 @@ export class MockApi {
     actor.updated_at = new Date().toISOString();
 
     return this.ok(actor, 'Actor updated.', 202);
+  }
+
+  private registerOrigin(body: Record<string, unknown>): Response {
+    const name = typeof body.name === 'string' ? body.name.trim() : '';
+    const geometry = body.geometry as ApiOrigin['geometry'] | undefined;
+    const kind = body.kind as ApiOrigin['kind'];
+    const errors: Record<string, string[]> = {};
+
+    if (!this.actors.some((actor) => actor.id === body.actor_id)) {
+      errors.actor_id = ['The selected actor is invalid.'];
+    }
+
+    if (!name) {
+      errors.name = ['The name field is required.'];
+    }
+
+    if (!geometry?.coordinates?.length) {
+      errors.geometry = ['The geometry field is required.'];
+    } else if (geometry.type !== (kind === 'polygon' ? 'Polygon' : 'Point')) {
+      errors.geometry = [
+        `A ${kind} origin needs a ${kind === 'polygon' ? 'Polygon' : 'Point'} geometry.`,
+      ];
+    }
+
+    if (Object.keys(errors).length) {
+      return this.error(422, 'The given data was invalid.', errors);
+    }
+
+    const number = String(this.origins.length + 100).padStart(4, '0');
+    const origin: ApiOrigin = {
+      id: `org_${number}`,
+      code: `ORG-${number}`,
+      name,
+      kind,
+      actor_id: String(body.actor_id),
+      site_id: (body.site_id as string | null) ?? null,
+      geometry: geometry!,
+      accuracy_m: (body.accuracy_m as number | null) ?? null,
+      capture_method: body.capture_method as ApiOrigin['capture_method'],
+      area_ha: null,
+      created_at: new Date().toISOString(),
+    };
+
+    this.origins.unshift(origin);
+
+    return this.ok(origin, 'Origin registered.', 201);
   }
 
   private createSite(body: Record<string, unknown>): Response {

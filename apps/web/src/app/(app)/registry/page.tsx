@@ -1,4 +1,4 @@
-import { Button, Chip, SegmentedLinks, buttonClasses } from '@agrobays/ui/web';
+import { Chip, SegmentedLinks, buttonClasses } from '@agrobays/ui/web';
 import { Plus } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -19,6 +19,12 @@ export const metadata: Metadata = { title: 'Actors and origins' };
 type Tab = 'actors' | 'origins' | 'sites';
 
 const tabs: Tab[] = ['actors', 'origins', 'sites'];
+
+const addActions: Record<Tab, { href: string; label: string }> = {
+  actors: { href: routes.newActor, label: 'Register actor' },
+  origins: { href: routes.newOrigin(), label: 'Register origin' },
+  sites: { href: routes.newSite, label: 'Add site' },
+};
 
 export default function RegistryPage({ searchParams }: PageProps<'/registry'>) {
   return (
@@ -52,14 +58,10 @@ async function Registry({ searchParams }: Pick<PageProps<'/registry'>, 'searchPa
           <span className="text-sm text-muted">Participant and actor registry · origin registry</span>
           <h1 className="m-0 text-[34px] leading-tight font-extrabold tracking-[-0.02em]">Actors and origins</h1>
         </div>
-        {manages && tab === 'origins' ? (
-          <Button icon={<Plus size={18} />} disabled title="Register origins from the field app">
-            Register origin
-          </Button>
-        ) : manages ? (
-          <Link href={tab === 'sites' ? routes.newSite : routes.newActor} className={buttonClasses('primary')}>
+        {manages ? (
+          <Link href={addActions[tab].href} className={buttonClasses('primary')}>
             <Plus aria-hidden="true" size={18} className="text-lime" />
-            {tab === 'sites' ? 'Add site' : 'Register actor'}
+            {addActions[tab].label}
           </Link>
         ) : null}
       </header>

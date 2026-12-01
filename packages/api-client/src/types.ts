@@ -78,6 +78,10 @@ export type NewActor = Schemas['StoreActorRequest'];
 
 export type ActorChanges = Schemas['UpdateActorRequest'];
 
+export type NewOrigin = Omit<Schemas['StoreOriginRequest'], 'geometry'> & {
+  geometry: GeoPoint | GeoPolygon;
+};
+
 export type SiteKind = Schemas['SiteKind'];
 
 export type Site = Schemas['SiteResource'];
