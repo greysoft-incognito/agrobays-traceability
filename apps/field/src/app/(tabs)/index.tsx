@@ -10,9 +10,11 @@ import { formatDay, formatRelative, greeting } from '@/lib/format';
 import { useSyncStatus } from '@/sync/useSyncStatus';
 import { Bubble, Card, Col, Pill, PressableCard, Row, Text } from '@/ui/components';
 import { colors, radii } from '@/ui/theme';
+import { useT } from '@/i18n/language';
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
+  const t = useT();
   const actor = useSessionStore((state) => state.actor);
   const { pending, flagged, lastSyncedAt, online } = useSyncStatus();
   const { data: tasks = [] } = useLocalQuery((app) => app.tasks.open(), ['tasks']);
@@ -61,13 +63,13 @@ export default function HomeScreen() {
                 {formatDay(new Date())} · {actor?.site?.name.split(' ')[0] ?? actor?.tenant.name}
               </Text>
               <Text weight="extrabold" style={{ fontSize: 17 }} color={colors.white}>
-                {greeting()}, {actor?.short_name ?? 'there'}
+                {greeting()}, {actor?.short_name ?? t.t('home.there')}
               </Text>
             </Col>
           </Row>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Notifications"
+            accessibilityLabel={t.t('home.notifications')}
             style={{
               width: 44,
               height: 44,
@@ -87,21 +89,21 @@ export default function HomeScreen() {
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24, gap: 12 }}
       >
         <Card style={{ flexDirection: 'row', paddingVertical: 16, paddingHorizontal: 8 }}>
-          <Stat value={inHand} label="crates in" />
-          <Stat value={tasks.length} label="tasks today" divided />
-          <Stat value={waiting} label="to sync" warn={waiting > 0} />
+          <Stat value={inHand} label={t.t('home.cratesIn')} />
+          <Stat value={tasks.length} label={t.t('home.tasksToday')} divided />
+          <Stat value={waiting} label={t.t('home.toSync')} warn={waiting > 0} />
         </Card>
 
         <Row justify="space-between" style={{ paddingHorizontal: 6, paddingTop: 6 }}>
-          <Text variant="eyebrow">Today</Text>
-          <Text variant="caption">In order</Text>
+          <Text variant="eyebrow">{t.t('home.today')}</Text>
+          <Text variant="caption">{t.t('home.inOrder')}</Text>
         </Row>
 
         {tasks.length === 0 ? (
           <Card tone="lime" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <Bubble icon={CloudCheck} background={colors.lime} />
             <Text style={{ flex: 1 }} color={colors.limeInk}>
-              Nothing assigned right now. Start any task below.
+              {t.t('home.nothingAssigned')}
             </Text>
           </Card>
         ) : (
@@ -126,7 +128,7 @@ export default function HomeScreen() {
                   ) : null}
                 </Col>
                 <Pill
-                  label={next ? 'Next' : (task.due_label ?? 'Then')}
+                  label={next ? t.t('home.next') : (task.due_label ?? t.t('home.then'))}
                   background={next ? colors.lime : colors.canvas}
                   color={next ? colors.forest : colors.inkMuted}
                 />
@@ -145,15 +147,15 @@ export default function HomeScreen() {
             <Col style={{ flex: 1 }}>
               <Text variant="heading">
                 {flagged > 0
-                  ? `${flagged} ${flagged === 1 ? 'entry needs' : 'entries need'} you`
-                  : `${pending} ${pending === 1 ? 'entry' : 'entries'} waiting to sync`}
+                  ? t.plural('home.entriesNeedYou', flagged)
+                  : t.plural('home.entriesWaiting', pending)}
               </Text>
               <Text>
                 {lastSyncedAt
-                  ? `Last synced ${formatRelative(lastSyncedAt)}`
+                  ? t.t('sync.lastSynced', { when: formatRelative(lastSyncedAt) })
                   : online
-                    ? 'Syncing soon'
-                    : 'Will sync when you have signal'}
+                    ? t.t('home.syncingSoon')
+                    : t.t('home.syncWhenSignal')}
               </Text>
             </Col>
             <ChevronRight size={20} color={colors.amber} />
@@ -161,7 +163,7 @@ export default function HomeScreen() {
         ) : null}
 
         <Text variant="eyebrow" style={{ paddingHorizontal: 6, paddingTop: 10 }}>
-          Record
+          {t.t('home.record')}
         </Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           {captureActions.map((action) => (
@@ -177,7 +179,7 @@ export default function HomeScreen() {
                 size={40}
               />
               <Text variant="heading" style={{ fontSize: 14 }}>
-                {action.label}
+                {t.t(action.label)}
               </Text>
             </PressableCard>
           ))}

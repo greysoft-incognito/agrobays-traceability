@@ -31,8 +31,10 @@ import {
   Text,
 } from '@/ui/components';
 import { colors, radii } from '@/ui/theme';
+import { useT } from '@/i18n/language';
 
 export default function PackScreen() {
+  const t = useT();
   const app = useFieldApp();
   const params = useLocalSearchParams<{ code?: string }>();
   const commodity = useCommodity();
@@ -76,8 +78,12 @@ export default function PackScreen() {
       if (andPrint) {
         const labels: CrateLabel[] = codes.map((c) => ({
           code: c,
-          title: `${commodity.name} · Grade ${source.grade} · ${commodity.pieces_per_unit} pcs`,
-          detail: `Packed ${formatDay(new Date())} · scan to trace`,
+          title: t.t('pack.labelTitle', {
+            name: commodity.name,
+            grade: source.grade ?? '',
+            pieces: commodity.pieces_per_unit,
+          }),
+          detail: t.t('pack.labelDetail', { day: formatDay(new Date()) }),
         }));
 
         await LabelPrinter.print(labels).catch(() => undefined);
@@ -85,9 +91,9 @@ export default function PackScreen() {
       }
 
       showSaved(
-        `${count} ${commodity.unit}s packed`,
+        t.t('pack.saved', { count, unit: commodity.unit }),
         `${codes[0]} – ${codes[codes.length - 1]}`,
-        andPrint ? 'Labels sent to the printer.' : 'Print labels from any crate later.',
+        andPrint ? t.t('pack.printed') : t.t('pack.printLater'),
       );
     } finally {
       setBusy(null);
@@ -96,19 +102,19 @@ export default function PackScreen() {
 
   return (
     <Screen
-      title="Pack and label"
+      title={t.t('actions.pack')}
       subtitle={
         source
-          ? `${source.code} · Grade ${source.grade} · ${source.quantity} ${commodity.unit}s`
-          : 'Choose a graded batch'
+          ? `${source.code} · ${t.t('common.grade', { grade: source.grade ?? '' })} · ${t.t('common.units', { count: source.quantity, unit: commodity.unit })}`
+          : t.t('pack.chooseGraded')
       }
-      stage={{ label: 'Distribution · stage 7', icon: Package }}
+      stage={{ label: t.t('stages.pack'), icon: Package }}
       footer={
         <Row gap={10}>
           <Button
             tone="soft"
             icon={Printer}
-            label={`Print ${count}`}
+            label={t.t('pack.print', { count })}
             disabled={!source || count < 1 || count > left || busy !== null}
             busy={busy === 'print'}
             onPress={() => pack(true)}
@@ -116,7 +122,7 @@ export default function PackScreen() {
           />
           <Button
             icon={CircleCheck}
-            label="Confirm packing"
+            label={t.t('pack.confirm')}
             disabled={!source || count < 1 || count > left || busy !== null}
             busy={busy === 'pack'}
             onPress={() => pack(false)}
@@ -142,28 +148,30 @@ export default function PackScreen() {
           <QrCode value={LabelPrinter.payload(preview[0] ?? 'AB-0000')} size={92} />
           <Col gap={4}>
             <Text variant="eyebrow" color={colors.limeInk}>
-              Label preview
+              {t.t('pack.preview')}
             </Text>
             <Text mono weight="bold" style={{ fontSize: 26, lineHeight: 30 }}>
               {preview[0] ?? '—'}
             </Text>
             <Text weight="semibold">
-              {commodity.name} · Grade {source?.grade ?? commodity.grades[0]} ·{' '}
-              {commodity.pieces_per_unit} pcs
+              {t.t('pack.labelTitle', {
+                name: commodity.name,
+                grade: source?.grade ?? commodity.grades[0] ?? '',
+                pieces: commodity.pieces_per_unit,
+              })}
             </Text>
             <Text variant="caption" color={colors.limeInk}>
-              {collected ? `Collected ${collected} · ` : ''}scan to trace
+              {collected ? t.t('pack.collectedTrace', { day: collected }) : t.t('pack.scanToTrace')}
             </Text>
           </Col>
         </LinearGradient>
         <Row gap={10} style={{ padding: 14, paddingHorizontal: 16 }} align="flex-start">
           <ShieldCheck size={16} color={colors.leaf} />
           <Text variant="caption" style={{ flex: 1 }}>
-            Codes{' '}
             <Text mono variant="caption" color={colors.ink}>
               {preview.length ? `${preview[0]} – ${preview[preview.length - 1]}` : '—'}
             </Text>{' '}
-            reserved on this phone, so they never clash offline. {left} left.
+            {t.t('pack.reserved', { count: left })}
           </Text>
         </Row>
       </Card>
@@ -172,11 +180,15 @@ export default function PackScreen() {
         <ListItem
           icon={Layers}
           bubble={{ background: colors.forest, color: colors.lime, size: 44 }}
-          title={source?.code ?? 'No batch chosen'}
+          title={source?.code ?? t.t('common.noBatch')}
           meta={
             source
-              ? `${source.quantity} ${commodity.unit}s graded ${source.grade}`
-              : 'Tap to choose'
+              ? t.t('pack.gradedMeta', {
+                  count: source.quantity,
+                  unit: commodity.unit,
+                  grade: source.grade ?? '',
+                })
+              : t.t('common.tapToChoose')
           }
           onPress={() => setPicking(true)}
           chevron
@@ -184,25 +196,32 @@ export default function PackScreen() {
       </Card>
 
       <Card style={{ gap: 14 }}>
-        <Text variant="eyebrow">{commodity.unit}s to pack</Text>
+        <Text variant="eyebrow">{t.t('pack.toPack', { unit: commodity.unit })}</Text>
         <Stepper
           value={count}
           onChange={setCount}
           min={0}
           max={left}
           unitLabel={commodity.unit}
-          caption={`${count * commodity.pieces_per_unit} ${commodity.piece_name}s`}
+          caption={t.t('collect.pieces', {
+            count: count * commodity.pieces_per_unit,
+            piece: commodity.piece_name,
+          })}
         />
       </Card>
 
       {over > 0 ? (
         <Notice icon={CircleAlert} tone="amber">
-          {`That's ${over} more than ${source?.code} holds (${source?.quantity}). It still saves, but it will be flagged for review.`}
+          {t.t('pack.over', {
+            count: over,
+            code: source?.code ?? '',
+            holds: source?.quantity ?? 0,
+          })}
         </Notice>
       ) : null}
       {count > left ? (
         <Notice icon={CircleAlert} tone="amber">
-          {`Only ${left} crate codes left on this phone. Connect to reserve more.`}
+          {t.t('pack.fewCodes', { count: left })}
         </Notice>
       ) : null}
 
@@ -210,17 +229,17 @@ export default function PackScreen() {
 
       <PickerSheet
         visible={picking}
-        title="Which graded batch?"
+        title={t.t('pack.whichGraded')}
         selected={code}
         onSelect={setCode}
         onClose={() => setPicking(false)}
         options={graded.map((b) => ({
           value: b.code,
           title: b.code,
-          meta: `${b.quantity} ${commodity.unit}s · Grade ${b.grade}`,
+          meta: `${t.t('common.units', { count: b.quantity, unit: commodity.unit })} · ${t.t('common.grade', { grade: b.grade ?? '' })}`,
           icon: Layers,
         }))}
-        empty="Nothing graded yet."
+        empty={t.t('pack.nothingGraded')}
       />
     </Screen>
   );

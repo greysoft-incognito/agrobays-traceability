@@ -18,7 +18,10 @@ export type DictionaryKey = {
 /** What a person typed or ticked for a key, before it is checked. */
 export type FactInput = string | boolean;
 
-export type ParsedFact = { value: FactValue | null; error: string | null };
+/** Why an input was refused; screens show it in the active language. */
+export type FactError = 'wholeNumber' | 'number' | 'date' | 'option';
+
+export type ParsedFact = { value: FactValue | null; error: FactError | null };
 
 type Selection = { subject?: FactSubject; groups?: string[]; except?: string[] };
 
@@ -58,25 +61,23 @@ export class Dictionary {
       case 'integer':
         return /^-?\d+$/.test(text)
           ? { value: Number(text), error: null }
-          : { value: null, error: 'Enter a whole number' };
+          : { value: null, error: 'wholeNumber' };
 
       case 'number': {
         const value = Number(text.replace(',', '.'));
 
-        return Number.isFinite(value)
-          ? { value, error: null }
-          : { value: null, error: 'Enter a number' };
+        return Number.isFinite(value) ? { value, error: null } : { value: null, error: 'number' };
       }
 
       case 'date':
         return /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(text))
           ? { value: text, error: null }
-          : { value: null, error: 'Use the form 2026-12-01' };
+          : { value: null, error: 'date' };
 
       case 'enum':
         return entry.options.includes(text)
           ? { value: text, error: null }
-          : { value: null, error: 'Choose one of the options' };
+          : { value: null, error: 'option' };
 
       default:
         return { value: text, error: null };
@@ -87,9 +88,9 @@ export class Dictionary {
   static collect(
     keys: DictionaryKey[],
     inputs: Record<string, FactInput>,
-  ): { facts: Record<string, FactValue>; errors: Record<string, string> } {
+  ): { facts: Record<string, FactValue>; errors: Record<string, FactError> } {
     const facts: Record<string, FactValue> = {};
-    const errors: Record<string, string> = {};
+    const errors: Record<string, FactError> = {};
 
     for (const entry of keys) {
       const { value, error } = Dictionary.parse(entry, inputs[entry.key]);

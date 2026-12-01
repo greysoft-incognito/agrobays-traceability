@@ -36,10 +36,12 @@ import {
   Text,
 } from '@/ui/components';
 import { colors } from '@/ui/theme';
+import { useT } from '@/i18n/language';
 
 const NEW_LOT = '__new__';
 
 export default function ReceiveScreen() {
+  const t = useT();
   const app = useFieldApp();
   const params = useLocalSearchParams<{ code?: string }>();
   const actor = useSessionStore((state) => state.actor);
@@ -57,7 +59,7 @@ export default function ReceiveScreen() {
   const batch = incoming.find((b) => b.code === code) ?? null;
   const lot = lots.find((l) => l.code === lotCode) ?? null;
   const originName = (id: string | null) =>
-    origins.find((o) => o.id === id)?.name ?? 'Unknown farm';
+    origins.find((o) => o.id === id)?.name ?? t.t('receive.unknownFarm');
   const declared = batch?.quantity ?? 0;
   const [counted, setCounted] = useKeyedState(declared, `${code}:${declared}`);
   const custody: CustodyModel =
@@ -83,9 +85,12 @@ export default function ReceiveScreen() {
         handover: { driver, vehicle, signature },
       });
       showSaved(
-        `Received ${counted} ${commodity.unit}s`,
+        t.t('receive.saved', { count: counted, unit: commodity.unit }),
         target,
-        `${batch.code} from ${originName(batch.origin_id)}${lot ? ' added to the lot' : ' started a new lot'}`,
+        t.t(lot ? 'receive.savedAdded' : 'receive.savedNew', {
+          code: batch.code,
+          origin: originName(batch.origin_id),
+        }),
       );
     } finally {
       setBusy(false);
@@ -94,13 +99,17 @@ export default function ReceiveScreen() {
 
   return (
     <Screen
-      title={`Receive ${commodity.unit}s`}
-      subtitle={`${actor?.site?.name ?? 'Collection point'} · ${formatDay(new Date())}`}
-      stage={{ label: 'Aggregation · stage 4–5', icon: Warehouse }}
+      title={t.t('receive.title', { unit: commodity.unit })}
+      subtitle={`${actor?.site?.name ?? t.t('receive.collectionPoint')} · ${formatDay(new Date())}`}
+      stage={{ label: t.t('stages.aggregation'), icon: Warehouse }}
       footer={
         <Button
           icon={CircleCheck}
-          label={batch ? `Receive ${counted} ${commodity.unit}s` : 'Choose a batch'}
+          label={
+            batch
+              ? t.t('receive.receiveCount', { count: counted, unit: commodity.unit })
+              : t.t('common.chooseBatch')
+          }
           disabled={!batch || counted < 1}
           busy={busy}
           onPress={receive}
@@ -113,13 +122,16 @@ export default function ReceiveScreen() {
           bubble={{ background: colors.forest, color: colors.lime, size: 44 }}
           title={
             <Text mono weight="bold" style={{ fontSize: 15 }}>
-              {batch?.code ?? 'No batch chosen'}
+              {batch?.code ?? t.t('common.noBatch')}
             </Text>
           }
           meta={
             batch
-              ? `From ${originName(batch.origin_id)} · collected ${formatTime(batch.created_at)}`
-              : 'Tap to choose an incoming batch'
+              ? t.t('receive.fromCollected', {
+                  origin: originName(batch.origin_id),
+                  time: formatTime(batch.created_at),
+                })
+              : t.t('receive.tapToChoose')
           }
           onPress={() => setSheet('batch')}
           chevron
@@ -127,8 +139,8 @@ export default function ReceiveScreen() {
         {batch ? (
           <>
             <Row gap={8}>
-              <StatTile label="Farm says" value={declared} />
-              <StatTile label="You counted" value={counted} tone="lime" />
+              <StatTile label={t.t('receive.farmSays')} value={declared} />
+              <StatTile label={t.t('receive.youCounted')} value={counted} tone="lime" />
             </Row>
             <Stepper
               value={counted}
@@ -144,13 +156,17 @@ export default function ReceiveScreen() {
       </Card>
 
       <SelectCard
-        label="Adding to lot"
+        label={t.t('receive.addingTo')}
         icon={Layers}
-        value={lot ? lot.code : `${nextLot ?? 'New lot'} · new lot`}
+        value={lot ? lot.code : t.t('receive.newLotCode', { code: nextLot ?? '…' })}
         meta={
           lot
-            ? `${lot.quantity} ${commodity.unit}s · ${originName(lot.origin_id)}`
-            : 'Starts a fresh lot at this collection point'
+            ? t.t('receive.lotMeta', {
+                count: lot.quantity,
+                unit: commodity.unit,
+                origin: originName(lot.origin_id),
+              })
+            : t.t('receive.freshLot')
         }
         onPress={() => setSheet('lot')}
       />
@@ -160,14 +176,14 @@ export default function ReceiveScreen() {
           <Text variant="eyebrow">Custody</Text>
           {custody === 'identity_preserved' ? (
             <Pill
-              label="Identity preserved"
+              label={t.t('custody.identity')}
               icon={Lock}
               background={colors.limeWash}
               color={colors.leaf}
             />
           ) : (
             <Pill
-              label="Mixed farms"
+              label={t.t('custody.mixed')}
               icon={Shuffle}
               background={colors.amberSoft}
               color={colors.amber}
@@ -176,34 +192,41 @@ export default function ReceiveScreen() {
         </Row>
         <Text variant="caption">
           {custody === 'identity_preserved'
-            ? `One farm only, so ${commodity.unit}s trace back to ${batch ? originName(batch.origin_id) : 'the farm'}.`
-            : 'Farms are mixed in this lot. Each crate keeps the share that came from each farm.'}
+            ? t.t('receive.identityHint', {
+                unit: commodity.unit,
+                origin: batch ? originName(batch.origin_id) : t.t('receive.theFarm'),
+              })
+            : t.t('receive.mixedHint')}
         </Text>
       </Card>
 
       <Card style={{ paddingVertical: 8 }}>
         <Text variant="eyebrow" style={{ paddingTop: 6 }}>
-          Handover
+          {t.t('receive.handover')}
         </Text>
         <ListItem
           icon={Truck}
-          title={driver ? `Driver: ${driver}` : 'Driver not recorded'}
+          title={driver ? t.t('receive.driver', { name: driver }) : t.t('receive.noDriver')}
           meta={
             vehicle
-              ? `Van ${vehicle}${batch?.meta.left_farm_at ? ` · left farm ${formatTime(String(batch.meta.left_farm_at))}` : ''}`
-              : 'Brought in by the farm'
+              ? `${t.t('receive.van', { plate: vehicle })}${batch?.meta.left_farm_at ? ` · ${t.t('receive.leftFarm', { time: formatTime(String(batch.meta.left_farm_at)) })}` : ''}`
+              : t.t('receive.broughtIn')
           }
         />
         <ListItem
           icon={PenLine}
-          title={signature ? 'Signed on screen' : 'Driver signs on screen'}
-          meta={`Confirms ${counted} ${commodity.unit}s handed over`}
+          title={signature ? t.t('receive.signed') : t.t('receive.driverSigns')}
+          meta={t.t('receive.confirms', { count: counted, unit: commodity.unit })}
           onPress={() => setSheet('sign')}
           trailing={
             signature ? (
-              <Pill label="Signed" background={colors.lime} color={colors.forest} />
+              <Pill
+                label={t.t('receive.signedPill')}
+                background={colors.lime}
+                color={colors.forest}
+              />
             ) : (
-              <Pill label="Sign" />
+              <Pill label={t.t('receive.sign')} />
             )
           }
         />
@@ -211,40 +234,52 @@ export default function ReceiveScreen() {
 
       <PickerSheet
         visible={sheet === 'batch'}
-        title="Incoming batch"
+        title={t.t('receive.incoming')}
         selected={code}
         onSelect={setCode}
         onClose={() => setSheet(null)}
         options={incoming.map((b: Batch) => ({
           value: b.code,
           title: b.code,
-          meta: `${b.quantity} ${commodity.unit}s · ${originName(b.origin_id)}`,
+          meta: t.t('receive.lotMeta', {
+            count: b.quantity,
+            unit: commodity.unit,
+            origin: originName(b.origin_id),
+          }),
           icon: ScanLine,
         }))}
-        empty="Nothing waiting. Collections recorded at farms show up here."
+        empty={t.t('receive.nothingWaiting')}
       />
       <PickerSheet
         visible={sheet === 'lot'}
-        title="Which lot?"
+        title={t.t('common.whichLot')}
         selected={lotCode}
         onSelect={setLotCode}
         onClose={() => setSheet(null)}
         options={[
           {
             value: NEW_LOT,
-            title: `${nextLot ?? 'New'} · new lot`,
-            meta: 'Start a fresh lot',
+            title: t.t('receive.newLotCode', { code: nextLot ?? '…' }),
+            meta: t.t('receive.startFresh'),
             icon: Layers,
           },
           ...lots.map((l) => ({
             value: l.code,
             title: l.code,
-            meta: `${l.quantity} ${commodity.unit}s · ${originName(l.origin_id)}`,
+            meta: t.t('receive.lotMeta', {
+              count: l.quantity,
+              unit: commodity.unit,
+              origin: originName(l.origin_id),
+            }),
             icon: Layers,
           })),
         ]}
       />
-      <Sheet visible={sheet === 'sign'} title="Driver signature" onClose={() => setSheet(null)}>
+      <Sheet
+        visible={sheet === 'sign'}
+        title={t.t('receive.signature')}
+        onClose={() => setSheet(null)}
+      >
         <SignaturePad
           onCancel={() => setSheet(null)}
           onDone={(path) => {
@@ -266,6 +301,7 @@ function CountStatus({
   counted: number;
   unit: string;
 }) {
+  const t = useT();
   const diff = counted - declared;
 
   if (diff === 0) {
@@ -273,7 +309,7 @@ function CountStatus({
       <Row gap={6}>
         <CircleCheck size={16} color={colors.leaf} />
         <Text weight="semibold" color={colors.leaf}>
-          Counts match
+          {t.t('receive.match')}
         </Text>
       </Row>
     );
@@ -284,9 +320,9 @@ function CountStatus({
       <CircleAlert size={16} color={colors.amber} />
       <Text weight="semibold" color={colors.amberInk} style={{ flex: 1 }}>
         {diff < 0
-          ? `Short by ${-diff} ${unit}${diff === -1 ? '' : 's'}`
-          : `${diff} more than the farm said`}
-        . Your count is used and the difference is flagged for review.
+          ? t.plural('receive.short', -diff, { unit })
+          : t.t('receive.more', { count: diff })}
+        . {t.t('receive.flagged')}
       </Text>
     </Row>
   );

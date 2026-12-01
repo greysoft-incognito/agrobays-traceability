@@ -10,6 +10,7 @@ import { FactFields } from '@/features/forms/FactFields';
 import { useDictionary, useFactForm } from '@/features/forms/useFactForm';
 import { useFieldApp, useLocalQuery } from '@/FieldAppProvider';
 import { formatDayTime } from '@/lib/format';
+import type { Translator } from '@/i18n/Translator';
 import { showSaved } from '@/lib/navigation';
 import {
   Bubble,
@@ -24,8 +25,10 @@ import {
   Text,
 } from '@/ui/components';
 import { colors, radii } from '@/ui/theme';
+import { useT } from '@/i18n/language';
 
 export default function ProductionScreen() {
+  const t = useT();
   const params = useLocalSearchParams<{ origin?: string }>();
   const dictionary = useDictionary();
   const keys = useMemo(
@@ -49,22 +52,22 @@ export default function ProductionScreen() {
         />
       ) : (
         <Screen
-          title="Record production"
-          subtitle="Choose the farm"
-          stage={{ label: 'Production · stage 2', icon: Bird }}
+          title={t.t('actions.production')}
+          subtitle={t.t('common.chooseFarm')}
+          stage={{ label: t.t('stages.production'), icon: Bird }}
         >
           <SelectCard
-            label="Farm"
+            label={t.t('common.farm')}
             icon={Tractor}
             value={null}
             onPress={() => setPicking(true)}
-            placeholder="Choose a farm"
+            placeholder={t.t('common.chooseAFarm')}
           />
         </Screen>
       )}
       <PickerSheet
         visible={picking}
-        title="Which farm?"
+        title={t.t('common.whichFarm')}
         selected={originId}
         onSelect={setPicked}
         onClose={() => setPicking(false)}
@@ -74,7 +77,7 @@ export default function ProductionScreen() {
           meta: `${o.code}${o.actor_name ? ` · ${o.actor_name}` : ''}`,
           icon: Tractor,
         }))}
-        empty="No farms on this phone yet. Walk a boundary first."
+        empty={t.t('common.noFarms')}
       />
     </>
   );
@@ -90,6 +93,7 @@ function ProductionForm({
   onPickOrigin: () => void;
 }) {
   const app = useFieldApp();
+  const t = useT();
   const actor = useSessionStore((state) => state.actor);
   const initial = useMemo(() => inputsFrom(keys, origin.facts), [keys, origin.facts]);
   const form = useFactForm(keys, initial);
@@ -116,9 +120,9 @@ function ProductionForm({
     try {
       await app.recorder.record('production.recorded', { origin_id: origin.id, facts: changed });
       showSaved(
-        'Production recorded',
+        t.t('production.saved'),
         origin.code,
-        `${Object.keys(changed).length} updated for ${origin.name}`,
+        t.plural('production.savedDetail', Object.keys(changed).length, { name: origin.name }),
       );
     } finally {
       setBusy(false);
@@ -127,13 +131,13 @@ function ProductionForm({
 
   return (
     <Screen
-      title="Record production"
+      title={t.t('actions.production')}
       subtitle={`${origin.name} · ${origin.code}`}
-      stage={{ label: 'Production · stage 2', icon: Bird }}
+      stage={{ label: t.t('stages.production'), icon: Bird }}
       footer={
         <Button
           icon={CircleCheck}
-          label="Save production"
+          label={t.t('production.save')}
           disabled={keys.length === 0}
           busy={busy}
           onPress={save}
@@ -141,7 +145,7 @@ function ProductionForm({
       }
     >
       <SelectCard
-        label="Farm"
+        label={t.t('common.farm')}
         icon={Tractor}
         value={origin.name}
         meta={`${origin.code}${origin.actor_name ? ` · ${origin.actor_name}` : ''}`}
@@ -151,7 +155,7 @@ function ProductionForm({
       {known.length > 0 ? (
         <Card tone="dark" style={{ gap: 12 }}>
           <Text variant="eyebrow" color={colors.onDarkMuted}>
-            On record now
+            {t.t('production.onRecord')}
           </Text>
           <Row gap={8} style={{ flexWrap: 'wrap' }}>
             {known.map((key) => (
@@ -170,7 +174,7 @@ function ProductionForm({
                   {key.label}
                 </Text>
                 <Text weight="extrabold" style={{ fontSize: 18 }} color={colors.white}>
-                  {display(origin.facts[key.key])}
+                  {display(origin.facts[key.key], t)}
                   {key.unit ? (
                     <Text weight="semibold" color={colors.lime}>
                       {' '}
@@ -186,16 +190,15 @@ function ProductionForm({
 
       {keys.length === 0 ? (
         <Notice icon={NotebookPen} tone="amber">
-          This workspace has no production facts in its data dictionary yet. An admin can add them
-          on the web.
+          {t.t('production.noKeys')}
         </Notice>
       ) : (
         <Card style={{ gap: 14 }}>
           <Row>
             <Bubble icon={NotebookPen} size={40} background={colors.limeWash} color={colors.leaf} />
             <Col style={{ flex: 1 }}>
-              <Text variant="heading">Update the flock</Text>
-              <Text variant="caption">Only what changed is saved, with today’s date.</Text>
+              <Text variant="heading">{t.t('production.update')}</Text>
+              <Text variant="caption">{t.t('production.updateHint')}</Text>
             </Col>
           </Row>
           <FactFields form={form} />
@@ -227,9 +230,9 @@ function inputsFrom(keys: DictionaryKey[], facts: Record<string, FactValue>) {
   return inputs;
 }
 
-function display(value: FactValue | undefined): string {
+function display(value: FactValue | undefined, t: Translator): string {
   if (typeof value === 'boolean') {
-    return value ? 'Yes' : 'No';
+    return value ? t.t('common.yes') : t.t('common.no');
   }
 
   if (typeof value === 'string') {

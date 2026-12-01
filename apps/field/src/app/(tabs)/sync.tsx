@@ -28,9 +28,11 @@ import {
   Text,
 } from '@/ui/components';
 import { colors, radii } from '@/ui/theme';
+import { useT } from '@/i18n/language';
 
 export default function SyncScreen() {
   const app = useFieldApp();
+  const t = useT();
   const { online, syncing, progress, pending, lastSyncedAt, error } = useSyncStatus();
   const { data: attention = [] } = useLocalQuery((a) => a.events.needingAttention(20), ['events']);
   const { data: waiting = [] } = useLocalQuery(
@@ -46,24 +48,27 @@ export default function SyncScreen() {
   return (
     <Screen
       back={false}
-      title="Sync queue"
-      subtitle={`${pending} waiting${attention.length ? ` · ${attention.length} ${attention.length === 1 ? 'needs' : 'need'} you` : ''}`}
-      stage={{ label: 'Sync', icon: CloudUpload }}
+      title={t.t('sync.title')}
+      subtitle={[
+        t.t('sync.waitingCount', { count: pending }),
+        attention.length ? t.plural('sync.needYou', attention.length) : null,
+      ]
+        .filter(Boolean)
+        .join(' · ')}
+      stage={{ label: t.t('tabs.sync'), icon: CloudUpload }}
       status={
         online ? (
-          <StatusChip icon={RefreshCw} label={syncing ? 'Syncing…' : 'Online'} />
+          <StatusChip icon={RefreshCw} label={syncing ? t.t('sync.syncing') : t.t('sync.online')} />
         ) : (
-          <StatusChip tone="warn" icon={CloudOff} label="Offline" />
+          <StatusChip tone="warn" icon={CloudOff} label={t.t('sync.offline')} />
         )
       }
     >
       {syncing && progress ? (
         <Card style={{ gap: 10 }}>
           <Row justify="space-between">
-            <Text variant="heading">Uploading…</Text>
-            <Text>
-              {progress.done} of {progress.total}
-            </Text>
+            <Text variant="heading">{t.t('sync.uploading')}</Text>
+            <Text>{t.t('common.xOfY', { done: progress.done, total: progress.total })}</Text>
           </Row>
           <View
             style={{
@@ -94,26 +99,26 @@ export default function SyncScreen() {
           <Col style={{ flex: 1 }}>
             <Text variant="heading">
               {!online
-                ? 'No signal'
+                ? t.t('sync.noSignal')
                 : total === 0
-                  ? 'Everything is synced'
+                  ? t.t('sync.allSynced')
                   : pending > 0
-                    ? `${pending} waiting to upload`
-                    : 'Uploaded'}
+                    ? t.t('sync.waitingUpload', { count: pending })
+                    : t.t('sync.uploaded')}
             </Text>
             <Text>
               {error && online
                 ? error
                 : lastSyncedAt
-                  ? `Last synced ${formatRelative(lastSyncedAt)}`
-                  : 'Entries stay safe on this phone until they sync.'}
+                  ? t.t('sync.lastSynced', { when: formatRelative(lastSyncedAt) })
+                  : t.t('sync.staySafe')}
             </Text>
           </Col>
           <Button
             compact
             tone="soft"
             icon={RefreshCw}
-            accessibilityLabel="Sync now"
+            accessibilityLabel={t.t('sync.syncNow')}
             disabled={!online || syncing}
             onPress={() => app.sync.syncNow()}
           />
@@ -130,14 +135,14 @@ export default function SyncScreen() {
 
       {waiting.length > 0 ? (
         <Card style={{ paddingVertical: 12 }}>
-          <Text variant="eyebrow">Waiting</Text>
+          <Text variant="eyebrow">{t.t('sync.waiting')}</Text>
           {waiting.map((event) => (
             <ListItem
               key={event.id}
               icon={Clock}
               bubble={{ background: colors.canvas, color: colors.inkMuted }}
               title={describeEvent(event)}
-              meta={`Queued ${formatRelative(event.recorded_at)}`}
+              meta={t.t('sync.queuedAt', { when: formatRelative(event.recorded_at) })}
             />
           ))}
         </Card>
@@ -145,7 +150,7 @@ export default function SyncScreen() {
 
       {synced.length > 0 ? (
         <Card style={{ paddingVertical: 12 }}>
-          <Text variant="eyebrow">Synced</Text>
+          <Text variant="eyebrow">{t.t('sync.synced')}</Text>
           {synced.map((event) => (
             <ListItem
               key={event.id}
@@ -162,7 +167,7 @@ export default function SyncScreen() {
                   : { background: colors.limeWash, color: colors.leaf }
               }
               title={describeEvent(event)}
-              meta={`${event.sync_state === 'flagged' ? (event.resolution ? 'Left flagged' : 'Flagged, corrected') : 'Synced'}${event.synced_at ? ` ${formatRelative(event.synced_at)}` : ''}`}
+              meta={`${event.sync_state === 'flagged' ? (event.resolution ? t.t('sync.leftFlagged') : t.t('sync.flaggedCorrected')) : t.t('sync.synced')}${event.synced_at ? ` ${formatRelative(event.synced_at)}` : ''}`}
             />
           ))}
         </Card>
@@ -172,10 +177,10 @@ export default function SyncScreen() {
 }
 
 function Attention({ event, onLeave }: { event: DomainEvent; onLeave: () => void }) {
+  const t = useT();
   const rejected = event.sync_state === 'rejected';
   const message =
-    event.flags[0]?.message ??
-    (rejected ? 'The server could not accept this entry.' : 'Saved, but flagged for review.');
+    event.flags[0]?.message ?? (rejected ? t.t('sync.rejected') : t.t('sync.flagged'));
 
   return (
     <Card tone="amber" style={{ gap: 12 }}>
@@ -190,7 +195,7 @@ function Attention({ event, onLeave }: { event: DomainEvent; onLeave: () => void
         <Button
           compact
           icon={PenLine}
-          label="Correct it"
+          label={t.t('sync.correct')}
           onPress={() =>
             router.push({ pathname: '/correct/[eventId]', params: { eventId: event.id } })
           }
@@ -200,7 +205,7 @@ function Attention({ event, onLeave }: { event: DomainEvent; onLeave: () => void
           <Button
             compact
             tone="white"
-            label="Leave flagged"
+            label={t.t('sync.leaveFlagged')}
             onPress={onLeave}
             style={{ flex: 1 }}
           />

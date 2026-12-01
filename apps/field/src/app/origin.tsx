@@ -9,6 +9,7 @@ import { useFieldApp } from '@/FieldAppProvider';
 import { BoundaryMap } from '@/geo/BoundaryMap';
 import { BoundaryWalk } from '@/geo/BoundaryWalk';
 import { formatAccuracy, formatDistance, useGps } from '@/geo/useGps';
+import type { Translator } from '@/i18n/Translator';
 import { showSaved } from '@/lib/navigation';
 import {
   Bubble,
@@ -23,8 +24,10 @@ import {
   TextField,
 } from '@/ui/components';
 import { colors } from '@/ui/theme';
+import { useT } from '@/i18n/language';
 
 export default function OriginScreen() {
+  const t = useT();
   const app = useFieldApp();
   const { width } = useWindowDimensions();
   const gps = useGps();
@@ -36,7 +39,7 @@ export default function OriginScreen() {
   const [busy, setBusy] = useState(false);
   const mapWidth = Math.min(width, 520) - 32;
   const toStart = gps.position ? walk.distanceToStart(gps.position) : null;
-  const hint = useMemo(() => walkHint(walk, toStart), [walk, toStart]);
+  const hint = useMemo(() => walkHint(walk, toStart, t), [walk, toStart, t]);
 
   const drop = () => {
     if (gps.position) {
@@ -67,9 +70,13 @@ export default function OriginScreen() {
         facts: values,
       });
       showSaved(
-        'Farm registered',
+        t.t('origin.saved'),
         code,
-        `${name.trim()} · ${walk.areaHectares.toFixed(1)} ha · ${walk.points.length} points`,
+        t.t('origin.savedDetail', {
+          name: name.trim(),
+          area: walk.areaHectares.toFixed(1),
+          points: walk.points.length,
+        }),
       );
     } finally {
       setBusy(false);
@@ -78,9 +85,11 @@ export default function OriginScreen() {
 
   return (
     <Screen
-      title="Walk the boundary"
-      subtitle={name.trim() ? `${name.trim()} · new plot` : 'New farm or plot'}
-      stage={{ label: 'Origin · stage 1', icon: MapPin }}
+      title={t.t('origin.title')}
+      subtitle={
+        name.trim() ? t.t('origin.newPlotNamed', { name: name.trim() }) : t.t('origin.newPlot')
+      }
+      stage={{ label: t.t('stages.origin'), icon: MapPin }}
       status={
         <StatusChip
           icon={Crosshair}
@@ -89,8 +98,8 @@ export default function OriginScreen() {
             gps.status === 'live'
               ? `GPS ${formatAccuracy(gps.position)}`
               : gps.status === 'denied'
-                ? 'GPS off'
-                : 'Finding GPS…'
+                ? t.t('origin.gpsOff')
+                : t.t('origin.findingGps')
           }
         />
       }
@@ -100,12 +109,12 @@ export default function OriginScreen() {
             <Button
               tone="soft"
               icon={Undo2}
-              accessibilityLabel="Reopen boundary"
+              accessibilityLabel={t.t('origin.reopen')}
               onPress={() => setWalk(walk.undo())}
             />
             <Button
               icon={Save}
-              label="Save boundary"
+              label={t.t('origin.save')}
               style={{ flex: 1 }}
               disabled={!name.trim()}
               busy={busy}
@@ -117,13 +126,13 @@ export default function OriginScreen() {
             <Button
               tone="soft"
               icon={Undo2}
-              accessibilityLabel="Undo last point"
+              accessibilityLabel={t.t('origin.undo')}
               disabled={walk.points.length === 0}
               onPress={() => setWalk(walk.undo())}
             />
             <Button
               icon={Crosshair}
-              label="Drop a point here"
+              label={t.t('origin.drop')}
               style={{ flex: 1 }}
               disabled={!gps.position}
               onPress={drop}
@@ -138,17 +147,17 @@ export default function OriginScreen() {
         </View>
         <Row justify="space-between" style={{ paddingHorizontal: 16, paddingVertical: 14 }}>
           <Metric
-            label={walk.closed ? 'Area' : 'Area so far'}
+            label={walk.closed ? t.t('origin.area') : t.t('origin.areaSoFar')}
             value={`${walk.areaHectares.toFixed(1)} ha`}
           />
-          <Metric label="Points" value={String(walk.points.length)} />
-          <Metric label="Walked" value={formatDistance(walk.walkedMeters)} />
+          <Metric label={t.t('origin.points')} value={String(walk.points.length)} />
+          <Metric label={t.t('origin.walked')} value={formatDistance(walk.walkedMeters)} />
         </Row>
       </Card>
 
       {gps.status === 'denied' ? (
         <Notice icon={Crosshair} tone="amber">
-          Location is off for Agrobays Field. Turn it on in your phone settings to walk a boundary.
+          {t.t('origin.locationOff')}
         </Notice>
       ) : (
         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -158,17 +167,22 @@ export default function OriginScreen() {
             <Text>{hint.detail}</Text>
           </Col>
           {walk.canClose && !walk.closed ? (
-            <Button compact tone="soft" label="Close" onPress={() => setWalk(walk.close())} />
+            <Button
+              compact
+              tone="soft"
+              label={t.t('origin.close')}
+              onPress={() => setWalk(walk.close())}
+            />
           ) : null}
         </Card>
       )}
 
       <Card style={{ gap: 16 }}>
         <TextField
-          label="Farm name"
+          label={t.t('origin.name')}
           value={name}
           onChangeText={setName}
-          placeholder="e.g. Danjuma Layers Farm"
+          placeholder={t.t('origin.namePlaceholder')}
           autoCapitalize="words"
         />
       </Card>
@@ -176,10 +190,8 @@ export default function OriginScreen() {
       {factKeys.length > 0 ? (
         <Card style={{ gap: 14 }}>
           <Col>
-            <Text variant="heading">Farm details</Text>
-            <Text variant="caption">
-              Fill in what you know. Anything left blank can be added later.
-            </Text>
+            <Text variant="heading">{t.t('origin.details')}</Text>
+            <Text variant="caption">{t.t('origin.detailsHint')}</Text>
           </Col>
           <FactFields form={facts} />
         </Card>
@@ -199,30 +211,37 @@ function Metric({ label, value }: { label: string; value: string }) {
   );
 }
 
-function walkHint(walk: BoundaryWalk, toStart: number | null): { title: string; detail: string } {
+function walkHint(
+  walk: BoundaryWalk,
+  toStart: number | null,
+  t: Translator,
+): { title: string; detail: string } {
   if (walk.closed) {
     return {
-      title: 'Boundary closed',
-      detail: 'Name the farm and save. You can reopen it to add points.',
+      title: t.t('origin.hints.closed'),
+      detail: t.t('origin.hints.closedDetail'),
     };
   }
 
   if (walk.points.length === 0) {
     return {
-      title: 'Stand at a corner',
-      detail: 'Drop the first point, then walk the edge and drop one at each turn.',
+      title: t.t('origin.hints.start'),
+      detail: t.t('origin.hints.startDetail'),
     };
   }
 
   if (walk.points.length < 3) {
-    return { title: 'Keep walking the edge', detail: 'Drop a point wherever the boundary turns.' };
+    return { title: t.t('origin.hints.keep'), detail: t.t('origin.hints.keepDetail') };
   }
 
   return {
-    title: 'Walk back to the first point',
+    title: t.t('origin.hints.back'),
     detail:
       toStart !== null
-        ? `${formatDistance(toStart)} to go. It closes on its own within ${BoundaryWalk.closeWithinMeters} m.`
-        : `It closes on its own within ${BoundaryWalk.closeWithinMeters} m.`,
+        ? t.t('origin.hints.backDistance', {
+            distance: formatDistance(toStart),
+            within: BoundaryWalk.closeWithinMeters,
+          })
+        : t.t('origin.hints.backDetail', { within: BoundaryWalk.closeWithinMeters }),
   };
 }

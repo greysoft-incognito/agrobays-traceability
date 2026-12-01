@@ -8,6 +8,7 @@ import { Bubble } from './Bubble';
 import { Col, Row } from './Row';
 import { Text } from './Text';
 import type { LucideIcon } from 'lucide-react-native';
+import { useT } from '@/i18n/language';
 
 type SheetProps = {
   visible: boolean;
@@ -18,12 +19,13 @@ type SheetProps = {
 };
 
 export function Sheet({ visible, title, onClose, children, footer }: SheetProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable
-        accessibilityLabel="Close"
+        accessibilityLabel={t.t('common.close')}
         onPress={onClose}
         style={{ flex: 1, backgroundColor: 'rgba(15,42,31,0.45)' }}
       />
@@ -53,7 +55,7 @@ export function Sheet({ visible, title, onClose, children, footer }: SheetProps)
           </Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Close"
+            accessibilityLabel={t.t('common.close')}
             onPress={onClose}
             hitSlop={10}
             style={{
@@ -103,10 +105,12 @@ export function PickerSheet<T extends string>({
   onClose,
   empty,
 }: PickerProps<T>) {
+  const t = useT();
+
   return (
     <Sheet visible={visible} title={title} onClose={onClose}>
       {options.length === 0 ? (
-        <Text style={{ padding: 12 }}>{empty ?? 'Nothing to choose yet.'}</Text>
+        <Text style={{ padding: 12 }}>{empty ?? t.t('common.nothingToChoose')}</Text>
       ) : null}
       {options.map((option) => {
         const active = option.value === selected;

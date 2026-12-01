@@ -3,6 +3,7 @@ import { Pressable, TextInput, View, type TextInputInstance } from 'react-native
 
 import { colors, radii } from '../theme';
 import { Text } from './Text';
+import { useT } from '@/i18n/language';
 
 type Props = {
   value: string;
@@ -14,10 +15,11 @@ type Props = {
 /** Six code boxes backed by one hidden input, so paste and SMS autofill work. */
 export function OtpInput({ value, onChange, length = 6, invalid }: Props) {
   const input = useRef<TextInputInstance>(null);
+  const t = useT();
   const focusIndex = Math.min(value.length, length - 1);
 
   return (
-    <Pressable accessibilityLabel="One-time code" onPress={() => input.current?.focus()}>
+    <Pressable accessibilityLabel={t.t('auth.oneTimeCode')} onPress={() => input.current?.focus()}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
         {Array.from({ length }, (_, i) => {
           const active = i === focusIndex;

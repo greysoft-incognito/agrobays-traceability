@@ -6,9 +6,11 @@ import { useFieldApp } from '@/FieldAppProvider';
 import { ApiError } from '@/sync/types';
 import { AuthLayout, Bubble, Button, Card, InputBox, OfflineNote, Text } from '@/ui/components';
 import { colors } from '@/ui/theme';
+import { useT } from '@/i18n/language';
 
 export default function SignInScreen() {
   const app = useFieldApp();
+  const t = useT();
   const [phone, setPhone] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -24,10 +26,10 @@ export default function SignInScreen() {
     } catch (e) {
       setError(
         e instanceof ApiError && e.isNetwork
-          ? 'No signal. Sign-in needs a connection the first time.'
+          ? t.t('auth.noSignal')
           : e instanceof Error
             ? e.message
-            : 'Something went wrong',
+            : t.t('common.somethingWrong'),
       );
     } finally {
       setBusy(false);
@@ -36,11 +38,11 @@ export default function SignInScreen() {
 
   return (
     <AuthLayout
-      title={'Sign in with\nyour phone'}
-      subtitle="We'll text you a 6-digit code. No password needed."
+      title={t.t('auth.signInTitle')}
+      subtitle={t.t('auth.signInSubtitle')}
       footer={
         <Button
-          label="Text me a code"
+          label={t.t('auth.sendCode')}
           iconAfter={ArrowRight}
           onPress={submit}
           busy={busy}
@@ -50,7 +52,7 @@ export default function SignInScreen() {
     >
       <Card style={{ gap: 14, padding: 22 }}>
         <Text variant="eyebrow" nativeID="phone-label">
-          Phone number
+          {t.t('auth.phone')}
         </Text>
         <InputBox
           accessibilityLabelledBy="phone-label"
@@ -81,7 +83,7 @@ export default function SignInScreen() {
       <Card tone="lime" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Bubble icon={Phone} background={colors.lime} />
         <Text style={{ flex: 1 }} color={colors.limeInk}>
-          Use the number your supervisor registered for you.
+          {t.t('auth.useRegistered')}
         </Text>
       </Card>
 
