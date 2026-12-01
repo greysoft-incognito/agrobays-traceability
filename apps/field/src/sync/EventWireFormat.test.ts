@@ -185,6 +185,24 @@ describe('EventWireFormat', () => {
     ]);
   });
 
+  it('sends a buyer handover as crate.assigned with the buyer reference', () => {
+    const encoded = wire.encode(
+      event('crate.assigned', {
+        crate_code: 'AB-2280',
+        buyer_id: 'ACT-0102',
+        received_at: '2026-12-01T09:00:00.000Z',
+      }),
+    );
+
+    expect(encoded.stage).toBe('buyer');
+    expect(encoded.batch_refs).toEqual(['AB-2280']);
+    expect(encoded.payload).toEqual({
+      crate_code: 'AB-2280',
+      buyer_ref: 'ACT-0102',
+      received_at: '2026-12-01T09:00:00.000Z',
+    });
+  });
+
   it('leaves non-numeric actor ids for the server to fill from the token', () => {
     expect(wire.encode({ ...samples.labels, actor_id: 'unknown' }).actor_id).toBeNull();
   });

@@ -1,4 +1,4 @@
-import type { DomainEvent, SyncFlag, SyncState } from '@/domain/events';
+import type { DomainEvent, EventType, SyncFlag, SyncState } from '@/domain/events';
 import { DataBus } from './DataBus';
 import { Repository } from './Repository';
 
@@ -159,6 +159,16 @@ export class EventRepository extends Repository {
     );
 
     return rows.map(EventRepository.hydrate);
+  }
+
+  /** The most recent event of a type whose payload mentions the code. */
+  async latestFor<T extends EventType>(type: T, code: string): Promise<DomainEvent<T> | null> {
+    const row = await this.db.first<EventRow>(
+      `SELECT * FROM events WHERE type = ? AND payload LIKE ? ORDER BY occurred_at DESC LIMIT 1`,
+      [type, `%"${code}"%`],
+    );
+
+    return row ? (EventRepository.hydrate(row) as DomainEvent<T>) : null;
   }
 
   private static hydrate(row: EventRow): DomainEvent {
