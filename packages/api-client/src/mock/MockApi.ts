@@ -94,21 +94,21 @@ export class MockApi {
     this.on('GET', '/dashboard', () => this.ok(fx.dashboard));
 
     this.on('GET', '/actors/summary', () => {
-      const verified = fx.actors.filter((actor) => actor.verification.status === 'verified');
+      const byStatus: Record<string, number> = {};
+      const byType: Record<string, number> = {};
 
-      return this.ok({
-        total: fx.actors.length,
-        verified: verified.length,
-        pending: fx.actors.length - verified.length,
-      });
+      for (const actor of fx.actors) {
+        byStatus[actor.verification_status] = (byStatus[actor.verification_status] ?? 0) + 1;
+        byType[actor.type] = (byType[actor.type] ?? 0) + 1;
+      }
+
+      return this.ok({ total: String(fx.actors.length), by_type: byType, by_verification_status: byStatus });
     });
     this.on('GET', '/actors', ({ query, user }) => {
       const search = query.get('search')?.toLowerCase() ?? '';
       const rows = fx.actors
-        .filter((actor) => !search || actor.display_name.toLowerCase().includes(search))
-        .map((actor) =>
-          this.isBuyer(user) ? { ...actor, display_name: `Actor ${actor.pseudonym}` } : actor,
-        );
+        .filter((actor) => !search || `${actor.code} ${actor.pseudonym}`.toLowerCase().includes(search))
+        .map(({ identity, ...actor }) => (this.isBuyer(user) ? actor : { ...actor, identity }));
 
       return this.page(rows, query);
     });
@@ -120,15 +120,14 @@ export class MockApi {
 
       return genealogy ? this.ok(genealogy) : this.error(404, 'Batch not found.');
     });
-    this.on('GET', '/batches/:code/events', ({ params, query, user }) => {
+    this.on('GET', '/batches/:code/events', ({ params, query }) => {
       const events = fx.batchEvents[params[0]!];
-      const buyerView = this.isBuyer(user) || query.get('view') === 'buyer';
 
       if (!events) {
         return this.error(404, 'Batch not found.');
       }
 
-      return this.page(buyerView ? events.map(fx.pseudonymiseEvent) : events, query);
+      return this.page(events, query);
     });
 
     this.on('GET', '/validation-runs/lots', ({ query }) => this.page(fx.lotValidations, query));
@@ -211,7 +210,7 @@ export class MockApi {
 
     const { password: _password, ...user } = match;
 
-    return this.ok({ token: MockApi.tokenFor(user), expires_at: null, user }, 'Login successful.');
+    return this.ok({ token: MockApi.tokenFor(user), expires_at: null, abilities: '*', user }, 'Login successful.');
   }
 
   private isBuyer(user: User | null): boolean {

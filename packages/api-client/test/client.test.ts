@@ -20,7 +20,7 @@ describe('AgrobaysClient against the mock API', () => {
     const result = await client().auth.login({ email: 'obi@agrobays.test', password: 'password' });
 
     expect(result.token).toBeTruthy();
-    expect(result.user.tenant.name).toBe('Eggs@Agrobays');
+    expect(result.user.tenant?.name).toBe('Eggs@Agrobays');
   });
 
   it('raises a validation error for wrong credentials', async () => {

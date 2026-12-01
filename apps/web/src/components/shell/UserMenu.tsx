@@ -18,7 +18,7 @@ export async function UserMenu() {
         <div className="flex flex-col gap-0.5 px-3 py-2.5">
           <span className="text-sm font-bold">{user.name}</span>
           <span className="truncate text-[13px] text-muted">{user.email}</span>
-          <span className="text-[13px] text-muted">{accessLevelLabels[user.access_level]}</span>
+          <span className="text-[13px] text-muted">{user.access_level ? accessLevelLabels[user.access_level] : 'No access level'}</span>
         </div>
         <form action={logout}>
           <button

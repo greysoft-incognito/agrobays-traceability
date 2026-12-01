@@ -35,7 +35,7 @@ async function BatchGenealogy({ params, searchParams }: PageProps<'/genealogy/[c
   const view: GenealogyView = canSwitch ? requested : 'buyer';
   const [genealogy, events] = await Promise.all([
     guard(client.batches.genealogy(code, view)),
-    guard(client.batches.events(code, { per_page: 20, view })),
+    guard(client.batches.events(code, { per_page: 20 })),
   ]);
 
   return (

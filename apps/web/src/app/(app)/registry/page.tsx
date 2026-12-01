@@ -60,7 +60,7 @@ async function Registry({ searchParams }: Pick<PageProps<'/registry'>, 'searchPa
         />
         <div className="flex gap-2">
           <Chip tone="success">{summary.verified} verified</Chip>
-          {summary.pending ? <Chip tone="warning">{summary.pending} pending</Chip> : null}
+          {summary.unverified ? <Chip tone="warning">{summary.unverified} unverified</Chip> : null}
         </div>
       </div>
 

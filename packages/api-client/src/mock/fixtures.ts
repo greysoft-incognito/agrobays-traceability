@@ -1,6 +1,7 @@
 import type {
   AccessLogEntry,
-  Actor,
+  ApiActor,
+  ApiOrigin,
   DashboardSummary,
   DictionaryKey,
   DocumentField,
@@ -8,7 +9,6 @@ import type {
   GenealogyView,
   LotValidation,
   Member,
-  Origin,
   Profile,
   ProfileVersion,
   PublicCrate,
@@ -24,12 +24,13 @@ export const tenant = {
   name: 'Eggs@Agrobays',
   slug: 'eggs-agrobays',
   commodity: 'Eggs',
+  status: 'active' as const,
   active_profile: 'Domestic Movement',
 };
 
 export const users: (User & { password: string })[] = [
   {
-    id: 'usr_obi',
+    id: 1,
     name: 'Obi',
     email: 'obi@agrobays.test',
     initials: 'OB',
@@ -38,7 +39,7 @@ export const users: (User & { password: string })[] = [
     password: 'password',
   },
   {
-    id: 'usr_buyer',
+    id: 2,
     name: 'Business buyer B-0042',
     email: 'buyer@agrobays.test',
     initials: 'B',
@@ -48,113 +49,139 @@ export const users: (User & { password: string })[] = [
   },
 ];
 
-export const actors: Actor[] = [
+export const actors: ApiActor[] = [
   {
     id: 'act_31',
     code: 'ACT-0031',
-    display_name: 'Danjuma Layers Farm',
-    pseudonym: 'FA-7Q2',
-    location_label: 'Kaduna South',
+    type: 'producer',
     roles: ['producer'],
-    login_method: 'phone_otp',
-    verification: { status: 'verified', since: '2026-11-02T09:00:00+01:00' },
+    pseudonym: 'FA-7Q2',
+    verification_status: 'verified',
+    site_id: null,
+    user_id: 31,
+    identity: { legal_name: 'Danjuma Layers Farm', phone: '+2348030000031', documents: [] },
+    created_at: '2026-11-02T09:00:00+01:00',
+    updated_at: '2026-11-02T09:00:00+01:00',
   },
   {
     id: 'act_38',
     code: 'ACT-0038',
-    display_name: 'Kakuri Layers',
-    pseudonym: 'FA-3K9',
-    location_label: 'Kaduna South',
+    type: 'producer',
     roles: ['producer'],
-    login_method: 'phone_otp',
-    verification: { status: 'verified', since: '2026-11-04T09:00:00+01:00' },
+    pseudonym: 'FA-3K9',
+    verification_status: 'verified',
+    site_id: null,
+    user_id: 38,
+    identity: { legal_name: 'Kakuri Layers', phone: '+2348030000038', documents: [] },
+    created_at: '2026-11-04T09:00:00+01:00',
+    updated_at: '2026-11-04T09:00:00+01:00',
   },
   {
     id: 'act_47',
     code: 'ACT-0047',
-    display_name: 'Rigasa Poultry',
-    pseudonym: 'FA-8M4',
-    location_label: 'Igabi',
+    type: 'producer',
     roles: ['producer'],
-    login_method: 'phone_otp',
-    verification: { status: 'pending', since: '2026-11-20T11:30:00+01:00' },
+    pseudonym: 'FA-8M4',
+    verification_status: 'unverified',
+    site_id: null,
+    user_id: null,
+    identity: { legal_name: 'Rigasa Poultry', phone: '+2348030000047', documents: [] },
+    created_at: '2026-11-20T11:30:00+01:00',
+    updated_at: '2026-11-20T11:30:00+01:00',
   },
   {
     id: 'act_02',
     code: 'ACT-0002',
-    display_name: 'Agrobays Collection Point',
-    pseudonym: 'CP-1B7',
-    location_label: 'Barnawa',
+    type: 'aggregator',
     roles: ['aggregator', 'processor', 'distributor'],
-    login_method: 'shared_device',
-    verification: { status: 'verified', since: '2026-10-28T09:00:00+01:00' },
+    pseudonym: 'CP-1B7',
+    verification_status: 'verified',
+    site_id: null,
+    user_id: 3,
+    identity: { legal_name: 'Agrobays Collection Point', phone: null, documents: [] },
+    created_at: '2026-10-28T09:00:00+01:00',
+    updated_at: '2026-10-28T09:00:00+01:00',
   },
   {
     id: 'act_09',
     code: 'ACT-0009',
-    display_name: 'A. Musa',
+    type: 'agent',
+    roles: ['agent'],
     pseudonym: 'ACT-2B5',
-    location_label: null,
-    roles: ['inspector'],
-    login_method: 'phone_otp',
-    verification: { status: 'verified', since: '2026-10-30T09:00:00+01:00' },
+    verification_status: 'verified',
+    site_id: null,
+    user_id: null,
+    identity: { legal_name: 'A. Musa', phone: '+2348030000009', documents: [] },
+    created_at: '2026-10-30T09:00:00+01:00',
+    updated_at: '2026-10-30T09:00:00+01:00',
   },
   {
     id: 'act_112',
     code: 'ACT-0112',
-    display_name: 'Business buyer B-0042',
-    pseudonym: 'B-0042',
-    location_label: null,
+    type: 'buyer',
     roles: ['buyer'],
-    login_method: 'email',
-    verification: { status: 'verified', since: '2026-11-10T09:00:00+01:00' },
+    pseudonym: 'B-0042',
+    verification_status: 'verified',
+    site_id: null,
+    user_id: 2,
+    identity: { legal_name: 'Business buyer B-0042', phone: null, documents: [] },
+    created_at: '2026-11-10T09:00:00+01:00',
+    updated_at: '2026-11-10T09:00:00+01:00',
   },
 ];
 
-export const origins: Origin[] = [
+export const origins: ApiOrigin[] = [
   {
     id: 'org_21',
     code: 'ORG-0021',
     name: 'Danjuma Layers Farm',
-    actor_id: 'act_31',
     kind: 'facility',
-    kind_label: 'Facility point',
+    actor_id: 'act_31',
+    site_id: null,
     geometry: { type: 'Point', coordinates: [7.418012, 10.474031] },
-    precision: { decimal_places: 6, accuracy_m: 6, level: 'high' },
+    accuracy_m: 6,
     capture_method: 'gps',
+    area_ha: null,
+    created_at: '2026-11-01T09:00:00+01:00',
   },
   {
     id: 'org_24',
     code: 'ORG-0024',
     name: 'Kakuri Layers',
-    actor_id: 'act_38',
     kind: 'facility',
-    kind_label: 'Facility point',
+    actor_id: 'act_38',
+    site_id: null,
     geometry: { type: 'Point', coordinates: [7.430551, 10.468212] },
-    precision: { decimal_places: 6, accuracy_m: 9, level: 'high' },
+    accuracy_m: 9,
     capture_method: 'gps',
+    area_ha: null,
+    created_at: '2026-11-01T09:00:00+01:00',
   },
   {
     id: 'org_29',
     code: 'ORG-0029',
     name: 'Rigasa Poultry',
-    actor_id: 'act_47',
     kind: 'facility',
-    kind_label: 'Facility point',
+    actor_id: 'act_47',
+    site_id: null,
     geometry: { type: 'Point', coordinates: [7.3654, 10.5531] },
-    precision: { decimal_places: 4, accuracy_m: 40, level: 'low' },
+    accuracy_m: 40,
     capture_method: 'gps',
+    area_ha: null,
+    created_at: '2026-11-01T09:00:00+01:00',
   },
   {
     id: 'org_03',
     code: 'ORG-0003',
     name: 'Agrobays Collection Point',
-    actor_id: 'act_02',
     kind: 'facility',
-    kind_label: 'Named facility',
+    actor_id: 'act_02',
+    site_id: null,
     geometry: { type: 'Point', coordinates: [7.4462, 10.4881] },
-    precision: { decimal_places: null, accuracy_m: null, level: 'none' },
-    capture_method: 'address',
+    accuracy_m: null,
+    capture_method: 'imported',
+    area_ha: null,
+    created_at: '2026-11-01T09:00:00+01:00',
   },
 ];
 
@@ -168,6 +195,7 @@ export const activity: TraceEvent[] = [
     occurred_at: '2026-11-27T15:10:00+01:00',
     recorded_at: '2026-11-27T15:10:00+01:00',
     synced_at: '2026-11-27T15:11:00+01:00',
+    status: 'accepted',
     recorded_offline: false,
     in_progress: true,
   },
@@ -180,6 +208,7 @@ export const activity: TraceEvent[] = [
     occurred_at: '2026-11-27T10:05:00+01:00',
     recorded_at: '2026-11-27T10:05:00+01:00',
     synced_at: '2026-11-27T10:06:00+01:00',
+    status: 'accepted',
     recorded_offline: false,
     in_progress: false,
   },
@@ -192,6 +221,7 @@ export const activity: TraceEvent[] = [
     occurred_at: '2026-11-26T14:20:00+01:00',
     recorded_at: '2026-11-26T14:20:00+01:00',
     synced_at: '2026-11-26T14:21:00+01:00',
+    status: 'accepted',
     recorded_offline: false,
     in_progress: false,
   },
@@ -204,6 +234,7 @@ export const activity: TraceEvent[] = [
     occurred_at: '2026-11-26T07:30:00+01:00',
     recorded_at: '2026-11-26T07:30:00+01:00',
     synced_at: '2026-11-26T07:52:00+01:00',
+    status: 'accepted',
     recorded_offline: true,
     in_progress: false,
   },
@@ -268,7 +299,7 @@ const crateEvents: TraceEvent[] = [
   },
   {
     ...activity[3]!,
-    summary: 'Collected at Danjuma Layers Farm, recorded offline',
+    summary: 'Collected 42 crates at ORG-0021 as H-0412',
   },
 ];
 
@@ -280,7 +311,7 @@ export const batchEvents: Record<string, TraceEvent[]> = {
   'AB-2360': crateEvents.map((event) => ({
     ...event,
     summary: event.summary
-      .replace('Danjuma Layers Farm', 'Rigasa Poultry')
+      .replace('42 crates at ORG-0021 as H-0412', '30 crates at ORG-0029 as H-0414')
       .replace('40 crates, labels AB-2280 to AB-2319', '29 crates, labels AB-2353 to AB-2381'),
   })),
 };
@@ -289,17 +320,6 @@ batchEvents['H-0414'] = batchEvents['AB-2360']!.slice(1);
 batchEvents['G-0414-A'] = batchEvents['AB-2360']!;
 
 type Names = { farmA: string; farmB: string; farmC: string; producer: string; inspector: string; buyer: string };
-
-/** Replaces actor names in an event summary with the pseudonyms outsiders see. */
-export function pseudonymiseEvent(event: TraceEvent): TraceEvent {
-  let summary = event.summary;
-
-  for (const actor of actors) {
-    summary = summary.replaceAll(actor.display_name, `Farm ${actor.pseudonym}`);
-  }
-
-  return { ...event, summary };
-}
 
 const names: Record<GenealogyView, Names> = {
   full: {
@@ -376,6 +396,7 @@ export function genealogyFor(code: string, view: GenealogyView): Genealogy | nul
           custody_model: null,
           on_path: node.code === harvestPath,
           selected: false,
+          share: node.code === harvestPath ? 1 : null,
         })),
       },
       {
@@ -393,6 +414,7 @@ export function genealogyFor(code: string, view: GenealogyView): Genealogy | nul
             custody_model: 'identity_preserved',
             on_path: true,
             selected: false,
+            share: 1,
           },
         ],
       },
@@ -412,6 +434,7 @@ export function genealogyFor(code: string, view: GenealogyView): Genealogy | nul
           custody_model: 'identity_preserved' as const,
           on_path: node.code === gradedPath,
           selected: false,
+          share: node.code === gradedPath ? 1 : null,
         })),
       },
       {
@@ -429,6 +452,7 @@ export function genealogyFor(code: string, view: GenealogyView): Genealogy | nul
             custody_model: 'identity_preserved',
             on_path: true,
             selected: true,
+            share: 1,
           },
           {
             code: isRigasa ? '+28 crates' : '+39 crates',
@@ -441,6 +465,7 @@ export function genealogyFor(code: string, view: GenealogyView): Genealogy | nul
             custody_model: 'identity_preserved',
             on_path: false,
             selected: false,
+            share: null,
             group_count: isRigasa ? 28 : 39,
           },
         ],
@@ -456,10 +481,11 @@ export function genealogyFor(code: string, view: GenealogyView): Genealogy | nul
             stage: 'buyer',
             quantity: 1,
             unit: 'crate',
-            occurred_at: null,
+            occurred_at: '2026-11-28T09:00:00+01:00',
             custody_model: null,
             on_path: false,
             selected: false,
+            share: null,
           },
         ],
       },

@@ -1,9 +1,14 @@
 /**
  * Contract types for the Agrobays Traceability API.
  *
- * Hand-written from the build plan until the API publishes its OpenAPI spec; they are then
- * replaced by generated types with the same names.
+ * Auth, registry, batch and genealogy shapes come from the API's OpenAPI spec
+ * (`pnpm --filter @agrobays/api-client generate`). Endpoints the spec does not cover yet
+ * (dashboard, validation, documents, profiles, access, public lookup) stay hand-written
+ * from the build plan.
  */
+import type { components } from './generated/openapi';
+
+type Schemas = components['schemas'];
 
 export type Envelope<T> = {
   status: 'success' | 'error';
@@ -33,7 +38,7 @@ export type PageQuery = {
   per_page?: number;
 };
 
-export type AccessLevel = 'producer' | 'client_admin' | 'buyer_auditor' | 'operator';
+export type AccessLevel = NonNullable<Schemas['UserResource']['access_level']>;
 
 export type Stage =
   | 'origin'
@@ -45,144 +50,82 @@ export type Stage =
   | 'distribution'
   | 'buyer';
 
-export type CustodyModel = 'identity_preserved' | 'segregated' | 'mass_balance';
+export type CustodyModel = Schemas['CustodyModel'];
+export type ActorType = Schemas['ActorType'];
+export type VerificationStatus = Schemas['VerificationStatus'];
+export type OriginKind = Schemas['OriginKind'];
+export type CaptureMethod = Schemas['CaptureMethod'];
+export type BatchKind = Schemas['BatchKind'];
+export type TraceDirection = Schemas['TraceDirection'];
 
-export type Tenant = {
-  id: string;
-  name: string;
-  slug: string;
-  commodity: string;
-  active_profile: string;
-};
+export type Tenant = Schemas['TenantResource'];
 
-export type User = {
-  id: string;
-  name: string;
-  email: string;
-  initials: string;
-  access_level: AccessLevel;
-  tenant: Tenant;
-};
+export type User = Pick<Schemas['UserResource'], 'id' | 'name' | 'initials' | 'email' | 'access_level' | 'tenant'>;
 
 export type LoginRequest = {
   email: string;
   password: string;
 };
 
-export type LoginResponse = {
-  token: string;
-  expires_at: string | null;
+export type LoginResponse = Pick<Schemas['AuthSessionResource'], 'token' | 'expires_at' | 'abilities'> & {
   user: User;
 };
 
-export type ActorRole =
-  | 'producer'
-  | 'aggregator'
-  | 'processor'
-  | 'distributor'
-  | 'inspector'
-  | 'buyer';
+/**
+ * Actor as the API sends it; `identity` is only present for members who may see identities.
+ * The spec types `roles` as an object, but the API sends the list of actor types.
+ */
+export type ApiActor = Omit<Schemas['ActorResource'], 'roles'> & { roles: ActorType[] };
 
-export type VerificationStatus = 'verified' | 'pending' | 'rejected';
+export type ApiActorSummary = Schemas['ActorSummaryResource'];
 
-export type Actor = {
-  id: string;
-  code: string;
+/** Origin as the API sends it, geometry in WGS84 exactly as captured. */
+export type ApiOrigin = Schemas['OriginResource'];
+
+/** Actor ready for display: legal name when visible, otherwise the pseudonym. */
+export type Actor = Pick<ApiActor, 'id' | 'code' | 'type' | 'pseudonym' | 'verification_status'> & {
   display_name: string;
-  pseudonym: string;
-  location_label: string | null;
-  roles: ActorRole[];
-  login_method: 'phone_otp' | 'email' | 'shared_device';
-  verification: {
-    status: VerificationStatus;
-    since: string | null;
-  };
+  roles: ActorType[];
+  identified: boolean;
+  /** Whether the actor is linked to a user account that can sign in. */
+  can_sign_in: boolean;
 };
 
 export type ActorSummary = {
   total: number;
   verified: number;
-  pending: number;
+  unverified: number;
 };
+
+export type PrecisionLevel = 'high' | 'low' | 'none';
 
 export type GeoPoint = { type: 'Point'; coordinates: [number, number] };
 export type GeoPolygon = { type: 'Polygon'; coordinates: [number, number][][] };
 
-export type PrecisionLevel = 'high' | 'low' | 'none';
-
-export type Origin = {
-  id: string;
-  code: string;
-  name: string;
-  actor_id: string | null;
-  kind: 'point' | 'polygon' | 'facility';
+/** Origin ready for display, with a label and a precision grade derived from the capture. */
+export type Origin = Omit<ApiOrigin, 'actor' | 'geometry'> & {
+  geometry: GeoPoint | GeoPolygon;
   kind_label: string;
-  geometry: GeoPoint | GeoPolygon | null;
   precision: {
     decimal_places: number | null;
     accuracy_m: number | null;
     level: PrecisionLevel;
   };
-  capture_method: 'gps' | 'map_drawn' | 'address';
 };
 
-export type BatchRef = {
-  code: string;
-  stage: Stage;
-  quantity: number;
-  unit: string;
-};
-
-export type GenealogyNode = BatchRef & {
-  title: string;
-  lines: string[];
-  occurred_at: string | null;
-  custody_model: CustodyModel | null;
-  on_path: boolean;
-  selected: boolean;
-  /** Collapsed sibling nodes, such as the other crates split from the same lot. */
-  group_count?: number;
-};
-
-export type GenealogyLink = {
-  from: string;
-  to: string;
-  kind: 'merge' | 'split' | 'transform' | 'assign';
-  quantity: number;
-};
+export type Batch = Schemas['BatchResource'];
 
 export type GenealogyView = 'full' | 'buyer';
 
-export type Genealogy = {
-  root: string;
-  root_label: string;
-  view: GenealogyView;
-  traced_origins: number;
-  stages: { stage: Stage; label: string; nodes: GenealogyNode[] }[];
-  links: GenealogyLink[];
-  detail: {
-    commodity_label: string;
-    origin: string;
-    location: string;
-    producer: string;
-    inspector: string | null;
-    share: string;
-  };
-  privacy_note: string;
-};
+export type Genealogy = Schemas['GenealogyResource'];
 
-export type TraceEvent = {
-  id: string;
-  type: string;
-  stage: Stage;
-  summary: string;
-  batch_code: string | null;
-  occurred_at: string;
-  recorded_at: string;
-  synced_at: string | null;
-  recorded_offline: boolean;
-  in_progress: boolean;
-};
+export type GenealogyNode = Genealogy['stages'][number]['nodes'][number];
+
+export type GenealogyLink = Genealogy['links'][number];
+
+export type TraceEvent = Schemas['TraceEventResource'];
+
+export type TraceStep = Schemas['TraceStepResource'];
 
 export type CycleStepState = 'done' | 'current' | 'upcoming';
 

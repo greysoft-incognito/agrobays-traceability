@@ -1,18 +1,42 @@
-import type { Actor, ActorSummary, Origin, PageQuery, Paginated } from '../types';
+import { RegistryMapper } from '../mappers/RegistryMapper';
+import type {
+  Actor,
+  ActorSummary,
+  ActorType,
+  ApiActor,
+  ApiActorSummary,
+  ApiOrigin,
+  Origin,
+  PageQuery,
+  Paginated,
+  VerificationStatus,
+} from '../types';
 import { Resource } from './Resource';
 
+const mapper = new RegistryMapper();
+
+export type ActorQuery = PageQuery & {
+  search?: string;
+  type?: ActorType;
+  verification_status?: VerificationStatus;
+};
+
 export class ActorsResource extends Resource {
-  list(query: PageQuery & { search?: string } = {}): Promise<Paginated<Actor>> {
-    return this.http.getPage('/actors', query);
+  async list(query: ActorQuery = {}): Promise<Paginated<Actor>> {
+    const page = await this.http.getPage<ApiActor>('/actors', query);
+
+    return { ...page, data: page.data.map((actor) => mapper.actor(actor)) };
   }
 
-  summary(): Promise<ActorSummary> {
-    return this.http.get('/actors/summary');
+  async summary(): Promise<ActorSummary> {
+    return mapper.actorSummary(await this.http.get<ApiActorSummary>('/actors/summary'));
   }
 }
 
 export class OriginsResource extends Resource {
-  list(query: PageQuery = {}): Promise<Paginated<Origin>> {
-    return this.http.getPage('/origins', query);
+  async list(query: PageQuery = {}): Promise<Paginated<Origin>> {
+    const page = await this.http.getPage<ApiOrigin>('/origins', query);
+
+    return { ...page, data: page.data.map((origin) => mapper.origin(origin)) };
   }
 }

@@ -2,8 +2,7 @@ import type { Actor, PaginationMeta } from '@agrobays/api-client';
 import { Card, Chip, cn, initialsOf } from '@agrobays/ui/web';
 import { Lock } from 'lucide-react';
 import { Pagination } from '@/components/common/Pagination';
-import { dayDate } from '@/lib/format';
-import { loginLabels, roleLabels } from './labels';
+import { roleLabels } from './labels';
 
 const avatarTones = ['bg-success-bg text-success-ink', 'bg-info-bg text-info-ink', 'bg-lime-soft text-forest-soft'];
 
@@ -20,7 +19,7 @@ export function ActorList({
     <Card aria-label="Actors" className="flex flex-col gap-0.5 overflow-x-auto p-3">
       <ul className="m-0 flex min-w-[720px] list-none flex-col gap-0.5 p-0">
         {actors.map((actor, index) => {
-          const pending = actor.verification.status !== 'verified';
+          const pending = actor.verification_status !== 'verified';
 
           return (
             <li
@@ -43,7 +42,7 @@ export function ActorList({
                 <span className="truncate text-[15px] font-bold">{actor.display_name}</span>
                 <span className="font-mono text-xs text-muted">
                   {actor.code}
-                  {actor.roles.length > 1 && actor.location_label ? ` · ${actor.location_label}` : ''}
+                  {actor.identified ? ` · ${actor.pseudonym}` : ''}
                 </span>
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -51,10 +50,10 @@ export function ActorList({
                   <Chip key={role}>{roleLabels[role]}</Chip>
                 ))}
               </div>
-              <span className="text-[13px] text-muted">{loginLabels[actor.login_method]}</span>
+              <span className="text-[13px] text-muted">{actor.can_sign_in ? 'App sign-in' : 'No sign-in yet'}</span>
               {pending ? (
-                <Chip tone="warning">
-                  Pending{actor.verification.since ? ` since ${dayDate(actor.verification.since).slice(4)}` : ''}
+                <Chip tone={actor.verification_status === 'rejected' ? 'danger' : 'warning'}>
+                  {actor.verification_status === 'rejected' ? 'Rejected' : 'Unverified'}
                 </Chip>
               ) : (
                 <Chip tone="success">Verified</Chip>
