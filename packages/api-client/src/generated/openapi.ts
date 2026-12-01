@@ -506,7 +506,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The document as a PDF, or as the JSON package whose SHA-256 is the content hash */
+        /**
+         * The document in one of its download formats
+         * @description `pdf`, the canonical `json` package whose SHA-256 is the content hash, or a package format of
+         *     the issuing profile. The document's `downloads` lists them.
+         */
         get: operations["documents.download"];
         put?: never;
         post?: never;
@@ -1378,8 +1382,7 @@ export interface components {
         DocumentResource: {
             id: string;
             number: string;
-            /** @constant */
-            type: "movement_certificate";
+            type: string;
             type_label: string;
             batch_code: string;
             /** Format: date-time */
@@ -1401,9 +1404,9 @@ export interface components {
                 mono?: boolean;
             }[];
             lineage: string[];
+            /** @description Download path per format: pdf, json and the package formats of the issuing profile. */
             downloads: {
-                pdf: string;
-                json: string;
+                [key: string]: string;
             };
         };
         /** EventCollection */
@@ -1461,7 +1464,7 @@ export interface components {
          * FactSubject
          * @enum {string}
          */
-        FactSubject: "actor" | "origin" | "batch";
+        FactSubject: "actor" | "origin" | "batch" | "site";
         /** FieldActorResource */
         FieldActorResource: {
             id: string;
@@ -1733,6 +1736,10 @@ export interface components {
                 rules: string[];
                 output: string;
                 submission: string;
+                sources?: {
+                    [key: string]: string;
+                };
+                advisor_review?: string[];
             };
         };
         /** PublicCrateResource */
@@ -3178,7 +3185,7 @@ export interface operations {
     "documents.download": {
         parameters: {
             query?: {
-                format?: "pdf" | "json" | null;
+                format?: string | null;
             };
             header?: never;
             path: {
