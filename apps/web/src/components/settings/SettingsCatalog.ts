@@ -1,11 +1,11 @@
 import type { ConfigurationEntry, ConfigurationValues } from '@agrobays/api-client';
-import { Globe, UserPlus, type LucideIcon } from 'lucide-react';
+import { Gauge, Globe, UserPlus, type LucideIcon } from 'lucide-react';
 
 type BaseField = { key: string; label: string; help: string };
 
 export type SettingField =
   | (BaseField & { kind: 'boolean' })
-  | (BaseField & { kind: 'number'; unit?: string; min?: number })
+  | (BaseField & { kind: 'number'; unit?: string; min?: number; max?: number })
   | (BaseField & { kind: 'text' | 'email'; placeholder?: string });
 
 export type SettingGroup = {
@@ -53,6 +53,32 @@ export class SettingsCatalog {
           help: 'How long a verification or password reset code stays valid.',
           unit: 'seconds',
           min: 30,
+        },
+      ],
+    },
+    {
+      id: 'limits',
+      title: 'Limits',
+      description: 'How much one request or one field download may ask of the server.',
+      icon: Gauge,
+      fields: [
+        {
+          key: 'field_download_limit',
+          kind: 'number',
+          label: 'Field download limit',
+          help: 'The most origins, and the most batches, a field device downloads at a time.',
+          unit: 'records',
+          min: 50,
+          max: 5000,
+        },
+        {
+          key: 'query_timeout',
+          kind: 'number',
+          label: 'Query timeout',
+          help: 'How long one database query may run for an app request before it is stopped. 0 turns the limit off.',
+          unit: 'seconds',
+          min: 0,
+          max: 300,
         },
       ],
     },

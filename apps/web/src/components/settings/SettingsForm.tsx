@@ -155,6 +155,7 @@ function Field({
           name={field.key}
           type={field.kind === 'number' ? 'number' : field.kind}
           min={field.kind === 'number' ? field.min : undefined}
+          max={field.kind === 'number' ? field.max : undefined}
           placeholder={field.kind === 'number' ? undefined : field.placeholder}
           defaultValue={value === null ? '' : String(value)}
           aria-invalid={Boolean(error)}
