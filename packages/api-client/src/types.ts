@@ -65,6 +65,18 @@ export type LoginRequest = {
   password: string;
 };
 
+export type RegistrationStatus = { open: boolean };
+
+export type NewAccount = {
+  name: string;
+  email: string;
+  password: string;
+  password_confirmation: string;
+};
+
+/** A new account and the token that signs it in. It belongs to no workspace until invited. */
+export type Registration = { user: User; token: string };
+
 export type LoginResponse = Pick<Schemas['AuthSessionResource'], 'token' | 'expires_at' | 'abilities'> & {
   user: User;
 };

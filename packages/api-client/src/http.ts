@@ -52,6 +52,11 @@ export class HttpClient {
     return (await this.send<T>('POST', path, { body })).data;
   }
 
+  /** Posts and keeps the whole envelope, for endpoints that put extra keys beside `data`. */
+  async postEnvelope<T, Extra extends object>(path: string, body?: unknown): Promise<Envelope<T> & Extra> {
+    return (await this.send<T>('POST', path, { body })) as Envelope<T> & Extra;
+  }
+
   /** Calls an endpoint that answers with a file instead of the JSON envelope. */
   async file(path: string, query?: Query): Promise<Response> {
     const response = await this.fetcher(this.url(path, query), {
