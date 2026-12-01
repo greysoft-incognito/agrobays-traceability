@@ -1,0 +1,140 @@
+import {
+  ApiError,
+  type Bootstrap,
+  type FieldApi,
+  type OtpRequestResult,
+  type OtpVerifyResult,
+  type PushEvent,
+  type PushResult,
+} from './types';
+
+type LabelRange = { prefix: string; from: number; to: number; width?: number };
+
+type DictionaryEntry = { key: string; label: string; group?: string; value?: unknown };
+
+type RawBootstrap = Omit<Bootstrap, 'code_ranges' | 'commodity' | 'hygiene_checks'> & {
+  label_ranges?: LabelRange[];
+  dictionary?: DictionaryEntry[];
+  commodity?: Bootstrap['commodity'];
+};
+
+const fallbackCommodity: Bootstrap['commodity'] = {
+  key: 'eggs',
+  name: 'Eggs',
+  unit: 'crate',
+  pieces_per_unit: 30,
+  piece_name: 'egg',
+  grades: ['A', 'Reject'],
+};
+
+type Envelope<T> = {
+  status: string;
+  status_code: number;
+  message: string;
+  data: T;
+  errors?: Record<string, string[]>;
+};
+
+/** Talks to the Laravel API and unwraps its {status, message, data} envelope. */
+export class HttpFieldApi implements FieldApi {
+  constructor(
+    private readonly baseUrl: string,
+    private readonly timeoutMs = 20_000,
+  ) {}
+
+  requestOtp(phone: string): Promise<OtpRequestResult> {
+    return this.send('POST', '/api/v1/auth/otp/request', { phone });
+  }
+
+  verifyOtp(phone: string, code: string, deviceName: string): Promise<OtpVerifyResult> {
+    return this.send('POST', '/api/v1/auth/otp/verify', { phone, code, device_name: deviceName });
+  }
+
+  async bootstrap(token: string, since: string | null): Promise<Bootstrap> {
+    const query = since ? `?since=${encodeURIComponent(since)}` : '';
+    const data = await this.send<RawBootstrap>(
+      'GET',
+      `/api/v1/sync/bootstrap${query}`,
+      undefined,
+      token,
+    );
+
+    return HttpFieldApi.normalizeBootstrap(data);
+  }
+
+  async pushEvents(token: string, deviceId: string, events: PushEvent[]): Promise<PushResult[]> {
+    const data = await this.send<{ results: PushResult[] }>(
+      'POST',
+      '/api/v1/events/sync',
+      { device_id: deviceId, events },
+      token,
+    );
+
+    return data.results;
+  }
+
+  /** Maps the API's bootstrap shape onto what the app stores; checks come from the data dictionary. */
+  private static normalizeBootstrap(raw: RawBootstrap): Bootstrap {
+    const dictionary = raw.dictionary ?? [];
+
+    return {
+      ...raw,
+      origins: raw.origins ?? [],
+      batches: raw.batches ?? [],
+      tasks: raw.tasks ?? [],
+      buyers: raw.buyers ?? [],
+      vehicles: raw.vehicles ?? [],
+      commodity: raw.commodity ?? fallbackCommodity,
+      hygiene_checks: dictionary
+        .filter((entry) => entry.group === 'hygiene')
+        .map((entry) => ({ key: entry.key, label: entry.label })),
+      code_ranges: (raw.label_ranges ?? []).map((range) => ({
+        prefix: range.prefix,
+        first: range.from,
+        last: range.to,
+        width: range.width ?? 4,
+      })),
+    };
+  }
+
+  private async send<T>(
+    method: 'GET' | 'POST',
+    path: string,
+    body?: unknown,
+    token?: string,
+  ): Promise<T> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+
+    let response: Response;
+
+    try {
+      response = await fetch(`${this.baseUrl}${path}`, {
+        method,
+        signal: controller.signal,
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+    } catch {
+      throw new ApiError('Could not reach the server', 0);
+    } finally {
+      clearTimeout(timer);
+    }
+
+    const json = (await response.json().catch(() => null)) as Envelope<T> | null;
+
+    if (!response.ok || !json) {
+      throw new ApiError(
+        json?.message ?? `Request failed (${response.status})`,
+        response.status,
+        json?.errors ?? {},
+      );
+    }
+
+    return json.data;
+  }
+}
