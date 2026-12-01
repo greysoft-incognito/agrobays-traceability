@@ -4,6 +4,7 @@ import { ArrowRight, ShieldCheck } from 'lucide-react';
 import QRCode from 'qrcode';
 import { Fragment } from 'react';
 import { dayDateTime, longDate, shortHash } from '@/lib/format';
+import { documentTitles } from './labels';
 
 /** On-screen rendering of a generated certificate, mirroring the PDF layout. */
 export async function Certificate({ document, verifyUrl }: { document: TraceDocument; verifyUrl: string }) {
@@ -26,7 +27,7 @@ export async function Certificate({ document, verifyUrl }: { document: TraceDocu
           <div className="flex flex-col gap-1">
             <span className="text-xs font-bold tracking-[.1em] text-sage">AGROBAYS TRACEABILITY</span>
             <h2 id="cert-h" className="m-0 text-[26px] font-extrabold tracking-[-0.01em]">
-              Domestic Movement Certificate
+              {documentTitles[document.type] ?? document.type_label}
             </h2>
           </div>
         </div>

@@ -6,6 +6,7 @@ import { Suspense } from 'react';
 import { Block, PageHeaderSkeleton, PanelSkeleton } from '@/components/common/Skeletons';
 import { Certificate } from '@/components/documents/Certificate';
 import { CopyLinkButton } from '@/components/documents/CopyLinkButton';
+import { formatLabel } from '@/components/documents/labels';
 import { api, guard } from '@/lib/api';
 import { config } from '@/lib/config';
 import { dayDate } from '@/lib/format';
@@ -28,24 +29,22 @@ async function Documents({ searchParams }: Pick<PageProps<'/documents'>, 'search
   const selectedId = String(query.doc ?? list.data[0]?.id ?? '');
   const document = selectedId ? await guard(client.documents.find(selectedId)) : null;
   const verifyUrl = document ? new URL(document.verify_path, config.appUrl).toString() : '';
-  const download = (format: 'pdf' | 'json') => `/documents/${encodeURIComponent(selectedId)}/download?format=${format}`;
+  const download = (format: string) => `/documents/${encodeURIComponent(selectedId)}/download?format=${format}`;
 
   return (
     <>
       <PageHeader
-        eyebrow="Document generation · Phase 1, generate-only"
+        eyebrow="Document generation · generate-only"
         title="Documents"
         actions={
           document ? (
             <>
-              <a href={download('pdf')} className={buttonClasses('primary')}>
-                <Download aria-hidden="true" size={18} className="text-lime" />
-                Download PDF
-              </a>
-              <a href={download('json')} className={buttonClasses('surface')}>
-                <Download aria-hidden="true" size={18} />
-                JSON package
-              </a>
+              {Object.keys(document.downloads).map((format) => (
+                <a key={format} href={download(format)} className={buttonClasses(format === 'pdf' ? 'primary' : 'surface')}>
+                  <Download aria-hidden="true" size={18} className={format === 'pdf' ? 'text-lime' : undefined} />
+                  {formatLabel(format)}
+                </a>
+              ))}
               <CopyLinkButton url={verifyUrl} />
             </>
           ) : null

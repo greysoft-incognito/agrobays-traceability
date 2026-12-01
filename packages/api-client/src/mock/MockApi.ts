@@ -206,7 +206,17 @@ export class MockApi {
         return this.error(404, 'Document not found.');
       }
 
-      return query.get('format') === 'pdf' ? this.pdf(document) : this.file(document);
+      const format = query.get('format') ?? 'json';
+
+      if (!(format in document.downloads)) {
+        return this.error(422, 'The given data was invalid.', { format: ['This document has no such format.'] });
+      }
+
+      if (format === 'csv') {
+        return this.csv(document);
+      }
+
+      return format === 'pdf' ? this.pdf(document) : this.file(document);
     });
 
     this.on('GET', '/profiles', ({ query }) => this.page(fx.profiles, query));
@@ -258,6 +268,19 @@ export class MockApi {
       headers: {
         'Content-Type': 'application/json',
         'Content-Disposition': `attachment; filename="${document.number}.json"`,
+        'X-Content-Hash': document.content_hash,
+      },
+    });
+  }
+
+  /** The lineage as a sortable records sheet, standing in for the API's CSV package. */
+  private csv(document: TraceDocument): Response {
+    const rows = ['traceability_lot_code,step', ...document.lineage.map((code, index) => `${code},${index + 1}`)];
+
+    return new Response(rows.join('\n') + '\n', {
+      headers: {
+        'Content-Type': 'text/csv',
+        'Content-Disposition': `attachment; filename="${document.number}.csv"`,
         'X-Content-Hash': document.content_hash,
       },
     });
