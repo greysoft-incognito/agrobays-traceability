@@ -2,6 +2,7 @@ import { PageHeader, buttonClasses } from '@agrobays/ui/web';
 import { ShieldCheck } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { PageHeaderSkeleton, PanelSkeleton, Block } from '@/components/common/Skeletons';
 import { ActivityFeed } from '@/components/dashboard/ActivityFeed';
@@ -25,6 +26,8 @@ export default function CommandCenterPage() {
 async function CommandCenter() {
   const client = await api();
   const [user, summary] = await Promise.all([currentUser(), guard(client.dashboard.summary())]);
+
+  await connection();
 
   return (
     <>
