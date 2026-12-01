@@ -33,7 +33,7 @@ export function RequirementList({ requirements }: { requirements: RequirementRes
                   <span className="text-[13px] font-semibold text-danger-ink">{requirement.fix}</span>
                 ) : null}
               </div>
-              <Chip tone={gap ? 'danger' : 'success'}>{gap ? 'Gap' : 'Met'}</Chip>
+              <Chip tone={gap ? 'danger' : 'success'}>{gap ? (requirement.gap_label ?? 'Gap') : 'Met'}</Chip>
             </li>
           );
         })}

@@ -3,7 +3,7 @@ import { cn } from '@agrobays/ui/web';
 import { FileCheck2, UserRoundCheck } from 'lucide-react';
 import Link from 'next/link';
 import { generateCertificate } from '@/app/(app)/validation/actions';
-import { dayDateTime } from '@/lib/format';
+import { dayDateTime, shortHash } from '@/lib/format';
 import { routes } from '@/lib/routes';
 
 /** Hero panel: score ring, verdict and the next step for this run. */
@@ -52,13 +52,17 @@ export function ValidationResult({ run }: { run: ValidationRun }) {
       <div className="flex flex-col gap-1 text-xs opacity-80">
         <span>Checked {dayDateTime(run.checked_at)}</span>
         <span>
-          Genealogy snapshot <span className="font-mono">{run.snapshot_hash}</span> · {run.profile_version.name} v
+          Genealogy snapshot <span className="font-mono" title={run.snapshot_hash}>
+            {shortHash(run.snapshot_hash)}
+          </span> · {run.profile_version.name} v
           {run.profile_version.version}
         </span>
       </div>
       {met ? (
         <form action={generateCertificate}>
           <input type="hidden" name="run" value={run.id} />
+          <input type="hidden" name="batch" value={run.batch_code} />
+          <input type="hidden" name="profile" value={run.profile_version.id} />
           <button
             type="submit"
             className="inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-[14px] bg-lime px-5 text-sm font-bold text-forest hover:bg-[#b5e055]"

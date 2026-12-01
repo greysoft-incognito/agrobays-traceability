@@ -9,6 +9,7 @@ import { ActivityFeed } from '@/components/dashboard/ActivityFeed';
 import { AttentionList } from '@/components/dashboard/AttentionList';
 import { CycleProgress } from '@/components/dashboard/CycleProgress';
 import { StatCards } from '@/components/dashboard/StatCards';
+import { AccessPolicy } from '@/lib/access';
 import { api, currentUser, guard } from '@/lib/api';
 import { greeting, weekRange } from '@/lib/format';
 import { routes } from '@/lib/routes';
@@ -35,10 +36,12 @@ async function CommandCenter() {
         eyebrow={`${greeting()}, ${user.name} · week of ${weekRange(summary.week.start, summary.week.end)}`}
         title="Command center"
         actions={
-          <Link href={routes.validation()} className={buttonClasses('primary')}>
-            <ShieldCheck aria-hidden="true" size={18} className="text-lime" />
-            Run validation
-          </Link>
+          AccessPolicy.for(user).canValidate ? (
+            <Link href={routes.validation()} className={buttonClasses('primary')}>
+              <ShieldCheck aria-hidden="true" size={18} className="text-lime" />
+              Run validation
+            </Link>
+          ) : null
         }
       />
       <StatCards stats={summary.stats} />

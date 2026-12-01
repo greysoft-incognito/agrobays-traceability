@@ -1,6 +1,6 @@
 import { ApiError, type Profile } from '@agrobays/api-client';
 import { Card, SegmentedLinks, buttonClasses } from '@agrobays/ui/web';
-import { Check, Layers, RotateCw, Search, ShieldQuestion } from 'lucide-react';
+import { Check, Info, Layers, Lock, RotateCw, Search, ShieldQuestion } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
@@ -8,7 +8,8 @@ import { Block, PageHeaderSkeleton, PanelSkeleton } from '@/components/common/Sk
 import { LotTable } from '@/components/validation/LotTable';
 import { RequirementList } from '@/components/validation/RequirementList';
 import { ValidationResult } from '@/components/validation/ValidationResult';
-import { api, guard } from '@/lib/api';
+import { AccessPolicy } from '@/lib/access';
+import { api, currentUser, guard } from '@/lib/api';
 import { routes } from '@/lib/routes';
 import { runValidation } from './actions';
 
@@ -29,6 +30,10 @@ async function Validation({ searchParams }: Pick<PageProps<'/validation'>, 'sear
   const batch = String(query.batch ?? quickBatches[0]).toUpperCase();
   const page = Math.max(Number(query.page) || 1, 1);
   const client = await api();
+
+  if (!AccessPolicy.for(await currentUser()).canValidate) {
+    return <StaffOnly />;
+  }
 
   const profiles = await guard(client.profiles.list({ per_page: 50 }));
   const runnable = profiles.data.filter((profile): profile is Profile & { latest_version_id: string } =>
@@ -90,6 +95,13 @@ async function Validation({ searchParams }: Pick<PageProps<'/validation'>, 'sear
           </form>
         </div>
       </header>
+
+      {query.notice === 'stale' ? (
+        <p role="status" className="m-0 flex items-center gap-2.5 rounded-2xl bg-warning-bg px-5 py-3.5 text-sm font-semibold text-warning-ink">
+          <Info aria-hidden="true" size={17} />
+          A newer check exists for this batch. Run the check again, then generate the certificate from the new result.
+        </p>
+      ) : null}
 
       <form action="/validation" className="card flex flex-wrap items-center gap-3 p-3 pl-5">
         <input type="hidden" name="profile" value={profileId} />
@@ -171,5 +183,22 @@ function ValidationSkeleton() {
         <PanelSkeleton className="flex-[2_1_520px]" />
       </div>
     </>
+  );
+}
+
+function StaffOnly() {
+  return (
+    <Card className="flex items-center gap-5 p-7">
+      <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-canvas text-forest-soft">
+        <Lock aria-hidden="true" size={22} />
+      </span>
+      <div className="flex min-w-0 flex-col gap-1">
+        <h1 className="m-0 text-lg font-bold">Validation is run by the workspace team</h1>
+        <p className="m-0 text-sm text-muted">
+          Checks and certificates are handled by client admins and Agrobays operators. Issued certificates are under
+          Documents.
+        </p>
+      </div>
+    </Card>
   );
 }
