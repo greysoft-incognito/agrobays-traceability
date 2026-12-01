@@ -23,6 +23,11 @@ export const routes = {
   },
   workspace: (id: string) => `/admin/workspaces/${encodeURIComponent(id)}`,
   newWorkspace: '/admin/workspaces/new',
+  workspaceSetup: (tab?: 'commodities' | 'fields') => (tab ? `/workspace?tab=${tab}` : '/workspace'),
+  newCommodity: '/workspace/commodities/new',
+  commodity: (key: string) => `/workspace/commodities/${encodeURIComponent(key)}`,
+  newField: '/workspace/fields/new',
+  field: (key: string) => `/workspace/fields/${encodeURIComponent(key)}`,
   publicCrate: (code: string) => `/c/${encodeURIComponent(code)}`,
 
   attention(item: AttentionItem): string {

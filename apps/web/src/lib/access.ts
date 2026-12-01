@@ -33,6 +33,16 @@ export class AccessPolicy {
     return this.platformAdmin;
   }
 
+  /** Reads the workspace setup and edits its commodities and field data. */
+  get canSetUpWorkspace(): boolean {
+    return this.isStaff;
+  }
+
+  /** Renames the workspace, picks its default profile and toggles public lookup. */
+  get canEditWorkspace(): boolean {
+    return this.level === 'client_admin';
+  }
+
   /** Runs validation, reads lot results and issues certificates. */
   get canValidate(): boolean {
     return this.isStaff;

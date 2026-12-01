@@ -9,6 +9,8 @@ import type {
   User,
   Workspace,
   WorkspaceStatus,
+  Commodity,
+  DictionaryKey,
 } from '../types';
 import * as fx from './fixtures';
 import { MockPdf } from './MockPdf';
@@ -64,6 +66,8 @@ export class MockApi {
   /** Tokens signed out through the mock, which it no longer accepts. */
   private readonly revoked = new Set<string>();
   private readonly workspaces: Workspace[] = structuredClone(fx.workspaces);
+  private readonly commodities: Commodity[] = structuredClone(fx.commodities);
+  private readonly dictionary: DictionaryKey[] = structuredClone(fx.dictionary);
 
   /** A fresh token per sign-in, so signing out one session leaves the others working. */
   static tokenFor(user: Pick<User, 'id'>): string {
@@ -244,7 +248,18 @@ export class MockApi {
 
       return version ? this.ok(version) : this.error(404, 'Profile version not found.');
     });
-    this.on('GET', '/data-dictionary', ({ query }) => this.page(fx.dictionary, query));
+    this.on('GET', '/data-dictionary', ({ query }) => this.page(this.dictionary, query));
+    this.on('POST', '/data-dictionary', ({ body }) => this.addDictionaryKey(body), { staffOnly: true });
+    this.on('PATCH', '/data-dictionary/:key', ({ params, body }) => this.updateDictionaryKey(params[0]!, body), { staffOnly: true });
+    this.on('GET', '/commodities', ({ query }) => this.page(this.commodities, query));
+    this.on('POST', '/commodities', ({ body }) => this.saveCommodity(body), { staffOnly: true });
+    this.on('PATCH', '/commodities/:key', ({ params, body }) => {
+      const commodity = this.commodities.find((candidate) => candidate.key === params[0]);
+
+      return commodity ? this.saveCommodity(body, commodity) : this.error(404, 'Not found.');
+    }, { staffOnly: true });
+    this.on('GET', '/workspace', () => this.ok(this.ownWorkspace()), { staffOnly: true });
+    this.on('PATCH', '/workspace', ({ body, user }) => this.updateOwnWorkspace(body, user), { staffOnly: true });
 
     this.on('GET', '/members', ({ query }) => this.page(this.members, query), { staffOnly: true });
     this.on('POST', '/members', ({ body, user }) => this.addMember(body, user), { staffOnly: true });
@@ -519,6 +534,146 @@ export class MockApi {
     }
 
     return this.ok(workspace, 'Profile enabled.', 202);
+  }
+
+  /** The signed-in member's workspace; the mock serves the first fixture workspace. */
+  private ownWorkspace(): Workspace {
+    return this.workspaces[0]!;
+  }
+
+  private updateOwnWorkspace(body: Record<string, unknown>, user: User | null): Response {
+    if (user?.access_level !== 'client_admin') {
+      return this.error(403, 'This action is unauthorized.');
+    }
+
+    const { status: _status, ...changes } = body;
+
+    return this.updateWorkspace(this.ownWorkspace(), changes);
+  }
+
+  private saveCommodity(body: Record<string, unknown>, existing?: Commodity): Response {
+    const key = existing?.key ?? String(body.key ?? '');
+    const name = String(body.name ?? '').trim();
+    const unit = String(body.unit ?? '').trim();
+    const stages = Array.isArray(body.stages) ? body.stages.map(String) : [];
+    const errors: Record<string, string[]> = {};
+
+    if (!existing && !/^[a-z][a-z0-9_-]{0,31}$/.test(key)) {
+      errors.key = ['The key field format is invalid.'];
+    } else if (!existing && this.commodities.some((commodity) => commodity.key === key)) {
+      errors.key = ['The key has already been taken.'];
+    }
+
+    if (!name) {
+      errors.name = ['The name field is required.'];
+    }
+
+    if (!unit) {
+      errors.unit = ['The unit field is required.'];
+    }
+
+    if (!stages.length) {
+      errors.stages = ['The stages field is required.'];
+    }
+
+    if (Object.keys(errors).length) {
+      return this.error(422, 'The given data was invalid.', errors);
+    }
+
+    const commodity: Commodity = {
+      key,
+      name,
+      unit: existing?.unit ?? unit,
+      pieces_per_unit: (body.pieces_per_unit as number | null) ?? null,
+      piece_name: (body.piece_name as string | null) ?? null,
+      grades: Array.isArray(body.grades) ? body.grades.map(String) : [],
+      stages,
+    };
+
+    if (existing) {
+      Object.assign(existing, commodity);
+
+      return this.ok(existing, 'Commodity updated.', 202);
+    }
+
+    this.commodities.push(commodity);
+
+    return this.ok(commodity, 'Commodity added.', 201);
+  }
+
+  private addDictionaryKey(body: Record<string, unknown>): Response {
+    const key = String(body.key ?? '');
+    const label = String(body.label ?? '').trim();
+    const subjects = Array.isArray(body.subjects) ? body.subjects.map(String) : [];
+    const errors: Record<string, string[]> = {};
+
+    if (!/^[a-z][a-z0-9_.]{1,63}$/.test(key)) {
+      errors.key = ['The key field format is invalid.'];
+    } else if (this.dictionary.some((entry) => entry.key === key)) {
+      errors.key = ['The key has already been taken.'];
+    }
+
+    if (!label) {
+      errors.label = ['The label field is required.'];
+    }
+
+    if (!subjects.length) {
+      errors.subjects = ['The subjects field is required.'];
+    }
+
+    if (Object.keys(errors).length) {
+      return this.error(422, 'The given data was invalid.', errors);
+    }
+
+    const entry: DictionaryKey = {
+      key,
+      label,
+      group: String(body.group ?? 'general') || 'general',
+      value_type: body.value_type as DictionaryKey['value_type'],
+      unit: (body.unit as string | null) ?? null,
+      options: Array.isArray(body.options) ? body.options.map(String) : [],
+      subjects,
+      owner: 'core',
+      help: (body.help as string | null) ?? null,
+    };
+
+    this.dictionary.push(entry);
+
+    return this.ok(entry, 'Dictionary key added.', 201);
+  }
+
+  private updateDictionaryKey(key: string, body: Record<string, unknown>): Response {
+    const entry = this.dictionary.find((candidate) => candidate.key === key);
+
+    if (!entry) {
+      return this.error(404, 'Not found.');
+    }
+
+    if (entry.owner !== 'core') {
+      return this.error(422, 'The given data was invalid.', {
+        key: [`${key} belongs to the ${entry.owner} profile and changes with it.`],
+      });
+    }
+
+    const options = Array.isArray(body.options) ? body.options.map(String) : entry.options;
+
+    if (entry.options.some((option) => !options.includes(option))) {
+      return this.error(422, 'The given data was invalid.', { options: ['Options can be added, never removed.'] });
+    }
+
+    if (typeof body.label === 'string' && !body.label.trim()) {
+      return this.error(422, 'The given data was invalid.', { label: ['The label field is required.'] });
+    }
+
+    Object.assign(entry, {
+      label: typeof body.label === 'string' ? body.label.trim() : entry.label,
+      group: typeof body.group === 'string' && body.group ? body.group : entry.group,
+      unit: body.unit === undefined ? entry.unit : ((body.unit as string | null) ?? null),
+      help: body.help === undefined ? entry.help : ((body.help as string | null) ?? null),
+      options,
+    });
+
+    return this.ok(entry, 'Dictionary key updated.', 202);
   }
 
   /** Applies known keys after checking each value against its entry's type, like the API's validator. */

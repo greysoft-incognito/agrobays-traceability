@@ -228,3 +228,42 @@ export type WorkspaceChanges = {
   status?: WorkspaceStatus;
 };
 
+export type Commodity = Schemas['CommodityTypeResource'];
+
+export type CommodityStage =
+  | 'origin'
+  | 'production'
+  | 'harvest'
+  | 'aggregation'
+  | 'storage'
+  | 'processing'
+  | 'distribution'
+  | 'buyer';
+
+export type NewCommodity = {
+  key: string;
+  name: string;
+  /** Counting unit, such as kg or crate. Fixed once batches use it. */
+  unit: string;
+  pieces_per_unit?: number | null;
+  piece_name?: string | null;
+  grades?: string[];
+  stages: CommodityStage[];
+};
+
+export type ValueType = Schemas['ValueType'];
+
+export type NewDictionaryKey = {
+  key: string;
+  label: string;
+  group?: string;
+  value_type: ValueType;
+  unit?: string | null;
+  options?: string[];
+  subjects: Schemas['FactSubject'][];
+  help?: string | null;
+};
+
+/** Options can be added to an enum key, never removed. */
+export type DictionaryKeyChanges = Partial<Pick<NewDictionaryKey, 'label' | 'group' | 'unit' | 'options' | 'help'>>;
+
