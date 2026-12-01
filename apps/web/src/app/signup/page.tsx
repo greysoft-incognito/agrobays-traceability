@@ -2,6 +2,7 @@ import { buttonClasses } from '@agrobays/ui/web';
 import { LockKeyhole } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { AuthShell } from '@/components/auth/AuthShell';
 import { SignUpForm } from '@/components/auth/SignUpForm';
@@ -27,6 +28,8 @@ export default function SignUpPage() {
 }
 
 async function SignUp() {
+  await connection();
+
   const { open } = await guestApi()
     .auth.registrationStatus()
     .catch(() => ({ open: false }));

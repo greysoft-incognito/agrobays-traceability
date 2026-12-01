@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { AuthShell } from '@/components/auth/AuthShell';
 import { LoginForm } from '@/components/auth/LoginForm';
@@ -34,6 +35,8 @@ export default function LoginPage() {
 }
 
 async function SignUpLink() {
+  await connection();
+
   const { open } = await guestApi()
     .auth.registrationStatus()
     .catch(() => ({ open: false }));
