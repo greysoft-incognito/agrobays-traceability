@@ -33,11 +33,21 @@ export const routes = {
 
     return `/admin/usage${query ? `?${query}` : ''}`;
   },
-  workspaceSetup: (tab?: 'commodities' | 'fields') => (tab ? `/workspace?tab=${tab}` : '/workspace'),
+  workspaceSetup: (tab?: 'commodities' | 'fields' | 'filing') =>
+    tab ? `/workspace?tab=${tab}` : '/workspace',
   newCommodity: '/workspace/commodities/new',
   commodity: (key: string) => `/workspace/commodities/${encodeURIComponent(key)}`,
   newField: '/workspace/fields/new',
   field: (key: string) => `/workspace/fields/${encodeURIComponent(key)}`,
+  submissions: (query: { status?: string; page?: number; filed?: string } = {}) => {
+    const search = new URLSearchParams(
+      Object.entries(query).flatMap(([key, value]) => (value ? [[key, String(value)]] : [])),
+    ).toString();
+
+    return `/submissions${search ? `?${search}` : ''}`;
+  },
+  fileDocument: (id: string) => `/documents/${encodeURIComponent(id)}/file`,
+  filingCredentials: (pathway: string) => `/workspace/filing/${encodeURIComponent(pathway)}`,
   publicCrate: (code: string) => `/c/${encodeURIComponent(code)}`,
 
   attention(item: AttentionItem): string {

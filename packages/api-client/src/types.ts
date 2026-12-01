@@ -283,3 +283,62 @@ export type UsageMonth = {
 
 export type UsageHistory = Paginated<UsageMonth> & { current: UsageMonth };
 
+
+/** Where a filing stands with the authority it was sent to. */
+export type SubmissionStatus = 'queued' | 'submitted' | 'available' | 'rejected' | 'withdrawn' | 'failed';
+
+/** A document filed with an authority, such as a due-diligence statement in EU TRACES. */
+export type Submission = {
+  id: string;
+  document_id: string;
+  document_number: string;
+  pathway: string;
+  environment: string;
+  status: SubmissionStatus;
+  /** The authority's id for the filing, such as the TRACES DDS identifier. */
+  external_id: string | null;
+  reference_number: string | null;
+  verification_number: string | null;
+  /** The authority's message, or why sending failed. */
+  detail: string | null;
+  attempts: number;
+  inputs: Record<string, unknown>;
+  submitted_at: string | null;
+  checked_at: string | null;
+  created_at: string | null;
+};
+
+export type SubmissionQuery = PageQuery & {
+  status?: SubmissionStatus;
+  document_id?: string;
+};
+
+/** What the operator adds when filing with EU TRACES. */
+export type FilingInputs = {
+  activity_type: 'IMPORT' | 'EXPORT' | 'DOMESTIC';
+  country_of_activity?: string | null;
+  border_cross_country?: string | null;
+  description_of_goods?: string | null;
+  net_weight_kg?: number | null;
+  geolocation_confidential?: boolean;
+  comment?: string | null;
+};
+
+/** A filing authority, with whether this workspace has saved its credentials. Secrets are never sent. */
+export type SubmissionPathway = {
+  pathway: string;
+  label: string;
+  environments: string[];
+  configured: boolean;
+  environment: string | null;
+  /** Names of the inputs a filing takes. */
+  inputs: string[];
+  updated_at: string | null;
+};
+
+export type SubmissionCredentials = {
+  environment: string;
+  username: string;
+  authentication_key: string;
+  client_id?: string | null;
+};

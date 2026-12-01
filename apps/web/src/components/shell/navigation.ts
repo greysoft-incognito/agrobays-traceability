@@ -7,6 +7,7 @@ import {
   Lock,
   MapPin,
   ReceiptText,
+  Send,
   Settings,
   SlidersHorizontal,
   ShieldCheck,
@@ -39,6 +40,7 @@ export const navigation: { section: string; items: NavItem[] }[] = [
     items: [
       { href: '/validation', label: 'Validation', icon: ShieldCheck, staffOnly: true },
       { href: '/documents', label: 'Documents', icon: FileText },
+      { href: '/submissions', label: 'Filings', icon: Send, staffOnly: true },
       { href: '/profiles', label: 'Destination profiles', icon: Layers },
     ],
   },

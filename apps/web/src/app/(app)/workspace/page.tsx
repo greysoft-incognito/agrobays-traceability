@@ -1,6 +1,6 @@
 import type { Commodity, DictionaryKey } from '@agrobays/api-client';
 import { Card, Chip, PageHeader, SegmentedLinks, buttonClasses } from '@agrobays/ui/web';
-import { ChevronRight, Lock, Plus } from 'lucide-react';
+import { ChevronRight, KeyRound, Lock, Plus } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -12,12 +12,13 @@ import { FormAlert } from '@/components/forms/Field';
 import { WorkspaceForm } from '@/components/workspace/WorkspaceForm';
 import { AccessPolicy } from '@/lib/access';
 import { api, currentUser, guard } from '@/lib/api';
-import { stageLabels, subjectLabels, valueTypeLabels } from '@/lib/labels';
+import { dayDate } from '@/lib/format';
+import { environmentLabels, stageLabels, subjectLabels, valueTypeLabels } from '@/lib/labels';
 import { routes } from '@/lib/routes';
 
 export const metadata: Metadata = { title: 'Workspace setup' };
 
-const tabs = ['general', 'commodities', 'fields'] as const;
+const tabs = ['general', 'commodities', 'fields', 'filing'] as const;
 
 type Tab = (typeof tabs)[number];
 
@@ -25,6 +26,7 @@ const tabLabels: Record<Tab, string> = {
   general: 'General',
   commodities: 'Commodities',
   fields: 'Field data',
+  filing: 'Filing',
 };
 
 export default function WorkspaceSetupPage({ searchParams }: PageProps<'/workspace'>) {
@@ -50,7 +52,8 @@ async function WorkspaceSetup({ searchParams }: Pick<PageProps<'/workspace'>, 's
   }
 
   const query = await searchParams;
-  const tab: Tab = tabs.find((candidate) => candidate === query.tab) ?? 'general';
+  const shown = tabs.filter((key) => key !== 'filing' || policy.canManageFilingCredentials);
+  const tab: Tab = shown.find((candidate) => candidate === query.tab) ?? 'general';
   const saved = typeof query.saved === 'string' ? query.saved : null;
   const page = Math.max(Number(query.page) || 1, 1);
   const actions: Partial<Record<Tab, { href: string; label: string }>> = {
@@ -79,7 +82,7 @@ async function WorkspaceSetup({ searchParams }: Pick<PageProps<'/workspace'>, 's
         link={Link}
         active={tab}
         className="self-start"
-        segments={tabs.map((key) => ({
+        segments={shown.map((key) => ({
           key,
           label: tabLabels[key],
           href: key === 'general' ? routes.workspaceSetup() : routes.workspaceSetup(key),
@@ -91,6 +94,7 @@ async function WorkspaceSetup({ searchParams }: Pick<PageProps<'/workspace'>, 's
       {tab === 'general' ? <General canEdit={policy.canEditWorkspace} /> : null}
       {tab === 'commodities' ? <Commodities /> : null}
       {tab === 'fields' ? <Fields page={page} /> : null}
+      {tab === 'filing' ? <Filing /> : null}
     </>
   );
 }
@@ -146,6 +150,48 @@ async function General({ canEdit }: { canEdit: boolean }) {
           market.
         </p>
       </Card>
+    </div>
+  );
+}
+
+async function Filing() {
+  const pathways = await guard((await api()).submissions.pathways());
+
+  return (
+    <div className="grid gap-4 md:grid-cols-2">
+      {pathways.data.map((pathway) => (
+        <Card key={pathway.pathway} className="flex flex-col gap-4 p-5">
+          <div className="flex items-start gap-4">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-lime text-forest">
+              <KeyRound aria-hidden="true" size={22} />
+            </span>
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <h2 className="m-0 truncate text-base font-extrabold">{pathway.label}</h2>
+              <span className="text-[13px] text-muted">
+                {pathway.configured && pathway.environment
+                  ? `Files to ${(environmentLabels[pathway.environment] ?? pathway.environment).toLowerCase()}`
+                  : 'No credentials saved'}
+                {pathway.updated_at ? ` · saved ${dayDate(pathway.updated_at)}` : null}
+              </span>
+            </div>
+            <Link
+              href={routes.filingCredentials(pathway.pathway)}
+              className={buttonClasses('soft', 'h-10 px-4 text-sm')}
+            >
+              {pathway.configured ? 'Replace' : 'Set up'}
+            </Link>
+          </div>
+          {pathway.configured ? (
+            <Chip tone="success" className="self-start">
+              Ready to file
+            </Chip>
+          ) : (
+            <Chip tone="warning" className="self-start">
+              Documents cannot be filed yet
+            </Chip>
+          )}
+        </Card>
+      ))}
     </div>
   );
 }
