@@ -10,15 +10,14 @@ import {
   type PushEvent,
   type PushResult,
 } from './types';
+import type { DictionaryKey } from '@/domain/Dictionary';
 import type { EventWireFormat } from './EventWireFormat';
 
 type LabelRange = { prefix: string; from: number; to: number; width?: number };
 
-type DictionaryEntry = { key: string; label: string; group?: string; value?: unknown };
-
-type RawBootstrap = Omit<Bootstrap, 'code_ranges' | 'commodity' | 'hygiene_checks'> & {
+type RawBootstrap = Omit<Bootstrap, 'code_ranges' | 'commodity' | 'dictionary'> & {
   label_ranges?: LabelRange[];
-  dictionary?: DictionaryEntry[];
+  dictionary?: Partial<DictionaryKey>[];
   commodity?: Bootstrap['commodity'];
 };
 
@@ -99,10 +98,8 @@ export class HttpFieldApi implements FieldApi {
     return data.results;
   }
 
-  /** Maps the API's bootstrap shape onto what the app stores; checks come from the data dictionary. */
+  /** Maps the API's bootstrap shape onto what the app stores. */
   private static normalizeBootstrap(raw: RawBootstrap): Bootstrap {
-    const dictionary = raw.dictionary ?? [];
-
     return {
       ...raw,
       origins: raw.origins ?? [],
@@ -111,15 +108,27 @@ export class HttpFieldApi implements FieldApi {
       buyers: raw.buyers ?? [],
       vehicles: raw.vehicles ?? [],
       commodity: raw.commodity ?? fallbackCommodity,
-      hygiene_checks: dictionary
-        .filter((entry) => entry.group === 'hygiene')
-        .map((entry) => ({ key: entry.key, label: entry.label })),
+      dictionary: (raw.dictionary ?? []).map(HttpFieldApi.dictionaryKey),
       code_ranges: (raw.label_ranges ?? []).map((range) => ({
         prefix: range.prefix,
         first: range.from,
         last: range.to,
         width: range.width ?? 4,
       })),
+    };
+  }
+
+  /** Older servers send only key, label and group; those keys are treated as plain checks. */
+  private static dictionaryKey(raw: Partial<DictionaryKey>): DictionaryKey {
+    return {
+      key: raw.key ?? '',
+      label: raw.label ?? raw.key ?? '',
+      group: raw.group ?? 'general',
+      value_type: raw.value_type ?? (raw.group === 'hygiene' ? 'boolean' : 'string'),
+      unit: raw.unit ?? null,
+      options: raw.options ?? [],
+      subjects: raw.subjects ?? [],
+      help: raw.help ?? null,
     };
   }
 

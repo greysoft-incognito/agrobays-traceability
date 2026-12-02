@@ -52,6 +52,14 @@ export class HttpClient {
     return (await this.send<T>('POST', path, { body })).data;
   }
 
+  async patch<T>(path: string, body?: unknown): Promise<T> {
+    return (await this.send<T>('PATCH', path, { body })).data;
+  }
+
+  async delete<T>(path: string): Promise<T> {
+    return (await this.send<T>('DELETE', path, {})).data;
+  }
+
   /** Calls an endpoint that answers with a file instead of the JSON envelope. */
   async file(path: string, query?: Query): Promise<Response> {
     const response = await this.fetcher(this.url(path, query), {

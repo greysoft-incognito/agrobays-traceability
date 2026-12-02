@@ -10,8 +10,10 @@ export const routes = {
   validation: (batch?: string) =>
     batch ? `/validation?batch=${encodeURIComponent(batch)}` : '/validation',
   documents: (id?: string) => (id ? `/documents?doc=${encodeURIComponent(id)}` : '/documents'),
+  review: (event?: string) => (event ? `/review?event=${encodeURIComponent(event)}` : '/review'),
   profiles: '/profiles',
   access: '/access',
+  inviteMember: '/access/invite',
   settings: (group?: string) => (group ? `/settings/${encodeURIComponent(group)}` : '/settings'),
   publicCrate: (code: string) => `/c/${encodeURIComponent(code)}`,
 
