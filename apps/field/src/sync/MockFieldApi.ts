@@ -71,6 +71,10 @@ export class MockFieldApi implements FieldApi {
     return events.map((event) => this.accept(event));
   }
 
+  async uploadAttachment(): Promise<void> {
+    await wait(this.latencyMs * 3);
+  }
+
   private accept(event: PushEvent): PushResult {
     if (this.seen.has(event.id)) {
       return { id: event.id, status: 'duplicate', flags: [] };

@@ -58,6 +58,8 @@ export type PushEvent = Pick<
   | 'schema_version'
 >;
 
+export type AttachmentUpload = { id: string; event_id: string; uri: string; mime: string };
+
 export type PushResult = {
   id: string;
   status: 'accepted' | 'duplicate' | 'flagged' | 'rejected';
@@ -76,6 +78,8 @@ export interface FieldApi {
     events: PushEvent[],
     queued: number,
   ): Promise<PushResult[]>;
+  /** Idempotent by `id`: the same file again succeeds, a different file under that id is a 409. */
+  uploadAttachment(token: string, deviceId: string, upload: AttachmentUpload): Promise<void>;
 }
 
 export class ApiError extends Error {
@@ -93,5 +97,10 @@ export class ApiError extends Error {
 
   get isAuth(): boolean {
     return this.status === 401;
+  }
+
+  /** The server will never take this request as sent, so retrying is pointless. */
+  get isPermanent(): boolean {
+    return [409, 413, 415, 422].includes(this.status);
   }
 }
