@@ -29,3 +29,7 @@ pnpm lint
 pnpm test
 pnpm build
 ```
+
+## Deploying
+
+See [docs/DEPLOY.md](docs/DEPLOY.md) for the web app's Docker image and environment.

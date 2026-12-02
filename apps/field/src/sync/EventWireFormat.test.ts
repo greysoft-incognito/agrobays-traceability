@@ -156,6 +156,24 @@ describe('EventWireFormat', () => {
     ]);
   });
 
+  it('sends inspection readings with their own value types next to the checks', () => {
+    const graded = wire.encode(
+      event('lot.graded', {
+        lot_code: 'AG-0188',
+        input_quantity: 2,
+        outputs: [{ batch_code: 'G-0412-A', grade: 'A', quantity: 2 }],
+        hygiene: [{ key: 'hygiene.candled', label: 'Candled', passed: true }],
+        facts: { 'hygiene.temperature_c': 18.5, 'hygiene.inspector_note': 'Clean' },
+      }),
+    );
+
+    expect(graded.payload.facts).toEqual([
+      { key: 'hygiene.candled', value: true },
+      { key: 'hygiene.temperature_c', value: 18.5 },
+      { key: 'hygiene.inspector_note', value: 'Clean' },
+    ]);
+  });
+
   it('encodes the corrected payload in the same wire shape', () => {
     expect(wire.encode(samples.corrected).payload).toEqual({
       reason: 'Something else: Two crates went back to the farm',
@@ -164,6 +182,24 @@ describe('EventWireFormat', () => {
         input: { batch_code: 'G-0411-A', quantity: { quantity: 1, unit: 'crate' } },
         crates: [{ code: 'AB-2280', quantity: { quantity: 1, unit: 'crate' } }],
       },
+    });
+  });
+
+  it('sends a buyer handover as crate.assigned with the buyer reference', () => {
+    const encoded = wire.encode(
+      event('crate.assigned', {
+        crate_code: 'AB-2280',
+        buyer_id: 'ACT-0102',
+        received_at: '2026-12-01T09:00:00.000Z',
+      }),
+    );
+
+    expect(encoded.stage).toBe('buyer');
+    expect(encoded.batch_refs).toEqual(['AB-2280']);
+    expect(encoded.payload).toEqual({
+      crate_code: 'AB-2280',
+      buyer_ref: 'ACT-0102',
+      received_at: '2026-12-01T09:00:00.000Z',
     });
   });
 

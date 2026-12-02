@@ -10,6 +10,8 @@ type Props = Omit<TextInputProps, 'style'> & {
   invalid?: boolean;
   /** Fixed content before the text, such as a country code. */
   prefix?: ReactNode;
+  /** Fixed content after the text, such as a unit. */
+  suffix?: ReactNode;
   tone?: 'canvas' | 'white';
   style?: ViewStyle;
 };
@@ -21,6 +23,7 @@ export function InputBox({
   mono = false,
   invalid = false,
   prefix,
+  suffix,
   tone = 'canvas',
   style,
   onFocus,
@@ -75,6 +78,7 @@ export function InputBox({
           noOutline,
         ]}
       />
+      {suffix ? <View style={{ paddingRight: 14, paddingLeft: 4 }}>{suffix}</View> : null}
     </View>
   );
 }

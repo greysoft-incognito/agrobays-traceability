@@ -1,3 +1,4 @@
+import type { FactValue } from '@/domain/Dictionary';
 import type { GeoPoint } from '@/domain/events';
 import { DataBus } from './DataBus';
 import { Repository } from './Repository';
@@ -11,7 +12,7 @@ export type Origin = {
   geometry: GeoPoint[];
   accuracy_m: number | null;
   area_ha: number | null;
-  facts: Record<string, string | number>;
+  facts: Record<string, FactValue>;
 };
 
 type OriginRow = Omit<Origin, 'geometry' | 'facts'> & { geometry: string; facts: string };
@@ -57,7 +58,7 @@ export class OriginRepository extends Repository {
     return {
       ...row,
       geometry: Repository.json<GeoPoint[]>(row.geometry, []),
-      facts: Repository.json<Record<string, string | number>>(row.facts, {}),
+      facts: Repository.json<Record<string, FactValue>>(row.facts, {}),
     };
   }
 }
