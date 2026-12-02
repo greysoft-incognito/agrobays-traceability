@@ -6,6 +6,7 @@ import { View } from 'react-native';
 import { Button, InputBox, Row, Text } from '@/ui/components';
 import { colors, radii } from '@/ui/theme';
 import { parseCode } from './parseCode';
+import { useT } from '@/i18n/language';
 
 type Props = { onCode: (code: string) => void; height?: number };
 
@@ -15,6 +16,7 @@ export function Scanner({ onCode, height = 280 }: Props) {
   const [manual, setManual] = useState(false);
   const [typed, setTyped] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const t = useT();
   const last = useRef<{ code: string; at: number } | null>(null);
   const cameraReady = !!permission?.granted && !manual;
 
@@ -22,7 +24,7 @@ export function Scanner({ onCode, height = 280 }: Props) {
     const code = parseCode(raw);
 
     if (!code) {
-      setError(`"${raw}" isn't an Agrobays code`);
+      setError(t.t('scan.notOurs', { code: raw }));
 
       return;
     }
@@ -77,20 +79,23 @@ export function Scanner({ onCode, height = 280 }: Props) {
               autoFocus
               placeholder="AB-2291"
               onSubmitEditing={submitTyped}
-              accessibilityLabel="Crate code"
+              accessibilityLabel={t.t('scan.crateCode')}
             />
-            <Button tone="lime" label="Look up" onPress={submitTyped} disabled={!typed.trim()} />
+            <Button
+              tone="lime"
+              label={t.t('scan.lookUp')}
+              onPress={submitTyped}
+              disabled={!typed.trim()}
+            />
           </View>
         ) : (
           <View style={{ alignItems: 'center', gap: 14, padding: 24 }}>
             <Camera size={36} color={colors.lime} />
             <Text style={{ textAlign: 'center' }} color={colors.onDarkMuted}>
-              {permission?.canAskAgain === false
-                ? 'Camera access is off. Turn it on in settings, or type the code.'
-                : 'Allow the camera to scan crate labels.'}
+              {permission?.canAskAgain === false ? t.t('scan.cameraOff') : t.t('scan.allowCamera')}
             </Text>
             {permission?.canAskAgain !== false ? (
-              <Button tone="lime" label="Allow camera" onPress={requestPermission} />
+              <Button tone="lime" label={t.t('scan.allow')} onPress={requestPermission} />
             ) : null}
           </View>
         )}
@@ -98,13 +103,13 @@ export function Scanner({ onCode, height = 280 }: Props) {
       </View>
       <Row justify="space-between">
         <Text variant="caption" color={error ? colors.danger : undefined} style={{ flex: 1 }}>
-          {error ?? (cameraReady ? 'Point at the QR code on the label' : ' ')}
+          {error ?? (cameraReady ? t.t('scan.pointAt') : ' ')}
         </Text>
         <Button
           compact
           tone="soft"
           icon={manual ? Camera : Keyboard}
-          label={manual ? 'Use camera' : 'Type code'}
+          label={manual ? t.t('scan.useCamera') : t.t('scan.typeCode')}
           onPress={() => setManual(!manual)}
         />
       </Row>

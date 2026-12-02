@@ -3,20 +3,23 @@ import { CloudUpload, House, ScanLine, UserRound, type LucideIcon } from 'lucide
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import type { MessageKey } from '@/i18n/Translator';
 import { useSyncStatus } from '@/sync/useSyncStatus';
 import { colors, radii, shadows } from '../theme';
 import { Text } from './Text';
+import { useT } from '@/i18n/language';
 
-const tabs: Record<string, { label: string; icon: LucideIcon }> = {
-  index: { label: 'Home', icon: House },
-  scan: { label: 'Scan', icon: ScanLine },
-  sync: { label: 'Sync', icon: CloudUpload },
-  me: { label: 'Me', icon: UserRound },
+const tabs: Record<string, { label: MessageKey; icon: LucideIcon }> = {
+  index: { label: 'tabs.home', icon: House },
+  scan: { label: 'tabs.scan', icon: ScanLine },
+  sync: { label: 'tabs.sync', icon: CloudUpload },
+  me: { label: 'tabs.me', icon: UserRound },
 };
 
 export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const { pending, flagged } = useSyncStatus();
+  const t = useT();
 
   return (
     <View
@@ -48,7 +51,11 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
             key={route.key}
             accessibilityRole="tab"
             accessibilityState={{ selected: focused }}
-            accessibilityLabel={badge > 0 ? `${tab.label}, ${badge} waiting` : tab.label}
+            accessibilityLabel={
+              badge > 0
+                ? t.t('tabs.waiting', { tab: t.t(tab.label), count: badge })
+                : t.t(tab.label)
+            }
             onPress={() => !focused && navigateToTab(route.key)}
             style={{
               flex: 1,
@@ -95,7 +102,7 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
               ) : null}
             </View>
             <Text style={{ fontSize: 11 }} weight="bold" color={color}>
-              {tab.label}
+              {t.t(tab.label)}
             </Text>
           </Pressable>
         );

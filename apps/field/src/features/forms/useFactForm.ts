@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import {
   Dictionary,
   type DictionaryKey,
+  type FactError,
   type FactInput,
   type FactValue,
 } from '@/domain/Dictionary';
@@ -11,7 +12,7 @@ import { useLocalQuery } from '@/FieldAppProvider';
 export type FactForm = {
   keys: DictionaryKey[];
   inputs: Record<string, FactInput>;
-  errors: Record<string, string>;
+  errors: Record<string, FactError>;
   set: (key: string, value: FactInput) => void;
   /** The facts to save, or null after showing what needs fixing. */
   submit: () => Record<string, FactValue> | null;

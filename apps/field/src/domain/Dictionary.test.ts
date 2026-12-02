@@ -41,9 +41,9 @@ describe('Dictionary', () => {
 
   it('parses input by value type and treats blanks as no value', () => {
     expect(Dictionary.parse(flock, '2400')).toEqual({ value: 2400, error: null });
-    expect(Dictionary.parse(flock, '24.5').error).toBe('Enter a whole number');
+    expect(Dictionary.parse(flock, '24.5').error).toBe('wholeNumber');
     expect(Dictionary.parse(temperature, '18,5')).toEqual({ value: 18.5, error: null });
-    expect(Dictionary.parse(feed, 'grass').error).toBe('Choose one of the options');
+    expect(Dictionary.parse(feed, 'grass').error).toBe('option');
     expect(Dictionary.parse(flock, '  ')).toEqual({ value: null, error: null });
   });
 
@@ -55,7 +55,7 @@ describe('Dictionary', () => {
       errors: {},
     });
     expect(Dictionary.collect([flock, feed], { 'flock.size': 'many' }).errors).toEqual({
-      'flock.size': 'Enter a whole number',
+      'flock.size': 'wholeNumber',
     });
   });
 });

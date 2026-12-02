@@ -31,6 +31,7 @@ import {
   Text,
 } from '@/ui/components';
 import { colors, radii } from '@/ui/theme';
+import { useT } from '@/i18n/language';
 
 const recentLimit = 6;
 
@@ -46,6 +47,7 @@ const temperatureKey: DictionaryKey = {
 };
 
 export default function StorageScreen() {
+  const t = useT();
   const app = useFieldApp();
   const params = useLocalSearchParams<{ code?: string }>();
   const actor = useSessionStore((state) => state.actor);
@@ -97,9 +99,11 @@ export default function StorageScreen() {
         [place, ...recent.filter((item) => item !== place)].slice(0, recentLimit),
       );
       showSaved(
-        'Storage recorded',
+        t.t('storage.saved'),
         batch.code,
-        `In ${place}${temperatureC !== null ? ` at ${temperatureC} °C` : ''}`,
+        temperatureC !== null
+          ? t.t('storage.savedAt', { place, temperature: temperatureC })
+          : t.t('storage.savedIn', { place }),
       );
     } finally {
       setBusy(false);
@@ -108,13 +112,17 @@ export default function StorageScreen() {
 
   return (
     <Screen
-      title="Cold room"
-      subtitle={batch ? `${batch.code} · ${batch.quantity} ${batch.unit}s` : 'Choose a batch'}
-      stage={{ label: 'Storage · stage 5', icon: Snowflake }}
+      title={t.t('actions.storage')}
+      subtitle={
+        batch
+          ? `${batch.code} · ${t.t('common.units', { count: batch.quantity, unit: batch.unit })}`
+          : t.t('common.chooseBatch')
+      }
+      stage={{ label: t.t('stages.storage'), icon: Snowflake }}
       footer={
         <Button
           icon={CircleCheck}
-          label="Save storage"
+          label={t.t('storage.save')}
           disabled={!batch || !location.trim()}
           busy={busy}
           onPress={save}
@@ -127,15 +135,15 @@ export default function StorageScreen() {
           bubble={{ background: colors.forest, color: colors.lime, size: 44 }}
           title={
             <Text mono weight="bold" style={{ fontSize: 15 }}>
-              {batch?.code ?? 'No batch chosen'}
+              {batch?.code ?? t.t('common.noBatch')}
             </Text>
           }
           meta={
             batch
               ? batch.grade
-                ? `Grade ${batch.grade}`
-                : 'Received lot'
-              : 'Tap to choose a lot or graded batch'
+                ? t.t('common.grade', { grade: batch.grade })
+                : t.t('storage.receivedLot')
+              : t.t('storage.tapToChoose')
           }
           onPress={() => setPicking(true)}
           trailing={
@@ -157,15 +165,15 @@ export default function StorageScreen() {
           <Bubble icon={Thermometer} background={colors.lime} />
           <Col style={{ flex: 1 }}>
             <Text variant="eyebrow" color={colors.onDarkMuted}>
-              Room temperature
+              {t.t('storage.temperature')}
             </Text>
             <Text variant="caption" color={colors.onDarkMuted}>
-              Read the room thermometer as the batch goes in
+              {t.t('storage.temperatureHint')}
             </Text>
           </Col>
         </Row>
         <InputBox
-          accessibilityLabel="Room temperature"
+          accessibilityLabel={t.t('storage.temperature')}
           value={temperature}
           onChangeText={setTemperature}
           keyboardType="decimal-pad"
@@ -182,7 +190,7 @@ export default function StorageScreen() {
         />
         {reading.error ? (
           <Text variant="caption" weight="semibold" color={colors.lime}>
-            {reading.error}
+            {t.t(`forms.errors.${reading.error}`)}
           </Text>
         ) : null}
       </Card>
@@ -191,15 +199,15 @@ export default function StorageScreen() {
         <Row>
           <Bubble icon={MapPin} size={40} background={colors.limeWash} color={colors.leaf} />
           <Col style={{ flex: 1 }}>
-            <Text variant="heading">Where it is stored</Text>
-            <Text variant="caption">Cold room, shelf or bay</Text>
+            <Text variant="heading">{t.t('storage.where')}</Text>
+            <Text variant="caption">{t.t('storage.whereHint')}</Text>
           </Col>
         </Row>
         <InputBox
-          accessibilityLabel="Storage location"
+          accessibilityLabel={t.t('storage.location')}
           value={location}
           onChangeText={(text) => setLocation(text.slice(0, 120))}
-          placeholder="e.g. Cold room 1"
+          placeholder={t.t('storage.locationPlaceholder')}
           autoCapitalize="sentences"
         />
         {recent.length > 0 ? (
@@ -232,7 +240,7 @@ export default function StorageScreen() {
 
       {keys.length > 0 ? (
         <Card style={{ gap: 14 }}>
-          <Text variant="eyebrow">Storage checks</Text>
+          <Text variant="eyebrow">{t.t('storage.checks')}</Text>
           <FactFields form={form} />
         </Card>
       ) : null}
@@ -247,17 +255,17 @@ export default function StorageScreen() {
 
       <PickerSheet
         visible={picking}
-        title="Which batch?"
+        title={t.t('common.whichBatch')}
         selected={code}
         onSelect={setPicked}
         onClose={() => setPicking(false)}
         options={batches.map((b) => ({
           value: b.code,
           title: b.code,
-          meta: `${b.quantity} ${b.unit}s${b.grade ? ` · Grade ${b.grade}` : ''}`,
+          meta: `${t.t('common.units', { count: b.quantity, unit: b.unit })}${b.grade ? ` · ${t.t('common.grade', { grade: b.grade })}` : ''}`,
           icon: b.kind === 'graded' ? Award : Layers,
         }))}
-        empty="No lots or graded batches here. Receive crates first."
+        empty={t.t('storage.empty')}
       />
     </Screen>
   );

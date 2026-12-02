@@ -1,5 +1,6 @@
 import type { CodeAllocator } from '@/data/CodeAllocator';
 import type { CorrectableType, EventPayloads } from './events';
+import type { MessageKey } from '@/i18n/Translator';
 
 type Editable = 'harvest.collected' | 'lot.received' | 'lot.graded' | 'crates.packed';
 
@@ -16,16 +17,16 @@ export class QuantityCorrection {
     return (QuantityCorrection.editable as string[]).includes(type);
   }
 
-  static label(type: Editable): string {
+  static label(type: Editable): MessageKey {
     switch (type) {
       case 'harvest.collected':
-        return 'Crates collected';
+        return 'correct.labels.collected';
       case 'lot.received':
-        return 'Crates counted in';
+        return 'correct.labels.received';
       case 'lot.graded':
-        return 'Grade A crates';
+        return 'correct.labels.graded';
       case 'crates.packed':
-        return 'Crates packed';
+        return 'correct.labels.packed';
     }
   }
 

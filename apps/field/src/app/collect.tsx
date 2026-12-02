@@ -34,10 +34,12 @@ import {
   Text,
 } from '@/ui/components';
 import { colors, fonts, noOutline, radii } from '@/ui/theme';
+import { useT } from '@/i18n/language';
 
 const nearFarmMeters = 300;
 
 export default function CollectScreen() {
+  const t = useT();
   const app = useFieldApp();
   const actor = useSessionStore((state) => state.actor);
   const commodity = useCommodity();
@@ -96,7 +98,11 @@ export default function CollectScreen() {
         },
         { photos: kept ? [kept] : [] },
       );
-      showSaved('Collection saved', code, `${crates} ${commodity.unit}s from ${origin.name}`);
+      showSaved(
+        t.t('collect.saved'),
+        code,
+        t.t('collect.savedDetail', { count: crates, unit: commodity.unit, origin: origin.name }),
+      );
     } finally {
       setBusy(false);
     }
@@ -104,35 +110,34 @@ export default function CollectScreen() {
 
   return (
     <Screen
-      title="Record collection"
-      subtitle={origin ? `${origin.name} · ${origin.code}` : 'Choose the farm'}
-      stage={{ label: 'Harvest · stage 3', icon: Sprout }}
+      title={t.t('actions.collect')}
+      subtitle={origin ? `${origin.name} · ${origin.code}` : t.t('common.chooseFarm')}
+      stage={{ label: t.t('stages.harvest'), icon: Sprout }}
       footer={
         <>
           <Button
             icon={CircleCheck}
-            label="Save collection"
+            label={t.t('collect.save')}
             disabled={!origin || crates < 1}
             busy={busy}
             onPress={save}
           />
           <Text variant="caption" style={{ textAlign: 'center' }}>
-            Creates batch{' '}
+            {t.t('collect.createsBatch')}{' '}
             <Text mono variant="caption" color={colors.ink}>
               {nextCode ?? '…'}
-            </Text>{' '}
-            on this phone
+            </Text>
           </Text>
         </>
       }
     >
       <SelectCard
-        label="Farm"
+        label={t.t('common.farm')}
         icon={Tractor}
         value={origin?.name ?? null}
         meta={origin ? `${origin.code}${origin.actor_name ? ` · ${origin.actor_name}` : ''}` : null}
         onPress={() => setPicking(true)}
-        placeholder="Choose a farm"
+        placeholder={t.t('common.chooseAFarm')}
       />
 
       <LocationCard
@@ -148,25 +153,32 @@ export default function CollectScreen() {
 
       <Card style={{ gap: 14 }}>
         <Text variant="eyebrow">
-          {commodity.unit}s collected · {commodity.pieces_per_unit} {commodity.piece_name}s each
+          {t.t('collect.unitsCollected', {
+            unit: commodity.unit,
+            pieces: commodity.pieces_per_unit,
+            piece: commodity.piece_name,
+          })}
         </Text>
         <Stepper
           value={crates}
           onChange={setCrates}
           min={0}
           unitLabel={commodity.unit}
-          caption={`${formatNumber(crates * commodity.pieces_per_unit)} ${commodity.piece_name}s`}
+          caption={t.t('collect.pieces', {
+            count: formatNumber(crates * commodity.pieces_per_unit),
+            piece: commodity.piece_name,
+          })}
         />
       </Card>
 
       <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Bubble icon={Egg} background={colors.amberSoft} color={colors.amber} />
         <Col style={{ flex: 1 }}>
-          <Text variant="heading">Cracked, set aside</Text>
-          <Text>Not counted in the {commodity.unit}s</Text>
+          <Text variant="heading">{t.t('collect.setAside')}</Text>
+          <Text>{t.t('collect.notCounted', { unit: commodity.unit })}</Text>
         </Col>
         <TextInput
-          accessibilityLabel={`Cracked ${commodity.piece_name}s set aside`}
+          accessibilityLabel={t.t('collect.setAsideLabel', { piece: commodity.piece_name })}
           value={setAside}
           onChangeText={(text) => setSetAside(text.replace(/\D/g, ''))}
           keyboardType="number-pad"
@@ -198,8 +210,8 @@ export default function CollectScreen() {
           <Bubble icon={Camera} background={colors.forest} color={colors.lime} />
         )}
         <Col style={{ flex: 1 }}>
-          <Text variant="heading">{photo ? 'Photo added' : 'Photo of the crates'}</Text>
-          <Text>{photo ? 'Tap to retake' : 'Optional, helps if a count is questioned'}</Text>
+          <Text variant="heading">{photo ? t.t('collect.photoAdded') : t.t('collect.photo')}</Text>
+          <Text>{photo ? t.t('collect.retake') : t.t('collect.photoHint')}</Text>
         </Col>
         <ChevronRight size={20} color={colors.inkFaint} />
       </PressableCard>
@@ -209,12 +221,12 @@ export default function CollectScreen() {
           <Clock size={14} color={colors.inkMuted} />
           <Text>{formatDayTime(new Date())}</Text>
         </Row>
-        <Text>By {actor?.name ?? 'you'}</Text>
+        <Text>{t.t('common.by', { name: actor?.name ?? t.t('common.you') })}</Text>
       </Row>
 
       <PickerSheet
         visible={picking}
-        title="Which farm?"
+        title={t.t('common.whichFarm')}
         selected={originId}
         onSelect={setOriginId}
         onClose={() => setPicking(false)}
@@ -224,7 +236,7 @@ export default function CollectScreen() {
           meta: `${o.code}${o.area_ha ? ` · ${o.area_ha} ha` : ''}${o.actor_name ? ` · ${o.actor_name}` : ''}`,
           icon: Tractor,
         }))}
-        empty="No farms yet. Walk a boundary first."
+        empty={t.t('common.noFarms')}
       />
     </Screen>
   );
@@ -241,15 +253,17 @@ function LocationCard({
   accuracy: string;
   coords: string | null;
 }) {
+  const t = useT();
+
   if (status !== 'live') {
     return (
       <Card tone="amber" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Bubble icon={MapPinOff} background={colors.amberBubble} color={colors.amber} />
         <Col style={{ flex: 1 }}>
           <Text variant="heading">
-            {status === 'denied' ? 'Location is off' : 'Finding your location…'}
+            {status === 'denied' ? t.t('collect.locationOff') : t.t('collect.findingLocation')}
           </Text>
-          <Text color={colors.amberInk}>The collection still saves without it.</Text>
+          <Text color={colors.amberInk}>{t.t('collect.savesWithout')}</Text>
         </Col>
       </Card>
     );
@@ -270,8 +284,8 @@ function LocationCard({
       <Col style={{ flex: 1 }}>
         <Text variant="heading">
           {away
-            ? `${formatDistance(distance!)} from the farm`
-            : `${distance === null ? 'Location captured' : 'At the farm'} · ${accuracy}`}
+            ? t.t('collect.fromFarm', { distance: formatDistance(distance!) })
+            : `${distance === null ? t.t('collect.locationCaptured') : t.t('collect.atFarm')} · ${accuracy}`}
         </Text>
         <Text mono variant="caption">
           {coords}

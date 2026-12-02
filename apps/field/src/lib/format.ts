@@ -1,5 +1,4 @@
-const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+import { currentTranslator } from '@/i18n/language';
 
 export function formatTime(iso: string | Date): string {
   const date = typeof iso === 'string' ? new Date(iso) : iso;
@@ -10,7 +9,9 @@ export function formatTime(iso: string | Date): string {
 export function formatDay(iso: string | Date): string {
   const date = typeof iso === 'string' ? new Date(iso) : iso;
 
-  return `${days[date.getDay()]} ${date.getDate()} ${months[date.getMonth()]}`;
+  const t = currentTranslator();
+
+  return `${t.list('format.days')[date.getDay()]} ${date.getDate()} ${t.list('format.months')[date.getMonth()]}`;
 }
 
 export function formatDayTime(iso: string | Date): string {
@@ -28,7 +29,7 @@ export function formatRelative(iso: string, now: Date = new Date()): string {
   }
 
   if (date.getTime() >= startOfToday - dayMs) {
-    return `${formatTime(date)} yesterday`;
+    return currentTranslator().t('format.yesterday', { time: formatTime(date) });
   }
 
   return formatDayTime(date);
@@ -50,10 +51,11 @@ export function maskPhone(phone: string): string {
 
 export function greeting(now: Date = new Date()): string {
   const hour = now.getHours();
+  const t = currentTranslator();
 
   if (hour < 12) {
-    return 'Good morning';
+    return t.t('format.morning');
   }
 
-  return hour < 17 ? 'Good afternoon' : 'Good evening';
+  return hour < 17 ? t.t('format.afternoon') : t.t('format.evening');
 }
