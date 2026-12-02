@@ -814,8 +814,8 @@ export const sites: Site[] = [
 ];
 
 export const facts: Fact[] = [
-  { id: 'fact_1', subject_type: 'actor', subject_id: 'act_31', key: 'farm.flock_size', value: 1200, unit: 'birds', evidence_file_id: null, recorded_by: 1, event_id: null, recorded_at: '2026-11-02T09:10:00+01:00' },
-  { id: 'fact_2', subject_type: 'actor', subject_id: 'act_31', key: 'farm.housing', value: 'deep litter', unit: null, evidence_file_id: null, recorded_by: 1, event_id: null, recorded_at: '2026-11-02T09:11:00+01:00' },
+  { id: 'fact_1', subject_type: 'actor', subject_id: 'act_31', key: 'farm.flock_size', value: 1200, unit: 'birds', evidence_id: null, recorded_by: 1, event_id: null, recorded_at: '2026-11-02T09:10:00+01:00' },
+  { id: 'fact_2', subject_type: 'actor', subject_id: 'act_31', key: 'farm.housing', value: 'deep litter', unit: null, evidence_id: null, recorded_by: 1, event_id: null, recorded_at: '2026-11-02T09:11:00+01:00' },
 ];
 
 export const accessLevels: AccessLevel[] = ['producer', 'client_admin', 'buyer_auditor', 'operator'];
