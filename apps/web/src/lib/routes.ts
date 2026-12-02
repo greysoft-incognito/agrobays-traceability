@@ -4,6 +4,8 @@ import type { AttentionItem } from '@agrobays/api-client';
 export const routes = {
   home: '/',
   login: '/login',
+  signUp: '/signup',
+  waiting: '/waiting',
   genealogy: (code: string, view?: 'buyer') =>
     `/genealogy/${encodeURIComponent(code)}${view ? `?view=${view}` : ''}`,
   registry: (tab: 'actors' | 'origins' | 'sites' = 'actors') => `/registry?tab=${tab}`,

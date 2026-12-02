@@ -3,6 +3,7 @@
 import { ApiError } from '@agrobays/api-client';
 import { redirect } from 'next/navigation';
 import { api, guestApi } from '@/lib/api';
+import { routes } from '@/lib/routes';
 import { Session } from '@/lib/session';
 
 export type LoginState = {
@@ -35,10 +36,16 @@ export async function login(_state: LoginState, form: FormData): Promise<LoginSt
     return { email, error: null, fieldErrors };
   }
 
+  let destination = safeNext(form.get('next'));
+
   try {
     const session = await guestApi().auth.login({ email, password });
 
     await Session.start(session.token, session.expires_at);
+
+    if (!session.user.tenant) {
+      destination = routes.waiting;
+    }
   } catch (error) {
     if (error instanceof ApiError && (error.isValidation || error.isUnauthorized)) {
       return { email, error: error.message, fieldErrors: {} };
@@ -47,7 +54,7 @@ export async function login(_state: LoginState, form: FormData): Promise<LoginSt
     return { email, error: 'We could not reach the server. Try again in a moment.', fieldErrors: {} };
   }
 
-  redirect(safeNext(form.get('next')));
+  redirect(destination);
 }
 
 export async function logout(): Promise<void> {
