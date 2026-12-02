@@ -1,5 +1,8 @@
+import { Platform } from 'react-native';
+
 import {
   ApiError,
+  type AttachmentUpload,
   type Bootstrap,
   type FieldApi,
   type OtpRequestResult,
@@ -49,6 +52,16 @@ export class HttpFieldApi implements FieldApi {
 
   verifyOtp(phone: string, code: string, deviceName: string): Promise<OtpVerifyResult> {
     return this.send('POST', '/api/v1/auth/otp/verify', { phone, code, device_name: deviceName });
+  }
+
+  async uploadAttachment(token: string, deviceId: string, upload: AttachmentUpload): Promise<void> {
+    const form = new FormData();
+
+    form.append('id', upload.id);
+    form.append('event_id', upload.event_id);
+    form.append('file', await HttpFieldApi.filePart(upload), HttpFieldApi.fileName(upload));
+
+    await this.send('POST', '/api/v1/attachments', form, token, { 'X-Device-Id': deviceId });
   }
 
   /** The device id keeps code ranges per device on the server, matching device_id in sync. */
@@ -126,8 +139,12 @@ export class HttpFieldApi implements FieldApi {
     token?: string,
     extraHeaders: Record<string, string> = {},
   ): Promise<T> {
+    const multipart = body instanceof FormData;
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+    const timer = setTimeout(
+      () => controller.abort(),
+      multipart ? this.timeoutMs * 3 : this.timeoutMs,
+    );
 
     let response: Response;
 
@@ -137,11 +154,11 @@ export class HttpFieldApi implements FieldApi {
         signal: controller.signal,
         headers: {
           Accept: 'application/json',
-          'Content-Type': 'application/json',
+          ...(multipart ? {} : { 'Content-Type': 'application/json' }),
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
           ...extraHeaders,
         },
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: multipart ? body : body === undefined ? undefined : JSON.stringify(body),
       });
     } catch {
       throw new ApiError('Could not reach the server', 0);
@@ -160,5 +177,22 @@ export class HttpFieldApi implements FieldApi {
     }
 
     return json.data;
+  }
+
+  /** React Native streams a `{uri, name, type}` part from disk; the browser needs a real Blob. */
+  private static async filePart(upload: AttachmentUpload): Promise<Blob> {
+    if (Platform.OS === 'web') {
+      return (await fetch(upload.uri)).blob();
+    }
+
+    return {
+      uri: upload.uri,
+      name: HttpFieldApi.fileName(upload),
+      type: upload.mime,
+    } as unknown as Blob;
+  }
+
+  private static fileName(upload: AttachmentUpload): string {
+    return `${upload.id}.${upload.mime.split('/')[1] ?? 'jpg'}`;
   }
 }
