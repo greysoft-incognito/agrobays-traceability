@@ -6,6 +6,8 @@ import type {
   NewMember,
   PageQuery,
   Paginated,
+  Workspace,
+  WorkspaceChanges,
 } from '../types';
 import { Resource } from './Resource';
 
@@ -17,6 +19,16 @@ export type AccessLogQuery = PageQuery & {
 };
 
 export class WorkspaceResource extends Resource {
+  /** The signed-in member's workspace and its settings. */
+  settings(): Promise<Workspace> {
+    return this.http.get('/workspace');
+  }
+
+  /** Client admins only; the status stays with the platform team. */
+  update(changes: Omit<WorkspaceChanges, 'status'>): Promise<Workspace> {
+    return this.http.patch('/workspace', changes);
+  }
+
   members(query: PageQuery = {}): Promise<Paginated<Member>> {
     return this.http.getPage('/members', query);
   }

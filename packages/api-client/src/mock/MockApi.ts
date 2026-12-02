@@ -1,7 +1,9 @@
 import type { FetchLike } from '../http';
+import { ATTACHMENT_MAX_BYTES, ATTACHMENT_TYPES } from '../resources/AttachmentsResource';
 import type {
   AccessLevel,
   ApiActor,
+  ApiOrigin,
   Fact,
   Site,
   CapturedEvent,
@@ -11,6 +13,14 @@ import type {
   Member,
   TraceDocument,
   User,
+  Attachment,
+  Workspace,
+  WorkspaceStatus,
+  Commodity,
+  DictionaryKey,
+  UsageMonth,
+  Submission,
+  SubmissionPathway,
 } from '../types';
 import * as fx from './fixtures';
 import { MockPdf } from './MockPdf';
@@ -19,11 +29,13 @@ type Context = {
   params: string[];
   query: URLSearchParams;
   body: Record<string, unknown>;
+  /** Set for multipart requests such as uploads. */
+  form: FormData | null;
   user: User | null;
   token: string | null;
 };
 
-type Handler = (ctx: Context) => Response;
+type Handler = (ctx: Context) => Response | Promise<Response>;
 
 type RouteOptions = {
   auth?: boolean;
@@ -67,14 +79,41 @@ export class MockApi {
   private readonly actors: ApiActor[] = structuredClone(fx.actors);
   private readonly sites: Site[] = structuredClone(fx.sites);
   private readonly facts: Fact[] = structuredClone(fx.facts);
+  private readonly attachments: { meta: Attachment; bytes: ArrayBuffer }[] = [MockApi.sampleAttachment()];
+  private readonly origins: ApiOrigin[] = structuredClone(fx.origins);
 
   /** Events as captured and corrected through the mock. */
   private readonly events: CapturedEvent[] = structuredClone(fx.events);
 
   /** Tokens signed out through the mock, which it no longer accepts. */
   private readonly revoked = new Set<string>();
+  private readonly workspaces: Workspace[] = structuredClone(fx.workspaces);
+  private readonly commodities: Commodity[] = structuredClone(fx.commodities);
+  private readonly dictionary: DictionaryKey[] = structuredClone(fx.dictionary);
+  private readonly submissions: Submission[] = structuredClone(fx.submissions);
+  private readonly pathways: SubmissionPathway[] = structuredClone(fx.submissionPathways);
+  private readonly users: (User & { password: string })[] = structuredClone(fx.users);
 
   /** A fresh token per sign-in, so signing out one session leaves the others working. */
+  private static sampleAttachment(): { meta: Attachment; bytes: ArrayBuffer } {
+    const bytes = Uint8Array.from(atob(fx.samplePhoto.base64), (char) => char.charCodeAt(0));
+
+    return {
+      bytes: bytes.buffer,
+      meta: {
+        id: fx.samplePhoto.id,
+        event_id: fx.samplePhoto.event_id,
+        name: fx.samplePhoto.name,
+        mime: 'image/png',
+        size: bytes.byteLength,
+        sha256: 'sample',
+        uploaded_by: 1,
+        created_at: '2026-11-28T08:40:00+01:00',
+        download_url: `/attachments/${fx.samplePhoto.id}/download`,
+      },
+    };
+  }
+
   static tokenFor(user: Pick<User, 'id'>): string {
     return `mock.${user.id}.${crypto.randomUUID()}`;
   }
@@ -102,6 +141,10 @@ export class MockApi {
       return this.error(401, 'Unauthenticated.');
     }
 
+    if (route.auth && user && !user.tenant && path !== '/auth/logout') {
+      return this.error(403, 'You do not have access to this workspace.');
+    }
+
     if ((route.staffOnly && !this.isStaff(user)) || (route.platformOnly && !user?.platform_admin)) {
       return this.error(403, 'This action is unauthorized.');
     }
@@ -109,11 +152,13 @@ export class MockApi {
     const params = (path.match(route.pattern) ?? []).slice(1).map(decodeURIComponent);
     const body = typeof init.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : {};
 
-    return route.handler({ params, query: url.searchParams, body, user, token });
+    const form = init.body instanceof FormData ? init.body : null;
+
+    return route.handler({ params, query: url.searchParams, body, form, user, token });
   }
 
   private userFrom(token: string | null): User | null {
-    const match = token && !this.revoked.has(token) ? fx.users.find((user) => token.startsWith(`mock.${user.id}.`)) : undefined;
+    const match = token && !this.revoked.has(token) ? this.users.find((user) => token.startsWith(`mock.${user.id}.`)) : undefined;
 
     if (!match) {
       return null;
@@ -133,6 +178,8 @@ export class MockApi {
   private registerRoutes(): void {
     this.on('POST', '/auth/login', ({ body }) => this.login(body), { auth: false });
     this.on('GET', '/auth/me', ({ user }) => this.ok(user));
+    this.on('GET', '/auth/register/status', () => this.ok({ open: this.registrationOpen() }), { auth: false });
+    this.on('POST', '/auth/register', ({ body }) => this.register(body), { auth: false });
     this.on('POST', '/auth/logout', ({ token }) => {
       if (token) {
         this.revoked.add(token);
@@ -177,7 +224,15 @@ export class MockApi {
     });
     this.on('POST', '/actors', ({ body }) => this.registerActor(body), { staffOnly: true });
     this.on('PATCH', '/actors/:id', ({ params, body }) => this.updateActor(params[0]!, body), { staffOnly: true });
-    this.on('GET', '/origins', ({ query }) => this.page(fx.origins, query));
+    this.on('GET', '/origins', ({ query }) =>
+      this.page(
+        this.origins.filter(
+          (origin) => !query.get('actor_id') || origin.actor_id === query.get('actor_id'),
+        ),
+        query,
+      ),
+    );
+    this.on('POST', '/origins', ({ body }) => this.registerOrigin(body), { staffOnly: true });
 
     this.on('GET', '/sites', ({ query }) =>
       this.page(
@@ -187,6 +242,20 @@ export class MockApi {
     );
     this.on('POST', '/sites', ({ body }) => this.createSite(body), { staffOnly: true });
 
+    this.on('POST', '/attachments', ({ form, user }) =>
+      user?.access_level === 'buyer_auditor' ? this.error(403, 'This action is unauthorized.') : this.storeAttachment(form, user),
+    );
+    this.on('GET', '/attachments', ({ query, user }) =>
+      user?.access_level === 'buyer_auditor'
+        ? this.error(403, 'This action is unauthorized.')
+        : this.page(
+            this.attachments.map(({ meta }) => meta).filter((meta) => !query.get('event_id') || meta.event_id === query.get('event_id')),
+            query,
+          ),
+    );
+    this.on('GET', '/attachments/:id/download', ({ params, user }) =>
+      user?.access_level === 'buyer_auditor' ? this.error(403, 'This action is unauthorized.') : this.attachmentFile(params[0]!),
+    );
     this.on('GET', '/facts', ({ query, user }) => {
       if (query.get('subject_type') === 'actor' && !this.isStaff(user)) {
         return this.error(403, 'Facts about people are visible to workspace managers only.');
@@ -301,13 +370,78 @@ export class MockApi {
       return format === 'pdf' ? this.pdf(document) : this.file(document);
     });
 
+    this.on('GET', '/submissions', ({ query }) => {
+      const status = query.get('status');
+      const document = query.get('document_id');
+      const rows = this.sendQueued().filter(
+        (submission) => (!status || submission.status === status) && (!document || submission.document_id === document),
+      );
+
+      return this.page(rows, query);
+    }, { staffOnly: true });
+    this.on('GET', '/submissions/:id', ({ params }) => this.withSubmission(params[0]!, (submission) => this.ok(submission)), { staffOnly: true });
+    this.on('POST', '/documents/:id/submissions', ({ params, body }) => this.fileDocument(params[0]!, body), { staffOnly: true });
+    this.on('POST', '/submissions/:id/retry', ({ params }) => this.withSubmission(params[0]!, (submission) => {
+      if (submission.status !== 'failed') {
+        return this.error(422, 'Only a failed filing can be sent again.', { submission: ['Only a failed filing can be sent again.'] });
+      }
+
+      Object.assign(submission, { status: 'queued', detail: null });
+
+      return this.ok(submission, 'Filing queued again.', 202);
+    }), { staffOnly: true });
+    this.on('POST', '/submissions/:id/check', ({ params }) => this.withSubmission(params[0]!, (submission) => {
+      if (submission.status === 'submitted') {
+        const serial = submission.document_number.slice(-6);
+
+        Object.assign(submission, {
+          status: 'available',
+          reference_number: `26NGQ${serial}`,
+          verification_number: `VN${serial}A7`,
+          detail: 'Available',
+        });
+      }
+
+      submission.checked_at = new Date().toISOString();
+
+      return this.ok(submission);
+    }), { staffOnly: true });
+    this.on('GET', '/submission-credentials', ({ query, user }) =>
+      user?.access_level === 'client_admin' ? this.page(this.pathways, query) : this.error(403, 'This action is unauthorized.'),
+    );
+    this.on('PUT', '/submission-credentials/:pathway', ({ params, body, user }) =>
+      user?.access_level === 'client_admin' ? this.saveCredentials(params[0]!, body) : this.error(403, 'This action is unauthorized.'),
+    );
+
     this.on('GET', '/profiles', ({ query }) => this.page(fx.profiles, query));
     this.on('GET', '/profile-versions/:id', ({ params }) => {
       const version = fx.profileVersions.find((candidate) => candidate.id === params[0]);
 
       return version ? this.ok(version) : this.error(404, 'Profile version not found.');
     });
-    this.on('GET', '/data-dictionary', ({ query }) => this.page(fx.dictionary, query));
+    this.on('GET', '/data-dictionary', ({ query }) => this.page(this.dictionary, query));
+    this.on('POST', '/data-dictionary', ({ body }) => this.addDictionaryKey(body), { staffOnly: true });
+    this.on('PATCH', '/data-dictionary/:key', ({ params, body }) => this.updateDictionaryKey(params[0]!, body), { staffOnly: true });
+    this.on('GET', '/commodities', ({ query }) => this.page(this.commodities, query));
+    this.on('POST', '/commodities', ({ body }) => this.saveCommodity(body), { staffOnly: true });
+    this.on('PATCH', '/commodities/:key', ({ params, body }) => {
+      const commodity = this.commodities.find((candidate) => candidate.key === params[0]);
+
+      return commodity ? this.saveCommodity(body, commodity) : this.error(404, 'Not found.');
+    }, { staffOnly: true });
+    this.on('GET', '/usage', ({ query, user }) => {
+      if (user?.access_level !== 'client_admin') {
+        return this.error(403, 'This action is unauthorized.');
+      }
+
+      const [current, ...closed] = fx.usage;
+      return this.json(200, { ...this.pageOf(closed, query), current } as Envelope<UsageMonth[]>);
+    });
+    this.on('GET', '/admin/usage', ({ query }) => this.page(this.usageFor(query.get('month') ?? '2026-12'), query), {
+      platformOnly: true,
+    });
+    this.on('GET', '/workspace', () => this.ok(this.ownWorkspace()), { staffOnly: true });
+    this.on('PATCH', '/workspace', ({ body, user }) => this.updateOwnWorkspace(body, user), { staffOnly: true });
 
     this.on('GET', '/members', ({ query }) => this.page(this.members, query), { staffOnly: true });
     this.on('POST', '/members', ({ body, user }) => this.addMember(body, user), { staffOnly: true });
@@ -317,6 +451,18 @@ export class MockApi {
 
     this.on('GET', '/admin/configurations', () => this.ok(this.configurations), { platformOnly: true });
     this.on('POST', '/admin/configurations', ({ body }) => this.saveConfigurations(body), { platformOnly: true });
+    this.on('GET', '/admin/commodity-templates', ({ query }) => this.page(fx.commodityTemplates, query), { platformOnly: true });
+    this.on('GET', '/admin/workspaces', ({ query }) => this.page(this.findWorkspaces(query), query), { platformOnly: true });
+    this.on('POST', '/admin/workspaces', ({ body }) => this.createWorkspace(body), { platformOnly: true });
+    this.on('GET', '/admin/workspaces/:id', ({ params }) => this.withWorkspace(params[0]!, (workspace) => this.ok(workspace)), {
+      platformOnly: true,
+    });
+    this.on('PUT', '/admin/workspaces/:id', ({ params, body }) => this.withWorkspace(params[0]!, (workspace) => this.updateWorkspace(workspace, body)), {
+      platformOnly: true,
+    });
+    this.on('POST', '/admin/workspaces/:id/profiles', ({ params, body }) => this.withWorkspace(params[0]!, (workspace) => this.enableProfile(workspace, body)), {
+      platformOnly: true,
+    });
 
     this.on(
       'GET',
@@ -331,7 +477,7 @@ export class MockApi {
   }
 
   private login(body: Record<string, unknown>): Response {
-    const match = fx.users.find(
+    const match = this.users.find(
       (user) => user.email === String(body.email ?? '').toLowerCase() && user.password === body.password,
     );
 
@@ -344,6 +490,59 @@ export class MockApi {
     const { password: _password, ...user } = match;
 
     return this.ok({ token: MockApi.tokenFor(user), expires_at: null, abilities: '*', user }, 'Login successful.');
+  }
+
+  private registrationOpen(): boolean {
+    return this.configurations.find((entry) => entry.key === 'registration_open')?.value === true;
+  }
+
+  private register(body: Record<string, unknown>): Response {
+    if (!this.registrationOpen()) {
+      return this.error(403, 'Sign-ups are closed. Ask a workspace admin to add you.');
+    }
+
+    const name = String(body.name ?? '').trim();
+    const email = String(body.email ?? '').trim().toLowerCase();
+    const password = String(body.password ?? '');
+    const errors: Record<string, string[]> = {};
+
+    if (!name) {
+      errors.name = ['Please enter your fullname.'];
+    }
+
+    if (!/^\S+@\S+\.\S+$/.test(email)) {
+      errors.email = ['The email address field must be a valid email address.'];
+    } else if (this.users.some((user) => user.email === email)) {
+      errors.email = ['The email address has already been taken.'];
+    }
+
+    if (password.length < 8) {
+      errors.password = ['The password field must be at least 8 characters.'];
+    } else if (password !== body.password_confirmation) {
+      errors.password = ['The password field confirmation does not match.'];
+    }
+
+    if (Object.keys(errors).length) {
+      return this.error(422, 'The given data was invalid.', errors);
+    }
+
+    const account = {
+      id: Math.max(...this.users.map((user) => user.id)) + 1,
+      name,
+      email,
+      initials: name.split(/\s+/).map((part) => part[0]!.toUpperCase()).slice(0, 2).join(''),
+      access_level: null,
+      tenant: null,
+      platform_admin: false,
+      password,
+    };
+
+    this.users.push(account);
+
+    const { password: _password, ...user } = account;
+    const envelope = { status: 'success', status_code: 201, message: 'Registration was successful', data: user };
+
+    return this.json(201, { ...envelope, token: MockApi.tokenFor(user) } as Envelope<User>);
   }
 
   private registerActor(body: Record<string, unknown>): Response {
@@ -430,6 +629,52 @@ export class MockApi {
     return this.ok(actor, 'Actor updated.', 202);
   }
 
+  private registerOrigin(body: Record<string, unknown>): Response {
+    const name = typeof body.name === 'string' ? body.name.trim() : '';
+    const geometry = body.geometry as ApiOrigin['geometry'] | undefined;
+    const kind = body.kind as ApiOrigin['kind'];
+    const errors: Record<string, string[]> = {};
+
+    if (!this.actors.some((actor) => actor.id === body.actor_id)) {
+      errors.actor_id = ['The selected actor is invalid.'];
+    }
+
+    if (!name) {
+      errors.name = ['The name field is required.'];
+    }
+
+    if (!geometry?.coordinates?.length) {
+      errors.geometry = ['The geometry field is required.'];
+    } else if (geometry.type !== (kind === 'polygon' ? 'Polygon' : 'Point')) {
+      errors.geometry = [
+        `A ${kind} origin needs a ${kind === 'polygon' ? 'Polygon' : 'Point'} geometry.`,
+      ];
+    }
+
+    if (Object.keys(errors).length) {
+      return this.error(422, 'The given data was invalid.', errors);
+    }
+
+    const number = String(this.origins.length + 100).padStart(4, '0');
+    const origin: ApiOrigin = {
+      id: `org_${number}`,
+      code: `ORG-${number}`,
+      name,
+      kind,
+      actor_id: String(body.actor_id),
+      site_id: (body.site_id as string | null) ?? null,
+      geometry: geometry!,
+      accuracy_m: (body.accuracy_m as number | null) ?? null,
+      capture_method: body.capture_method as ApiOrigin['capture_method'],
+      area_ha: null,
+      created_at: new Date().toISOString(),
+    };
+
+    this.origins.unshift(origin);
+
+    return this.ok(origin, 'Origin registered.', 201);
+  }
+
   private createSite(body: Record<string, unknown>): Response {
     const name = typeof body.name === 'string' ? body.name.trim() : '';
 
@@ -450,6 +695,68 @@ export class MockApi {
     this.sites.push(site);
 
     return this.ok(site, 'Site created.', 201);
+  }
+
+  /** Stores an upload in memory, like the API: one copy per client id, images and PDFs up to 10 MB. */
+  private async storeAttachment(form: FormData | null, user: User | null): Promise<Response> {
+    const file = form?.get('file');
+
+    if (!(file instanceof Blob)) {
+      return this.error(422, 'The given data was invalid.', { file: ['The file field is required.'] });
+    }
+
+    if (!ATTACHMENT_TYPES.includes(file.type)) {
+      return this.error(422, 'The given data was invalid.', {
+        file: ['The file field must be a file of type: jpg, jpeg, png, webp, heic, pdf.'],
+      });
+    }
+
+    if (file.size > ATTACHMENT_MAX_BYTES) {
+      return this.error(422, 'The given data was invalid.', {
+        file: ['The file field must not be greater than 10240 kilobytes.'],
+      });
+    }
+
+    const id = String(form?.get('id') || crypto.randomUUID());
+    const existing = this.attachments.find((attachment) => attachment.meta.id === id);
+
+    if (existing) {
+      return this.ok(existing.meta, 'Attachment stored.');
+    }
+
+    const bytes = await file.arrayBuffer();
+    const digest = await crypto.subtle.digest('SHA-256', bytes);
+    const meta: Attachment = {
+      id,
+      event_id: (form?.get('event_id') as string | null) || null,
+      name: file instanceof File ? file.name : null,
+      mime: file.type,
+      size: file.size,
+      sha256: [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join(''),
+      uploaded_by: user?.id ?? null,
+      created_at: new Date().toISOString(),
+      download_url: `/attachments/${id}/download`,
+    };
+
+    this.attachments.push({ meta, bytes });
+
+    return this.ok(meta, 'Attachment stored.', 201);
+  }
+
+  private attachmentFile(id: string): Response {
+    const attachment = this.attachments.find((candidate) => candidate.meta.id === id);
+
+    if (!attachment) {
+      return this.error(404, 'Not found.');
+    }
+
+    return new Response(attachment.bytes, {
+      headers: {
+        'Content-Type': attachment.meta.mime,
+        'Content-Disposition': `inline; filename="${attachment.meta.name ?? attachment.meta.id}"`,
+        'Content-Length': String(attachment.meta.size),
+      },
+    });
   }
 
   /** Checks the value against its dictionary key, like the API's FactRecorder. */
@@ -484,7 +791,7 @@ export class MockApi {
       key: key.key,
       value: value as Fact['value'],
       unit: (body.unit as string | null) ?? key.unit,
-      evidence_file_id: null,
+      evidence_id: (body.evidence_id as string | null) ?? null,
       recorded_by: user?.id ?? null,
       event_id: null,
       recorded_at: new Date().toISOString(),
@@ -657,6 +964,280 @@ export class MockApi {
     return member;
   }
 
+  private findWorkspaces(query: URLSearchParams): Workspace[] {
+    const search = query.get('search')?.toLowerCase() ?? '';
+    const status = query.get('status');
+
+    return this.workspaces.filter(
+      (workspace) =>
+        (!search || `${workspace.name} ${workspace.slug}`.toLowerCase().includes(search)) &&
+        (!status || workspace.status === status),
+    );
+  }
+
+  private withWorkspace(id: string, handle: (workspace: Workspace) => Response): Response {
+    const workspace = this.workspaces.find((candidate) => candidate.id === id);
+
+    return workspace ? handle(workspace) : this.error(404, 'Workspace not found.');
+  }
+
+  private createWorkspace(body: Record<string, unknown>): Response {
+    const name = String(body.name ?? '').trim();
+    const slug = String(body.slug ?? '').trim();
+    const profiles = Array.isArray(body.profiles) ? body.profiles.map(String) : [];
+    const admin = (body.admin ?? {}) as Record<string, unknown>;
+    const errors: Record<string, string[]> = {};
+
+    if (!name) {
+      errors.name = ['The name field is required.'];
+    }
+
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) {
+      errors.slug = ['The slug field format is invalid.'];
+    } else if (this.workspaces.some((workspace) => workspace.slug === slug)) {
+      errors.slug = ['The slug has already been taken.'];
+    }
+
+    if (!fx.commodityTemplates.some((template) => template.key === body.commodity)) {
+      errors.commodity = ['The selected commodity is invalid.'];
+    }
+
+    if (!profiles.length) {
+      errors.profiles = ['The profiles field is required.'];
+    } else if (profiles.some((profile) => !fx.profiles.some((known) => known.slug === profile))) {
+      errors.profiles = ['Unknown profile.'];
+    }
+
+    if (!String(admin.firstname ?? '').trim()) {
+      errors['admin.firstname'] = ['The admin.firstname field is required.'];
+    }
+
+    if (!admin.email && !admin.phone) {
+      errors['admin.email'] = ['The admin.email field is required when admin.phone is not present.'];
+    }
+
+    if (Object.keys(errors).length) {
+      return this.error(422, 'The given data was invalid.', errors);
+    }
+
+    const workspace: Workspace = {
+      id: crypto.randomUUID(),
+      name,
+      slug,
+      status: 'active',
+      commodity: String(body.commodity),
+      active_profile: profiles[0]!,
+      enabled_profiles: profiles,
+      public_lookup: body.public_lookup === true,
+      created_at: new Date().toISOString(),
+    };
+
+    this.workspaces.unshift(workspace);
+
+    return this.ok(workspace, 'Workspace created.', 201);
+  }
+
+  private updateWorkspace(workspace: Workspace, body: Record<string, unknown>): Response {
+    if (body.active_profile !== undefined && !workspace.enabled_profiles.includes(String(body.active_profile))) {
+      return this.error(422, 'The given data was invalid.', {
+        active_profile: ['The active profile must be one of the enabled profiles.'],
+      });
+    }
+
+    if (typeof body.name === 'string' && !body.name.trim()) {
+      return this.error(422, 'The given data was invalid.', { name: ['The name field is required.'] });
+    }
+
+    if (typeof body.name === 'string') {
+      workspace.name = body.name.trim();
+    }
+
+    if (body.active_profile !== undefined) {
+      workspace.active_profile = String(body.active_profile);
+    }
+
+    if (typeof body.public_lookup === 'boolean') {
+      workspace.public_lookup = body.public_lookup;
+    }
+
+    if (body.status === 'active' || body.status === 'suspended') {
+      workspace.status = body.status as WorkspaceStatus;
+    }
+
+    return this.ok(workspace, 'Workspace updated.', 202);
+  }
+
+  private enableProfile(workspace: Workspace, body: Record<string, unknown>): Response {
+    const profile = String(body.profile ?? '');
+
+    if (!fx.profiles.some((known) => known.slug === profile)) {
+      return this.error(422, 'The given data was invalid.', { profile: [`Unknown profile ${profile}.`] });
+    }
+
+    if (!workspace.enabled_profiles.includes(profile)) {
+      workspace.enabled_profiles.push(profile);
+    }
+
+    if (body.active === true) {
+      workspace.active_profile = profile;
+    }
+
+    return this.ok(workspace, 'Profile enabled.', 202);
+  }
+
+  private usageFor(month: string): UsageMonth[] {
+    return (fx.usageByMonth[month] ?? []).map(({ workspace, devices, closed }) => ({
+      workspace: this.workspaces.find((candidate) => candidate.id === workspace),
+      month: `${month}-01`,
+      active_devices: devices,
+      closed,
+      rate: '1500.00',
+      currency: 'NGN',
+      amount: (devices * 1500).toFixed(2),
+      closed_at: closed ? `${month}-28T23:59:00+01:00` : null,
+    }));
+  }
+
+  /** The signed-in member's workspace; the mock serves the first fixture workspace. */
+  private ownWorkspace(): Workspace {
+    return this.workspaces[0]!;
+  }
+
+  private updateOwnWorkspace(body: Record<string, unknown>, user: User | null): Response {
+    if (user?.access_level !== 'client_admin') {
+      return this.error(403, 'This action is unauthorized.');
+    }
+
+    const { status: _status, ...changes } = body;
+
+    return this.updateWorkspace(this.ownWorkspace(), changes);
+  }
+
+  private saveCommodity(body: Record<string, unknown>, existing?: Commodity): Response {
+    const key = existing?.key ?? String(body.key ?? '');
+    const name = String(body.name ?? '').trim();
+    const unit = String(body.unit ?? '').trim();
+    const stages = Array.isArray(body.stages) ? body.stages.map(String) : [];
+    const errors: Record<string, string[]> = {};
+
+    if (!existing && !/^[a-z][a-z0-9_-]{0,31}$/.test(key)) {
+      errors.key = ['The key field format is invalid.'];
+    } else if (!existing && this.commodities.some((commodity) => commodity.key === key)) {
+      errors.key = ['The key has already been taken.'];
+    }
+
+    if (!name) {
+      errors.name = ['The name field is required.'];
+    }
+
+    if (!unit) {
+      errors.unit = ['The unit field is required.'];
+    }
+
+    if (!stages.length) {
+      errors.stages = ['The stages field is required.'];
+    }
+
+    if (Object.keys(errors).length) {
+      return this.error(422, 'The given data was invalid.', errors);
+    }
+
+    const commodity: Commodity = {
+      key,
+      name,
+      unit: existing?.unit ?? unit,
+      pieces_per_unit: (body.pieces_per_unit as number | null) ?? null,
+      piece_name: (body.piece_name as string | null) ?? null,
+      grades: Array.isArray(body.grades) ? body.grades.map(String) : [],
+      stages,
+    };
+
+    if (existing) {
+      Object.assign(existing, commodity);
+
+      return this.ok(existing, 'Commodity updated.', 202);
+    }
+
+    this.commodities.push(commodity);
+
+    return this.ok(commodity, 'Commodity added.', 201);
+  }
+
+  private addDictionaryKey(body: Record<string, unknown>): Response {
+    const key = String(body.key ?? '');
+    const label = String(body.label ?? '').trim();
+    const subjects = Array.isArray(body.subjects) ? body.subjects.map(String) : [];
+    const errors: Record<string, string[]> = {};
+
+    if (!/^[a-z][a-z0-9_.]{1,63}$/.test(key)) {
+      errors.key = ['The key field format is invalid.'];
+    } else if (this.dictionary.some((entry) => entry.key === key)) {
+      errors.key = ['The key has already been taken.'];
+    }
+
+    if (!label) {
+      errors.label = ['The label field is required.'];
+    }
+
+    if (!subjects.length) {
+      errors.subjects = ['The subjects field is required.'];
+    }
+
+    if (Object.keys(errors).length) {
+      return this.error(422, 'The given data was invalid.', errors);
+    }
+
+    const entry: DictionaryKey = {
+      key,
+      label,
+      group: String(body.group ?? 'general') || 'general',
+      value_type: body.value_type as DictionaryKey['value_type'],
+      unit: (body.unit as string | null) ?? null,
+      options: Array.isArray(body.options) ? body.options.map(String) : [],
+      subjects,
+      owner: 'core',
+      help: (body.help as string | null) ?? null,
+    };
+
+    this.dictionary.push(entry);
+
+    return this.ok(entry, 'Dictionary key added.', 201);
+  }
+
+  private updateDictionaryKey(key: string, body: Record<string, unknown>): Response {
+    const entry = this.dictionary.find((candidate) => candidate.key === key);
+
+    if (!entry) {
+      return this.error(404, 'Not found.');
+    }
+
+    if (entry.owner !== 'core') {
+      return this.error(422, 'The given data was invalid.', {
+        key: [`${key} belongs to the ${entry.owner} profile and changes with it.`],
+      });
+    }
+
+    const options = Array.isArray(body.options) ? body.options.map(String) : entry.options;
+
+    if (entry.options.some((option) => !options.includes(option))) {
+      return this.error(422, 'The given data was invalid.', { options: ['Options can be added, never removed.'] });
+    }
+
+    if (typeof body.label === 'string' && !body.label.trim()) {
+      return this.error(422, 'The given data was invalid.', { label: ['The label field is required.'] });
+    }
+
+    Object.assign(entry, {
+      label: typeof body.label === 'string' ? body.label.trim() : entry.label,
+      group: typeof body.group === 'string' && body.group ? body.group : entry.group,
+      unit: body.unit === undefined ? entry.unit : ((body.unit as string | null) ?? null),
+      help: body.help === undefined ? entry.help : ((body.help as string | null) ?? null),
+      options,
+    });
+
+    return this.ok(entry, 'Dictionary key updated.', 202);
+  }
+
   /** Applies known keys after checking each value against its entry's type, like the API's validator. */
   private saveConfigurations(body: Record<string, unknown>): Response {
     const errors: Record<string, string[]> = {};
@@ -688,6 +1269,125 @@ export class MockApi {
     }
 
     return this.ok(this.configurations, 'Configuration Saved!', 202);
+  }
+
+  /** Stands in for the queue worker: anything queued has been sent by the next read. */
+  private sendQueued(): Submission[] {
+    for (const submission of this.submissions.filter((candidate) => candidate.status === 'queued')) {
+      Object.assign(submission, {
+        status: 'submitted',
+        external_id: `dds-${submission.id.slice(4)}`,
+        attempts: submission.attempts + 1,
+        submitted_at: new Date().toISOString(),
+      });
+    }
+
+    return this.submissions;
+  }
+
+  private withSubmission(id: string, then: (submission: Submission) => Response): Response {
+    const submission = this.sendQueued().find((candidate) => candidate.id === id);
+
+    return submission ? then(submission) : this.error(404, 'Filing not found.');
+  }
+
+  private fileDocument(id: string, body: Record<string, unknown>): Response {
+    const document = fx.documents.find((candidate) => candidate.id === id);
+
+    if (!document) {
+      return this.error(404, 'Document not found.');
+    }
+
+    if (document.profile_version.slug !== 'eu-deforestation') {
+      return this.error(422, 'The given data was invalid.', {
+        document: [`${document.profile_version.name} documents cannot be filed directly.`],
+      });
+    }
+
+    const pathway = this.pathways.find((candidate) => candidate.pathway === 'eu-traces')!;
+    const errors: Record<string, string[]> = {};
+    const optionalText = (key: string, max: number) => {
+      const value = body[key];
+
+      if (value !== undefined && value !== null && (typeof value !== 'string' || value.length > max)) {
+        errors[key] = [`Use at most ${max} characters.`];
+      }
+    };
+
+    if (!pathway.configured) {
+      errors.pathway = ["Add this workspace's EU TRACES credentials first."];
+    }
+
+    if (!['IMPORT', 'EXPORT', 'DOMESTIC'].includes(String(body.activity_type))) {
+      errors.activity_type = ['The selected activity type is invalid.'];
+    }
+
+    for (const key of ['country_of_activity', 'border_cross_country']) {
+      if (body[key] != null && !/^[A-Z]{2}$/.test(String(body[key]))) {
+        errors[key] = ['Use a two-letter country code.'];
+      }
+    }
+
+    optionalText('description_of_goods', 150);
+    optionalText('comment', 2000);
+
+    if (this.submissions.some((candidate) => candidate.document_id === id && ['queued', 'submitted', 'available'].includes(candidate.status))) {
+      errors.document = [`${document.number} is already filed.`];
+    }
+
+    if (Object.keys(errors).length) {
+      return this.error(422, 'The given data was invalid.', errors);
+    }
+
+    const submission: Submission = {
+      id: `sub_${crypto.randomUUID().slice(0, 8)}`,
+      document_id: document.id,
+      document_number: document.number,
+      pathway: pathway.pathway,
+      environment: pathway.environment ?? 'acceptance',
+      status: 'queued',
+      external_id: null,
+      reference_number: null,
+      verification_number: null,
+      detail: null,
+      attempts: 0,
+      inputs: body,
+      submitted_at: null,
+      checked_at: null,
+      created_at: new Date().toISOString(),
+    };
+
+    this.submissions.unshift(submission);
+
+    return this.ok(submission, 'Filing queued.', 202);
+  }
+
+  private saveCredentials(key: string, body: Record<string, unknown>): Response {
+    const pathway = this.pathways.find((candidate) => candidate.pathway === key);
+
+    if (!pathway) {
+      return this.error(404, 'Unknown filing pathway.');
+    }
+
+    const errors: Record<string, string[]> = {};
+
+    if (!pathway.environments.includes(String(body.environment))) {
+      errors.environment = ['The selected environment is invalid.'];
+    }
+
+    for (const field of ['username', 'authentication_key']) {
+      if (!body[field]) {
+        errors[field] = [`The ${field.replace('_', ' ')} field is required.`];
+      }
+    }
+
+    if (Object.keys(errors).length) {
+      return this.error(422, 'The given data was invalid.', errors);
+    }
+
+    Object.assign(pathway, { configured: true, environment: String(body.environment), updated_at: new Date().toISOString() });
+
+    return this.ok(pathway, 'Credentials saved.', 202);
   }
 
   private isStaff(user: User | null): boolean {
@@ -734,13 +1434,17 @@ export class MockApi {
   }
 
   private page<T>(rows: T[], query: URLSearchParams): Response {
+    return this.json(200, this.pageOf(rows, query));
+  }
+
+  private pageOf<T>(rows: T[], query: URLSearchParams): Envelope<T[]> {
     const perPage = Math.min(Math.max(Number(query.get('per_page')) || 15, 1), MAX_PER_PAGE);
     const lastPage = Math.max(Math.ceil(rows.length / perPage), 1);
     const currentPage = Math.min(Math.max(Number(query.get('page')) || 1, 1), lastPage);
     const start = (currentPage - 1) * perPage;
     const slice = rows.slice(start, start + perPage);
 
-    return this.json(200, {
+    return {
       status: 'success',
       status_code: 200,
       message: 'OK',
@@ -753,7 +1457,7 @@ export class MockApi {
         from: slice.length ? start + 1 : null,
         to: slice.length ? start + slice.length : null,
       },
-    });
+    };
   }
 
   private ok<T>(data: T, message = 'OK', status = 200): Response {

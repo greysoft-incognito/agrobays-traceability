@@ -33,6 +33,36 @@ export class AccessPolicy {
     return this.level === 'client_admin';
   }
 
+  /** Sets up client workspaces and suspends or reopens them. */
+  get canManageWorkspaces(): boolean {
+    return this.platformAdmin;
+  }
+
+  /** Reads the workspace setup and edits its commodities and field data. */
+  get canSetUpWorkspace(): boolean {
+    return this.isStaff;
+  }
+
+  /** Renames the workspace, picks its default profile and toggles public lookup. */
+  get canEditWorkspace(): boolean {
+    return this.level === 'client_admin';
+  }
+
+  /** Reads the workspace's metered active devices and monthly charges. */
+  get canSeeUsage(): boolean {
+    return this.level === 'client_admin';
+  }
+
+  /** Files issued documents with an authority and follows them up. */
+  get canFileDocuments(): boolean {
+    return this.isStaff;
+  }
+
+  /** Saves the workspace's own credentials for filing authorities. */
+  get canManageFilingCredentials(): boolean {
+    return this.level === 'client_admin';
+  }
+
   /** Runs validation, reads lot results and issues certificates. */
   get canValidate(): boolean {
     return this.isStaff;

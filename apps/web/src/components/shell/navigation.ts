@@ -1,11 +1,15 @@
 import {
+  Building2,
   FileText,
   GitBranch,
   Layers,
   LayoutGrid,
   Lock,
   MapPin,
+  ReceiptText,
+  Send,
   Settings,
+  SlidersHorizontal,
   ShieldCheck,
   TriangleAlert,
   type LucideIcon,
@@ -19,6 +23,8 @@ export type NavItem = {
   staffOnly?: boolean;
   /** Shown only to platform admins. */
   platformOnly?: boolean;
+  /** Shown only to the workspace's client admins. */
+  clientAdminOnly?: boolean;
 };
 
 export const navigation: { section: string; items: NavItem[] }[] = [
@@ -36,6 +42,7 @@ export const navigation: { section: string; items: NavItem[] }[] = [
     items: [
       { href: '/validation', label: 'Validation', icon: ShieldCheck, staffOnly: true },
       { href: '/documents', label: 'Documents', icon: FileText },
+      { href: '/submissions', label: 'Filings', icon: Send, staffOnly: true },
       { href: '/profiles', label: 'Destination profiles', icon: Layers },
     ],
   },
@@ -43,6 +50,9 @@ export const navigation: { section: string; items: NavItem[] }[] = [
     section: 'Admin',
     items: [
       { href: '/access', label: 'Access and workspace', icon: Lock, staffOnly: true },
+      { href: '/workspace', label: 'Workspace setup', icon: SlidersHorizontal, staffOnly: true },
+      { href: '/usage', label: 'Usage and billing', icon: ReceiptText, clientAdminOnly: true },
+      { href: '/admin/workspaces', label: 'Workspaces', icon: Building2, platformOnly: true },
       { href: '/settings', label: 'Settings', icon: Settings, platformOnly: true },
     ],
   },
