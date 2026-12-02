@@ -7,6 +7,7 @@ import {
   MapPin,
   Settings,
   ShieldCheck,
+  TriangleAlert,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -27,6 +28,7 @@ export const navigation: { section: string; items: NavItem[] }[] = [
       { href: '/', label: 'Command center', icon: LayoutGrid },
       { href: '/genealogy', label: 'Batch genealogy', icon: GitBranch },
       { href: '/registry', label: 'Actors and origins', icon: MapPin },
+      { href: '/review', label: 'Flagged events', icon: TriangleAlert, staffOnly: true },
     ],
   },
   {
@@ -40,7 +42,7 @@ export const navigation: { section: string; items: NavItem[] }[] = [
   {
     section: 'Admin',
     items: [
-      { href: '/access', label: 'Access and workspace', icon: Lock },
+      { href: '/access', label: 'Access and workspace', icon: Lock, staffOnly: true },
       { href: '/settings', label: 'Settings', icon: Settings, platformOnly: true },
     ],
   },
