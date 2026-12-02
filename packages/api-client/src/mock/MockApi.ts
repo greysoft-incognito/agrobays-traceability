@@ -24,6 +24,7 @@ import type {
 } from '../types';
 import * as fx from './fixtures';
 import { MockPdf } from './MockPdf';
+import { MockMessages } from './MockMessages';
 import { MockTemplates } from './MockTemplates';
 
 type Context = {
@@ -95,6 +96,7 @@ export class MockApi {
   private readonly pathways: SubmissionPathway[] = structuredClone(fx.submissionPathways);
   private readonly users: (User & { password: string })[] = structuredClone(fx.users);
   private readonly templates = new MockTemplates();
+  private readonly messages = new MockMessages();
 
   private static sampleAttachment(): { meta: Attachment; bytes: ArrayBuffer } {
     const bytes = Uint8Array.from(atob(fx.samplePhoto.base64), (char) => char.charCodeAt(0));
@@ -471,6 +473,26 @@ export class MockApi {
 
       return text ? this.ok(text) : this.error(404, 'Unknown template.');
     }, { auth: false });
+    this.on('GET', '/admin/configurations/notifications/templates', ({ query }) => this.page(this.messages.all(), query), {
+      platformOnly: true,
+    });
+    this.on('GET', '/admin/configurations/notifications/templates/:key', ({ params }) =>
+      this.messages.has(params[0]!) ? this.ok(this.messages.get(params[0]!)) : this.error(404, 'Not found.'), { platformOnly: true });
+    this.on('PUT', '/admin/configurations/notifications/templates/:key', ({ params, body }) => {
+      if (!this.messages.has(params[0]!)) {
+        return this.error(404, 'Not found.');
+      }
+
+      const errors = this.messages.problems(body);
+
+      return Object.keys(errors).length
+        ? this.error(422, 'The given data was invalid.', errors)
+        : this.ok(this.messages.save(params[0]!, body), 'Message saved.');
+    }, { platformOnly: true });
+    this.on('DELETE', '/admin/configurations/notifications/templates/:key', ({ params }) =>
+      this.messages.has(params[0]!) ? this.ok(this.messages.reset(params[0]!), 'Message reset to its default.') : this.error(404, 'Not found.'), {
+      platformOnly: true,
+    });
     this.on('GET', '/admin/templates', ({ query }) => this.page(this.templates.all(), query), { platformOnly: true });
     this.on('GET', '/admin/templates/:key', ({ params }) => this.withTemplate(params[0]!, (key) => this.ok(this.templates.get(key))), {
       platformOnly: true,
