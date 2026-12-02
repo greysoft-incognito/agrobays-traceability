@@ -1,3 +1,4 @@
+import type { AttachmentRepository } from '@/data/AttachmentRepository';
 import type { Database } from '@/data/Database';
 import { DataBus } from '@/data/DataBus';
 import type { EventRepository } from '@/data/EventRepository';
@@ -14,13 +15,15 @@ import type { Projector } from './Projector';
 
 export type Attribution = { actorId: string; siteId: string | null };
 
-type RecordOptions = { occurredAt?: Date; supersedes?: string | null };
+/** `photos` are local file URIs queued for upload with the entry. */
+type RecordOptions = { occurredAt?: Date; supersedes?: string | null; photos?: string[] };
 
 /** The only way the app writes field data: append an event and update the local projection together. */
 export class EventRecorder {
   constructor(
     private readonly db: Database,
     private readonly events: EventRepository,
+    private readonly attachments: AttachmentRepository,
     private readonly projector: Projector,
     private readonly attribution: () => Attribution,
     private readonly onRecorded: () => void,
@@ -54,6 +57,15 @@ export class EventRecorder {
     await this.db.transaction(async () => {
       await this.events.append(event);
       await this.projector.apply(event);
+
+      for (const uri of options.photos ?? []) {
+        await this.attachments.add({
+          id: uuidv7(now.getTime()),
+          event_id: event.id,
+          uri,
+          created_at: event.recorded_at,
+        });
+      }
     });
 
     DataBus.emit('events');

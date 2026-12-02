@@ -8,7 +8,12 @@ import { DocumentsResource } from './resources/DocumentsResource';
 import { EventsResource } from './resources/EventsResource';
 import { ProfilesResource } from './resources/ProfilesResource';
 import { PublicResource } from './resources/PublicResource';
-import { ActorsResource, OriginsResource } from './resources/RegistryResource';
+import {
+  ActorsResource,
+  FactsResource,
+  OriginsResource,
+  SitesResource,
+} from './resources/RegistryResource';
 import { ValidationResource } from './resources/ValidationResource';
 import { WorkspaceResource } from './resources/WorkspaceResource';
 import { WorkspacesResource } from './resources/WorkspacesResource';
@@ -19,6 +24,8 @@ export class AgrobaysClient {
   readonly dashboard: DashboardResource;
   readonly actors: ActorsResource;
   readonly origins: OriginsResource;
+  readonly sites: SitesResource;
+  readonly facts: FactsResource;
   readonly batches: BatchesResource;
   readonly commodities: CommoditiesResource;
   readonly events: EventsResource;
@@ -36,6 +43,8 @@ export class AgrobaysClient {
     this.dashboard = new DashboardResource(this.http);
     this.actors = new ActorsResource(this.http);
     this.origins = new OriginsResource(this.http);
+    this.sites = new SitesResource(this.http);
+    this.facts = new FactsResource(this.http);
     this.batches = new BatchesResource(this.http);
     this.commodities = new CommoditiesResource(this.http);
     this.events = new EventsResource(this.http);
