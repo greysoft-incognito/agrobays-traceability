@@ -5,6 +5,7 @@ import type {
   EventType,
   GeoPoint,
 } from '@/domain/events';
+import type { FactValue } from '@/domain/Dictionary';
 import type { Commodity, PushEvent } from './types';
 
 type Quantity = { quantity: number; unit: string };
@@ -77,6 +78,29 @@ export class EventWireFormat {
             facts,
           },
           refs: [],
+        };
+      }
+
+      case 'production.recorded': {
+        const p = payload as EventPayloads['production.recorded'];
+
+        return {
+          payload: { origin_code: p.origin_id, facts: EventWireFormat.facts('origin', p.facts) },
+          refs: [],
+        };
+      }
+
+      case 'storage.recorded': {
+        const p = payload as EventPayloads['storage.recorded'];
+
+        return {
+          payload: {
+            batch_code: p.batch_code,
+            location: p.location.slice(0, 120),
+            temperature_c: p.temperature_c,
+            facts: EventWireFormat.facts('storage', p.facts),
+          },
+          refs: [p.batch_code],
         };
       }
 
@@ -238,6 +262,13 @@ export class EventWireFormat {
         };
       }
     }
+  }
+
+  private static facts(group: string, values: Record<string, FactValue>): Fact[] {
+    return Object.entries(values).map(([key, value]) => ({
+      key: EventWireFormat.factKey(group, key),
+      value,
+    }));
   }
 
   private quantity(value: number): Quantity {

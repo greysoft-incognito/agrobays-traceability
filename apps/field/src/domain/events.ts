@@ -25,6 +25,11 @@ export type OriginRegistered = {
   facts: Record<string, FactValue>;
 };
 
+export type ProductionRecorded = {
+  origin_id: string;
+  facts: Record<string, FactValue>;
+};
+
 export type HarvestCollected = {
   batch_code: string;
   origin_id: string;
@@ -51,6 +56,13 @@ export type LotGraded = {
   hygiene: { key: string; label: string; passed: boolean }[];
   /** Inspection readings that are not pass or fail, keyed by dictionary key. */
   facts?: Record<string, FactValue>;
+};
+
+export type StorageRecorded = {
+  batch_code: string;
+  location: string;
+  temperature_c: number | null;
+  facts: Record<string, FactValue>;
 };
 
 export type CratesPacked = {
@@ -91,9 +103,11 @@ export type CorrectableType = Exclude<EventType, 'entry.corrected'>;
 
 export type EventPayloads = {
   'origin.registered': OriginRegistered;
+  'production.recorded': ProductionRecorded;
   'harvest.collected': HarvestCollected;
   'lot.received': LotReceived;
   'lot.graded': LotGraded;
+  'storage.recorded': StorageRecorded;
   'crates.packed': CratesPacked;
   'labels.printed': LabelsPrinted;
   'dispatch.sent': DispatchSent;
@@ -105,9 +119,11 @@ export type EventType = keyof EventPayloads;
 
 export const eventStages: Record<EventType, Stage> = {
   'origin.registered': 'origin',
+  'production.recorded': 'production',
   'harvest.collected': 'harvest',
   'lot.received': 'aggregation',
   'lot.graded': 'processing',
+  'storage.recorded': 'storage',
   'crates.packed': 'distribution',
   'labels.printed': 'distribution',
   'dispatch.sent': 'distribution',

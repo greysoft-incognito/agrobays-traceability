@@ -1,6 +1,6 @@
 import type { Batch, BatchRepository } from '@/data/BatchRepository';
 import type { EventRepository } from '@/data/EventRepository';
-import type { OriginRepository } from '@/data/OriginRepository';
+import type { Origin, OriginRepository } from '@/data/OriginRepository';
 import type { TaskRepository } from '@/data/TaskRepository';
 import type { DomainEvent, EventPayloads, EventType } from './events';
 import { Projector } from './Projector';
@@ -61,13 +61,17 @@ function setup() {
     effectivePayload: async (id: string) => recorded.get(id)?.payload ?? null,
   } as unknown as EventRepository;
   const tasks = { completeFor: async () => undefined } as unknown as TaskRepository;
-  const origins = { upsert: async () => undefined } as unknown as OriginRepository;
+  const originRows = new Map<string, Origin>();
+  const origins = {
+    upsert: async (origin: Origin) => void originRows.set(origin.id, { ...origin }),
+    find: async (id: string) => originRows.get(id) ?? null,
+  } as unknown as OriginRepository;
   const projector = new Projector(
     { events, batches: batches as unknown as BatchRepository, origins, tasks },
     () => 'eggs',
   );
 
-  return { batches, recorded, projector };
+  return { batches, origins: originRows, recorded, projector };
 }
 
 const graded: Batch = {
@@ -180,5 +184,40 @@ describe('Projector', () => {
     );
 
     expect(batches.rows.get('AB-1')?.meta).toMatchObject({ holder: 'ACT-0200' });
+  });
+
+  it('merges production facts into the origin and notes where a batch is stored', async () => {
+    const { batches, origins, projector } = setup();
+
+    origins.set('ORG-1', {
+      id: 'ORG-1',
+      code: 'ORG-1',
+      name: 'Danjuma Layers Farm',
+      actor_name: null,
+      kind: 'point',
+      geometry: [],
+      accuracy_m: null,
+      area_ha: null,
+      facts: { 'flock.size': 2000, 'feed.type': 'pellets' },
+    });
+    await batches.upsert(graded);
+
+    await projector.apply(
+      event('e1', 'production.recorded', { origin_id: 'ORG-1', facts: { 'flock.size': 2400 } }),
+    );
+    await projector.apply(
+      event('e2', 'storage.recorded', {
+        batch_code: 'G-0414-A',
+        location: 'Cold room 1',
+        temperature_c: 12,
+        facts: {},
+      }),
+    );
+
+    expect(origins.get('ORG-1')?.facts).toEqual({ 'flock.size': 2400, 'feed.type': 'pellets' });
+    expect(batches.rows.get('G-0414-A')?.meta).toMatchObject({
+      storage_location: 'Cold room 1',
+      storage_temperature_c: 12,
+    });
   });
 });

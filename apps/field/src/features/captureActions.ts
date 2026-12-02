@@ -1,10 +1,12 @@
 import type { Href } from 'expo-router';
 import {
+  Bird,
   Boxes,
   HandCoins,
   ClipboardCheck,
   MapPin,
   Package,
+  Snowflake,
   Sprout,
   Truck,
   type LucideIcon,
@@ -22,12 +24,24 @@ export type CaptureAction = {
 /** Every capture flow the field app offers, in chain order. */
 export const captureActions: CaptureAction[] = [
   { kind: 'origin', label: 'Walk a farm boundary', icon: MapPin, href: () => '/origin' },
+  {
+    kind: 'production',
+    label: 'Record production',
+    icon: Bird,
+    href: (origin) => ({ pathname: '/production', params: origin ? { origin } : {} }),
+  },
   { kind: 'collect', label: 'Record collection', icon: Sprout, href: () => '/collect' },
   {
     kind: 'receive',
     label: 'Receive crates',
     icon: Boxes,
     href: (code) => ({ pathname: '/receive', params: code ? { code } : {} }),
+  },
+  {
+    kind: 'storage',
+    label: 'Cold room',
+    icon: Snowflake,
+    href: (code) => ({ pathname: '/storage', params: code ? { code } : {} }),
   },
   {
     kind: 'grade',

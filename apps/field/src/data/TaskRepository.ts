@@ -1,7 +1,16 @@
 import { DataBus } from './DataBus';
 import { Repository } from './Repository';
 
-export type TaskKind = 'collect' | 'receive' | 'grade' | 'pack' | 'dispatch' | 'deliver' | 'origin';
+export type TaskKind =
+  | 'collect'
+  | 'production'
+  | 'storage'
+  | 'receive'
+  | 'grade'
+  | 'pack'
+  | 'dispatch'
+  | 'deliver'
+  | 'origin';
 
 export type Task = {
   id: string;

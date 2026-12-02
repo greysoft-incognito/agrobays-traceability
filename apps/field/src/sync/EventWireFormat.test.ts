@@ -203,6 +203,44 @@ describe('EventWireFormat', () => {
     });
   });
 
+  it('sends production facts against the origin code', () => {
+    const encoded = wire.encode(
+      event('production.recorded', {
+        origin_id: 'ORG-0021',
+        facts: { 'flock.size': 2400, 'feed.type': 'pellets' },
+      }),
+    );
+
+    expect(encoded.stage).toBe('production');
+    expect(encoded.payload).toEqual({
+      origin_code: 'ORG-0021',
+      facts: [
+        { key: 'flock.size', value: 2400 },
+        { key: 'feed.type', value: 'pellets' },
+      ],
+    });
+  });
+
+  it('sends cold-room storage with its location and temperature', () => {
+    const encoded = wire.encode(
+      event('storage.recorded', {
+        batch_code: 'G-0411-A',
+        location: 'Cold room 1',
+        temperature_c: 12.5,
+        facts: {},
+      }),
+    );
+
+    expect(encoded.stage).toBe('storage');
+    expect(encoded.batch_refs).toEqual(['G-0411-A']);
+    expect(encoded.payload).toEqual({
+      batch_code: 'G-0411-A',
+      location: 'Cold room 1',
+      temperature_c: 12.5,
+      facts: [],
+    });
+  });
+
   it('leaves non-numeric actor ids for the server to fill from the token', () => {
     expect(wire.encode({ ...samples.labels, actor_id: 'unknown' }).actor_id).toBeNull();
   });
