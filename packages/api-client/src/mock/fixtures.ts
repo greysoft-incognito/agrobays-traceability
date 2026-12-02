@@ -1,5 +1,8 @@
 import type {
   AccessLevel,
+  Fact,
+  Site,
+  CapturedEvent,
   AccessLogEntry,
   AttentionItem,
   ConfigurationEntry,
@@ -869,6 +872,29 @@ export const dictionary: DictionaryKey[] = [
   { key: 'storage.temperature_c', label: 'Storage temperature', value_type: 'number', owner: 'core', group: 'Storage', unit: '°C', options: [], subjects: ['batch'], help: null },
   { key: 'flock.id', label: 'Flock', value_type: 'string', owner: 'core', group: 'Production', unit: null, options: [], subjects: ['batch'], help: null },
   { key: 'eudr.plot_area_ha', label: 'Plot area', value_type: 'number', owner: 'eu-deforestation', group: 'EU Deforestation', unit: 'ha', options: [], subjects: ['origin'], help: 'Read by the EU Deforestation profile.' },
+  { key: 'egg.grade', label: 'Egg grade', value_type: 'enum', owner: 'tenant', group: 'Grading', unit: null, options: ['A', 'B', 'reject'], subjects: ['batch'], help: null },
+  { key: 'egg.cracked_count', label: 'Cracked eggs', value_type: 'number', owner: 'tenant', group: 'Grading', unit: null, options: [], subjects: ['batch'], help: null },
+  { key: 'hygiene.result', label: 'Hygiene result', value_type: 'enum', owner: 'tenant', group: 'Hygiene', unit: null, options: ['pass', 'fail'], subjects: ['batch'], help: null },
+  { key: 'hygiene.inspector', label: 'Hygiene inspector', value_type: 'string', owner: 'tenant', group: 'Hygiene', unit: null, options: [], subjects: ['batch'], help: null },
+  { key: 'storage.temperature_c', label: 'Storage temperature', value_type: 'number', owner: 'tenant', group: 'Storage', unit: '°C', options: [], subjects: ['batch'], help: null },
+  { key: 'flock.id', label: 'Flock', value_type: 'string', owner: 'tenant', group: 'Production', unit: null, options: [], subjects: ['batch'], help: null },
+  { key: 'farm.flock_size', label: 'Flock size', value_type: 'integer', owner: 'tenant', group: 'Farm', unit: 'birds', options: [], subjects: ['actor', 'site'], help: 'Laying birds on the farm today.' },
+  { key: 'farm.housing', label: 'Housing system', value_type: 'enum', owner: 'tenant', group: 'Farm', unit: null, options: ['battery cage', 'deep litter', 'free range'], subjects: ['actor', 'site'], help: null },
+  { key: 'farm.vet_registered', label: 'Registered with a vet', value_type: 'boolean', owner: 'tenant', group: 'Farm', unit: null, options: [], subjects: ['actor'], help: null },
+  { key: 'actor.cooperative', label: 'Cooperative', value_type: 'string', owner: 'tenant', group: 'Membership', unit: null, options: [], subjects: ['actor'], help: null },
+  { key: 'actor.last_audit_on', label: 'Last farm audit', value_type: 'date', owner: 'tenant', group: 'Membership', unit: null, options: [], subjects: ['actor'], help: null },
+];
+
+export const sites: Site[] = [
+  { id: 'site_bw', code: 'SITE-BW', name: 'Barnawa', kind: 'collection_point' },
+  { id: 'site_ig', code: 'SITE-IG', name: 'Igabi', kind: 'farm' },
+  { id: 'site_ks', code: 'SITE-KS', name: 'Kaduna South', kind: 'farm' },
+  { id: 'site_cr', code: 'SITE-CR', name: 'Kawo cold room', kind: 'cold_room' },
+];
+
+export const facts: Fact[] = [
+  { id: 'fact_1', subject_type: 'actor', subject_id: 'act_31', key: 'farm.flock_size', value: 1200, unit: 'birds', evidence_id: null, recorded_by: 1, event_id: null, recorded_at: '2026-11-02T09:10:00+01:00' },
+  { id: 'fact_2', subject_type: 'actor', subject_id: 'act_31', key: 'farm.housing', value: 'deep litter', unit: null, evidence_id: null, recorded_by: 1, event_id: null, recorded_at: '2026-11-02T09:11:00+01:00' },
 ];
 
 export const accessLevels: AccessLevel[] = ['producer', 'client_admin', 'buyer_auditor', 'operator'];
@@ -1090,5 +1116,116 @@ export const usageByMonth: Record<string, { workspace: string; devices: number; 
     { workspace: '0193a1c2-0000-7000-8000-000000000002', devices: 17, closed: true },
     { workspace: '0193a1c2-0000-7000-8000-000000000003', devices: 4, closed: true },
   ],
+};
+
+/** Captured events, three of them flagged by the quantity checks. */
+export const events: CapturedEvent[] = [
+  {
+    id: '0193f1a2-6c00-7a10-9a3e-2a1b5c7d0001',
+    type: 'crates.packed',
+    stage: 'processing',
+    schema_version: 1,
+    summary: 'Packed 14 crates from G-0412-B',
+    status: 'flagged',
+    flags: [
+      { flag: 'over_allocated', detail: 'Takes 14 crate from G-0412-B, which has 12 left.' },
+    ],
+    actor_id: 3,
+    device_id: 'dev_cp_01',
+    site_id: 'SITE-BRN',
+    occurred_at: '2026-11-28T08:42:00+01:00',
+    recorded_at: '2026-11-28T08:47:00+01:00',
+    supersedes: null,
+    superseded_by: null,
+    payload: {
+      input: { batch_code: 'G-0412-B', quantity: { quantity: 14, unit: 'crate' } },
+      crates: [
+        { code: 'AB-2360', quantity: { quantity: 7, unit: 'crate' } },
+        { code: 'AB-2361', quantity: { quantity: 7, unit: 'crate' } },
+      ],
+    },
+  },
+  {
+    id: '0193f1a2-6c00-7a10-9a3e-2a1b5c7d0002',
+    type: 'lot.received',
+    stage: 'aggregation',
+    schema_version: 1,
+    summary: 'Received AG-0191 from 2 harvests',
+    status: 'flagged',
+    flags: [
+      { flag: 'quantity_mismatch', detail: 'H-0415 was collected as 38 crate but 40 crate were received.' },
+      { flag: 'unit_mismatch', detail: 'H-0416 is counted in crate, not tray.' },
+    ],
+    actor_id: 3,
+    device_id: 'dev_cp_01',
+    site_id: 'SITE-BRN',
+    occurred_at: '2026-11-27T16:05:00+01:00',
+    recorded_at: '2026-11-27T16:30:00+01:00',
+    supersedes: null,
+    superseded_by: null,
+    payload: {
+      lot_code: 'AG-0191',
+      inputs: [
+        { batch_code: 'H-0415', quantity: { quantity: 40, unit: 'crate' } },
+        { batch_code: 'H-0416', quantity: { quantity: 25, unit: 'tray' } },
+      ],
+      custody_model: 'segregated',
+      facts: [],
+    },
+  },
+  {
+    id: '0193f1a2-6c00-7a10-9a3e-2a1b5c7d0003',
+    type: 'dispatch.sent',
+    stage: 'distribution',
+    schema_version: 1,
+    summary: 'Dispatched DS-0057 with 2 crates',
+    status: 'flagged',
+    flags: [{ flag: 'already_dispatched', detail: 'AB-2291 already left on DS-0055.' }],
+    actor_id: 3,
+    device_id: 'dev_cp_02',
+    site_id: 'SITE-BRN',
+    occurred_at: '2026-11-27T11:20:00+01:00',
+    recorded_at: '2026-11-27T11:21:00+01:00',
+    supersedes: null,
+    superseded_by: null,
+    payload: {
+      dispatch_code: 'DS-0057',
+      crate_codes: ['AB-2291', 'AB-2292'],
+      vehicle_ref: 'VAN-02',
+      destination: { buyer_ref: 'BUY-0042', address: 'Kawo market, Kaduna' },
+    },
+  },
+  {
+    id: '0193f1a2-6c00-7a10-9a3e-2a1b5c7d0004',
+    type: 'harvest.collected',
+    stage: 'harvest',
+    schema_version: 1,
+    summary: 'Collected 38 crates at ORG-0031',
+    status: 'accepted',
+    flags: [],
+    actor_id: 31,
+    device_id: 'dev_fa_31',
+    site_id: 'SITE-KS',
+    occurred_at: '2026-11-26T07:10:00+01:00',
+    recorded_at: '2026-11-26T07:40:00+01:00',
+    supersedes: null,
+    superseded_by: null,
+    payload: {
+      batch_code: 'H-0415',
+      origin_code: 'ORG-0031',
+      commodity: 'eggs',
+      quantity: { quantity: 38, unit: 'crate' },
+      collected_on: '2026-11-26',
+      facts: [],
+    },
+  },
+];
+
+/** A small packing photo (PNG, base64) attached to the first flagged event. */
+export const samplePhoto = {
+  id: '0193f1a2-7000-7a10-9a3e-2a1b5c7d0901',
+  event_id: '0193f1a2-6c00-7a10-9a3e-2a1b5c7d0001',
+  name: 'packing-line.png',
+  base64: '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',
 };
 

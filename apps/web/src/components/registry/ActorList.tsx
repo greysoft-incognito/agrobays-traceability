@@ -1,8 +1,10 @@
 import type { Actor, PaginationMeta } from '@agrobays/api-client';
 import { Card, Chip, cn, initialsOf } from '@agrobays/ui/web';
-import { Lock } from 'lucide-react';
+import { ChevronRight, Lock } from 'lucide-react';
+import Link from 'next/link';
 import { Pagination } from '@/components/common/Pagination';
 import { dayDate } from '@/lib/format';
+import { routes } from '@/lib/routes';
 import { roleLabels } from './labels';
 
 const avatarTones = ['bg-success-bg text-success-ink', 'bg-info-bg text-info-ink', 'bg-lime-soft text-forest-soft'];
@@ -11,10 +13,13 @@ export function ActorList({
   actors,
   meta,
   pageHref,
+  linkable = false,
 }: {
   actors: Actor[];
   meta: PaginationMeta;
   pageHref: (page: number) => string;
+  /** Rows open the actor's record, for members who manage the registry. */
+  linkable?: boolean;
 }) {
   return (
     <Card aria-label="Actors" className="flex flex-col gap-0.5 overflow-x-auto p-3">
@@ -26,7 +31,10 @@ export function ActorList({
             <li
               key={actor.id}
               className={cn(
-                'grid grid-cols-[48px_minmax(0,2fr)_minmax(0,2fr)_minmax(0,1fr)_auto] items-center gap-4 rounded-2xl px-4 py-3.5',
+                'relative grid items-center gap-4 rounded-2xl px-4 py-3.5',
+                linkable
+                  ? 'grid-cols-[48px_minmax(0,2fr)_minmax(0,2fr)_minmax(0,1fr)_auto_20px]'
+                  : 'grid-cols-[48px_minmax(0,2fr)_minmax(0,2fr)_minmax(0,1fr)_auto]',
                 pending ? 'bg-[#FFFAEE]' : 'hover:bg-subtle',
               )}
             >
@@ -40,7 +48,16 @@ export function ActorList({
                 {initialsOf(actor.display_name)}
               </span>
               <div className="flex min-w-0 flex-col gap-0.5">
-                <span className="truncate text-[15px] font-bold">{actor.display_name}</span>
+                {linkable ? (
+                  <Link
+                    href={routes.actor(actor.id)}
+                    className="truncate text-[15px] font-bold after:absolute after:inset-0 after:rounded-2xl hover:text-forest-soft"
+                  >
+                    {actor.display_name}
+                  </Link>
+                ) : (
+                  <span className="truncate text-[15px] font-bold">{actor.display_name}</span>
+                )}
                 <span className="font-mono text-xs text-muted">
                   {actor.code}
                   {actor.identified ? ` · ${actor.pseudonym}` : ''}
@@ -64,6 +81,7 @@ export function ActorList({
                   Verified{actor.verified_at ? ` ${dayDate(actor.verified_at).slice(4)}` : ''}
                 </Chip>
               )}
+              {linkable ? <ChevronRight aria-hidden="true" size={18} className="text-label" /> : null}
             </li>
           );
         })}

@@ -6,10 +6,16 @@ export const routes = {
   login: '/login',
   genealogy: (code: string, view?: 'buyer') =>
     `/genealogy/${encodeURIComponent(code)}${view ? `?view=${view}` : ''}`,
-  registry: (tab: 'actors' | 'origins' = 'actors') => `/registry?tab=${tab}`,
+  registry: (tab: 'actors' | 'origins' | 'sites' = 'actors') => `/registry?tab=${tab}`,
+  actor: (id: string) => `/registry/actors/${encodeURIComponent(id)}`,
+  newActor: '/registry/actors/new',
+  newSite: '/registry/sites/new',
+  newOrigin: (actor?: string) =>
+    actor ? `/registry/origins/new?actor=${encodeURIComponent(actor)}` : '/registry/origins/new',
   validation: (batch?: string) =>
     batch ? `/validation?batch=${encodeURIComponent(batch)}` : '/validation',
   documents: (id?: string) => (id ? `/documents?doc=${encodeURIComponent(id)}` : '/documents'),
+  review: (event?: string) => (event ? `/review?event=${encodeURIComponent(event)}` : '/review'),
   profiles: '/profiles',
   access: '/access',
   inviteMember: '/access/invite',
@@ -48,6 +54,7 @@ export const routes = {
   },
   fileDocument: (id: string) => `/documents/${encodeURIComponent(id)}/file`,
   filingCredentials: (pathway: string) => `/workspace/filing/${encodeURIComponent(pathway)}`,
+  attachment: (id: string) => `/attachments/${encodeURIComponent(id)}`,
   publicCrate: (code: string) => `/c/${encodeURIComponent(code)}`,
 
   attention(item: AttentionItem): string {

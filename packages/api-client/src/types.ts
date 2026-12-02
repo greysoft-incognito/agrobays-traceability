@@ -74,6 +74,43 @@ export type ApiActor = Schemas['ActorResource'];
 
 export type ApiActorSummary = Schemas['ActorSummaryResource'];
 
+export type NewActor = Schemas['StoreActorRequest'];
+
+export type ActorChanges = Schemas['UpdateActorRequest'];
+
+export type NewOrigin = Omit<Schemas['StoreOriginRequest'], 'geometry'> & {
+  geometry: GeoPoint | GeoPolygon;
+};
+
+export type SiteKind = Schemas['SiteKind'];
+
+export type Site = Schemas['SiteResource'];
+
+export type NewSite = Pick<Site, 'name' | 'kind'>;
+
+export type FactSubject = Schemas['FactSubject'];
+
+/** `evidence_id` names the attachment that backs the value. */
+export type Fact = Omit<Schemas['FactResource'], 'evidence_file_id'> & { evidence_id: string | null };
+
+export type NewFact = Omit<Schemas['StoreFactRequest'], 'value' | 'evidence_file_id'> & {
+  value: string | number | boolean | null;
+  evidence_id?: string | null;
+};
+
+/** A photo or PDF kept as evidence for an event or a fact. */
+export type Attachment = {
+  id: string;
+  event_id: string | null;
+  name: string | null;
+  mime: string;
+  size: number;
+  sha256: string;
+  uploaded_by: number | null;
+  created_at: string;
+  download_url: string;
+};
+
 /** Origin as the API sends it, geometry in WGS84 exactly as captured. */
 export type ApiOrigin = Schemas['OriginResource'];
 
@@ -160,6 +197,22 @@ export type ProfileStatus = Profile['status'];
 export type ProfileVersion = Schemas['ProfileVersionResource'];
 
 export type DictionaryKey = Schemas['DictionaryKeyResource'];
+
+export type EventPayload = Record<string, unknown>;
+
+/** A captured event as stored; `payload` is null for members who see pseudonyms. */
+export type CapturedEvent = Omit<Schemas['EventResource'], 'payload'> & {
+  payload: EventPayload | null;
+};
+
+export type EventFlag = CapturedEvent['flags'][number];
+
+export type EventType = Schemas['StoreEventRequest']['type'];
+
+/** The envelope `POST /events` takes; the payload is checked against the type's published schema. */
+export type EventEnvelope = Omit<Schemas['StoreEventRequest'], 'payload'> & {
+  payload: EventPayload;
+};
 
 export type Member = Schemas['MemberResource'];
 

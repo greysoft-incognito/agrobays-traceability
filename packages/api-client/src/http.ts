@@ -61,6 +61,11 @@ export class HttpClient {
     return (await this.send<T>('DELETE', path, {})).data;
   }
 
+  /** Posts a multipart form, such as a file upload; the browser or runtime sets its boundary. */
+  async upload<T>(path: string, form: FormData): Promise<T> {
+    return (await this.send<T>('POST', path, { body: form })).data;
+  }
+
   /** Calls an endpoint that answers with a file instead of the JSON envelope. */
   async file(path: string, query?: Query): Promise<Response> {
     const response = await this.fetcher(this.url(path, query), {
@@ -93,7 +98,9 @@ export class HttpClient {
   private async send<T>(method: string, path: string, { query, body }: RequestOptions) {
     const headers = this.headers();
 
-    if (body !== undefined) {
+    const multipart = body instanceof FormData;
+
+    if (body !== undefined && !multipart) {
       headers.set('Content-Type', 'application/json');
     }
 
@@ -101,7 +108,7 @@ export class HttpClient {
       ...this.options.init,
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : multipart ? body : JSON.stringify(body),
     });
 
     if (!response.ok) {

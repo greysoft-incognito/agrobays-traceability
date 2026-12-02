@@ -1,6 +1,12 @@
 import type { FetchLike } from '../http';
+import { ATTACHMENT_MAX_BYTES, ATTACHMENT_TYPES } from '../resources/AttachmentsResource';
 import type {
   AccessLevel,
+  ApiActor,
+  ApiOrigin,
+  Fact,
+  Site,
+  CapturedEvent,
   ConfigurationEntry,
   Envelope,
   GenealogyView,
@@ -14,6 +20,7 @@ import type {
   UsageMonth,
   Submission,
   SubmissionPathway,
+  Attachment,
 } from '../types';
 import * as fx from './fixtures';
 import { MockPdf } from './MockPdf';
@@ -22,11 +29,13 @@ type Context = {
   params: string[];
   query: URLSearchParams;
   body: Record<string, unknown>;
+  /** Set for multipart requests such as uploads. */
+  form: FormData | null;
   user: User | null;
   token: string | null;
 };
 
-type Handler = (ctx: Context) => Response;
+type Handler = (ctx: Context) => Response | Promise<Response>;
 
 type RouteOptions = {
   auth?: boolean;
@@ -66,6 +75,16 @@ export class MockApi {
   /** Workspace members as added, changed and removed through the mock. */
   private readonly members: Member[] = structuredClone(fx.members);
 
+  /** Registry records as registered and edited through the mock. */
+  private readonly actors: ApiActor[] = structuredClone(fx.actors);
+  private readonly sites: Site[] = structuredClone(fx.sites);
+  private readonly facts: Fact[] = structuredClone(fx.facts);
+  private readonly attachments: { meta: Attachment; bytes: ArrayBuffer }[] = [MockApi.sampleAttachment()];
+  private readonly origins: ApiOrigin[] = structuredClone(fx.origins);
+
+  /** Events as captured and corrected through the mock. */
+  private readonly events: CapturedEvent[] = structuredClone(fx.events);
+
   /** Tokens signed out through the mock, which it no longer accepts. */
   private readonly revoked = new Set<string>();
   private readonly workspaces: Workspace[] = structuredClone(fx.workspaces);
@@ -75,6 +94,25 @@ export class MockApi {
   private readonly pathways: SubmissionPathway[] = structuredClone(fx.submissionPathways);
 
   /** A fresh token per sign-in, so signing out one session leaves the others working. */
+  private static sampleAttachment(): { meta: Attachment; bytes: ArrayBuffer } {
+    const bytes = Uint8Array.from(atob(fx.samplePhoto.base64), (char) => char.charCodeAt(0));
+
+    return {
+      bytes: bytes.buffer,
+      meta: {
+        id: fx.samplePhoto.id,
+        event_id: fx.samplePhoto.event_id,
+        name: fx.samplePhoto.name,
+        mime: 'image/png',
+        size: bytes.byteLength,
+        sha256: 'sample',
+        uploaded_by: 1,
+        created_at: '2026-11-28T08:40:00+01:00',
+        download_url: `/attachments/${fx.samplePhoto.id}/download`,
+      },
+    };
+  }
+
   static tokenFor(user: Pick<User, 'id'>): string {
     return `mock.${user.id}.${crypto.randomUUID()}`;
   }
@@ -109,7 +147,9 @@ export class MockApi {
     const params = (path.match(route.pattern) ?? []).slice(1).map(decodeURIComponent);
     const body = typeof init.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : {};
 
-    return route.handler({ params, query: url.searchParams, body, user, token });
+    const form = init.body instanceof FormData ? init.body : null;
+
+    return route.handler({ params, query: url.searchParams, body, form, user, token });
   }
 
   private userFrom(token: string | null): User | null {
@@ -149,22 +189,78 @@ export class MockApi {
       const byStatus: Record<string, number> = {};
       const byType: Record<string, number> = {};
 
-      for (const actor of fx.actors) {
+      for (const actor of this.actors) {
         byStatus[actor.verification_status] = (byStatus[actor.verification_status] ?? 0) + 1;
         byType[actor.type] = (byType[actor.type] ?? 0) + 1;
       }
 
-      return this.ok({ total: fx.actors.length, by_type: byType, by_verification_status: byStatus });
+      return this.ok({ total: this.actors.length, by_type: byType, by_verification_status: byStatus });
     });
     this.on('GET', '/actors', ({ query, user }) => {
       const search = query.get('search')?.toLowerCase() ?? '';
-      const rows = fx.actors
+      const rows = this.actors
         .filter((actor) => !search || `${actor.code} ${actor.pseudonym}`.toLowerCase().includes(search))
         .map(({ identity, ...actor }) => (this.isBuyer(user) ? actor : { ...actor, identity }));
 
       return this.page(rows, query);
     });
-    this.on('GET', '/origins', ({ query }) => this.page(fx.origins, query));
+    this.on('GET', '/actors/:id', ({ params, user }) => {
+      const actor = this.actors.find((candidate) => candidate.id === params[0]);
+
+      if (!actor) {
+        return this.error(404, 'Actor not found.');
+      }
+
+      const { identity, ...rest } = actor;
+
+      return this.ok(this.isStaff(user) ? actor : rest);
+    });
+    this.on('POST', '/actors', ({ body }) => this.registerActor(body), { staffOnly: true });
+    this.on('PATCH', '/actors/:id', ({ params, body }) => this.updateActor(params[0]!, body), { staffOnly: true });
+    this.on('GET', '/origins', ({ query }) =>
+      this.page(
+        this.origins.filter(
+          (origin) => !query.get('actor_id') || origin.actor_id === query.get('actor_id'),
+        ),
+        query,
+      ),
+    );
+    this.on('POST', '/origins', ({ body }) => this.registerOrigin(body), { staffOnly: true });
+
+    this.on('GET', '/sites', ({ query }) =>
+      this.page(
+        this.sites.filter((site) => !query.get('kind') || site.kind === query.get('kind')),
+        query,
+      ),
+    );
+    this.on('POST', '/sites', ({ body }) => this.createSite(body), { staffOnly: true });
+
+    this.on('POST', '/attachments', ({ form, user }) =>
+      user?.access_level === 'buyer_auditor' ? this.error(403, 'This action is unauthorized.') : this.storeAttachment(form, user),
+    );
+    this.on('GET', '/attachments', ({ query, user }) =>
+      user?.access_level === 'buyer_auditor'
+        ? this.error(403, 'This action is unauthorized.')
+        : this.page(
+            this.attachments.map(({ meta }) => meta).filter((meta) => !query.get('event_id') || meta.event_id === query.get('event_id')),
+            query,
+          ),
+    );
+    this.on('GET', '/attachments/:id/download', ({ params, user }) =>
+      user?.access_level === 'buyer_auditor' ? this.error(403, 'This action is unauthorized.') : this.attachmentFile(params[0]!),
+    );
+    this.on('GET', '/facts', ({ query, user }) => {
+      if (query.get('subject_type') === 'actor' && !this.isStaff(user)) {
+        return this.error(403, 'Facts about people are visible to workspace managers only.');
+      }
+
+      const rows = this.facts
+        .filter((fact) => fact.subject_type === query.get('subject_type') && fact.subject_id === query.get('subject_id'))
+        .filter((fact, index, all) => query.get('current') !== '1' || all.findIndex((other) => other.key === fact.key) === index);
+
+      return this.page(rows, query);
+    });
+    this.on('POST', '/facts', ({ body, user }) => this.recordFact(body, user));
 
     this.on('GET', '/batches/:code/genealogy', ({ params, query, user }) => {
       const view = this.isBuyer(user) ? 'buyer' : ((query.get('view') ?? 'full') as GenealogyView);
@@ -181,6 +277,26 @@ export class MockApi {
 
       return this.page(events, query);
     });
+
+    this.on('GET', '/events', ({ query, user }) => {
+      const rows = this.events
+        .filter((event) => !query.get('status') || event.status === query.get('status'))
+        .filter((event) => !query.get('type') || event.type === query.get('type'))
+        .filter((event) => query.get('current') !== '1' || !event.superseded_by)
+        .map((event) => (this.isStaff(user) ? event : { ...event, payload: null }));
+
+      return this.page(rows, query);
+    });
+    this.on('GET', '/events/:id', ({ params, user }) => {
+      const event = this.events.find((candidate) => candidate.id === params[0]);
+
+      if (!event) {
+        return this.error(404, 'Event not found.');
+      }
+
+      return this.ok(this.isStaff(user) ? event : { ...event, payload: null });
+    });
+    this.on('POST', '/events', ({ body, user }) => this.recordEvent(body, user));
 
     this.on('GET', '/validation-runs/lots', ({ query }) => this.page(fx.lotValidations, query), { staffOnly: true });
     this.on('GET', '/validation-runs/latest', ({ query }) => {
@@ -367,6 +483,320 @@ export class MockApi {
     const { password: _password, ...user } = match;
 
     return this.ok({ token: MockApi.tokenFor(user), expires_at: null, abilities: '*', user }, 'Login successful.');
+  }
+
+  private registerActor(body: Record<string, unknown>): Response {
+    const errors: Record<string, string[]> = {};
+    const legalName = typeof body.legal_name === 'string' ? body.legal_name.trim() : '';
+    const type = body.type as ApiActor['type'];
+
+    if (!legalName) {
+      errors.legal_name = ['The legal name field is required.'];
+    }
+
+    if (!type) {
+      errors.type = ['The type field is required.'];
+    }
+
+    if (Object.keys(errors).length) {
+      return this.error(422, 'The given data was invalid.', errors);
+    }
+
+    const number = String(this.actors.length + 200).padStart(4, '0');
+    const site = this.sites.find((candidate) => candidate.id === body.site_id) ?? null;
+    const now = new Date().toISOString();
+    const actor: ApiActor = {
+      id: `act_${number}`,
+      code: `ACT-${number}`,
+      type,
+      roles: (body.roles as ApiActor['roles'] | undefined) ?? [type],
+      pseudonym: `FA-${number.slice(-3)}`,
+      verification_status: 'unverified',
+      verified_at: null,
+      discloses_name_publicly: false,
+      site_id: site?.id ?? null,
+      site: site ? { id: site.id, code: site.code, name: site.name } : null,
+      user_id: null,
+      identity: {
+        legal_name: legalName,
+        phone: (body.phone as string | null) ?? null,
+        documents: (body.documents as unknown[] | null) ?? [],
+      },
+      created_at: now,
+      updated_at: now,
+    };
+
+    this.actors.unshift(actor);
+
+    return this.ok(actor, 'Actor registered.', 201);
+  }
+
+  private updateActor(id: string, body: Record<string, unknown>): Response {
+    const actor = this.actors.find((candidate) => candidate.id === id);
+
+    if (!actor) {
+      return this.error(404, 'Actor not found.');
+    }
+
+    if (Array.isArray(body.roles)) {
+      if (!body.roles.length) {
+        return this.error(422, 'The given data was invalid.', { roles: ['Choose at least one role.'] });
+      }
+
+      actor.roles = body.roles as ApiActor['roles'];
+    }
+
+    if (typeof body.verification_status === 'string') {
+      const verifying = body.verification_status === 'verified' && actor.verification_status !== 'verified';
+
+      actor.verification_status = body.verification_status as ApiActor['verification_status'];
+      actor.verified_at = verifying ? new Date().toISOString() : actor.verification_status === 'verified' ? actor.verified_at : null;
+    }
+
+    if ('site_id' in body) {
+      const site = this.sites.find((candidate) => candidate.id === body.site_id) ?? null;
+
+      actor.site_id = site?.id ?? null;
+      actor.site = site ? { id: site.id, code: site.code, name: site.name } : null;
+    }
+
+    if (typeof body.discloses_name_publicly === 'boolean') {
+      actor.discloses_name_publicly = body.discloses_name_publicly;
+    }
+
+    actor.updated_at = new Date().toISOString();
+
+    return this.ok(actor, 'Actor updated.', 202);
+  }
+
+  private registerOrigin(body: Record<string, unknown>): Response {
+    const name = typeof body.name === 'string' ? body.name.trim() : '';
+    const geometry = body.geometry as ApiOrigin['geometry'] | undefined;
+    const kind = body.kind as ApiOrigin['kind'];
+    const errors: Record<string, string[]> = {};
+
+    if (!this.actors.some((actor) => actor.id === body.actor_id)) {
+      errors.actor_id = ['The selected actor is invalid.'];
+    }
+
+    if (!name) {
+      errors.name = ['The name field is required.'];
+    }
+
+    if (!geometry?.coordinates?.length) {
+      errors.geometry = ['The geometry field is required.'];
+    } else if (geometry.type !== (kind === 'polygon' ? 'Polygon' : 'Point')) {
+      errors.geometry = [
+        `A ${kind} origin needs a ${kind === 'polygon' ? 'Polygon' : 'Point'} geometry.`,
+      ];
+    }
+
+    if (Object.keys(errors).length) {
+      return this.error(422, 'The given data was invalid.', errors);
+    }
+
+    const number = String(this.origins.length + 100).padStart(4, '0');
+    const origin: ApiOrigin = {
+      id: `org_${number}`,
+      code: `ORG-${number}`,
+      name,
+      kind,
+      actor_id: String(body.actor_id),
+      site_id: (body.site_id as string | null) ?? null,
+      geometry: geometry!,
+      accuracy_m: (body.accuracy_m as number | null) ?? null,
+      capture_method: body.capture_method as ApiOrigin['capture_method'],
+      area_ha: null,
+      created_at: new Date().toISOString(),
+    };
+
+    this.origins.unshift(origin);
+
+    return this.ok(origin, 'Origin registered.', 201);
+  }
+
+  private createSite(body: Record<string, unknown>): Response {
+    const name = typeof body.name === 'string' ? body.name.trim() : '';
+
+    if (!name || !body.kind) {
+      return this.error(422, 'The given data was invalid.', {
+        ...(name ? {} : { name: ['The name field is required.'] }),
+        ...(body.kind ? {} : { kind: ['The kind field is required.'] }),
+      });
+    }
+
+    const site: Site = {
+      id: `site_${this.sites.length + 1}`,
+      code: `SITE-${String(this.sites.length + 1).padStart(4, '0')}`,
+      name,
+      kind: body.kind as Site['kind'],
+    };
+
+    this.sites.push(site);
+
+    return this.ok(site, 'Site created.', 201);
+  }
+
+  /** Stores an upload in memory, like the API: one copy per client id, images and PDFs up to 10 MB. */
+  private async storeAttachment(form: FormData | null, user: User | null): Promise<Response> {
+    const file = form?.get('file');
+
+    if (!(file instanceof Blob)) {
+      return this.error(422, 'The given data was invalid.', { file: ['The file field is required.'] });
+    }
+
+    if (!ATTACHMENT_TYPES.includes(file.type)) {
+      return this.error(422, 'The given data was invalid.', {
+        file: ['The file field must be a file of type: jpg, jpeg, png, webp, heic, pdf.'],
+      });
+    }
+
+    if (file.size > ATTACHMENT_MAX_BYTES) {
+      return this.error(422, 'The given data was invalid.', {
+        file: ['The file field must not be greater than 10240 kilobytes.'],
+      });
+    }
+
+    const id = String(form?.get('id') || crypto.randomUUID());
+    const existing = this.attachments.find((attachment) => attachment.meta.id === id);
+
+    if (existing) {
+      return this.ok(existing.meta, 'Attachment stored.');
+    }
+
+    const bytes = await file.arrayBuffer();
+    const digest = await crypto.subtle.digest('SHA-256', bytes);
+    const meta: Attachment = {
+      id,
+      event_id: (form?.get('event_id') as string | null) || null,
+      name: file instanceof File ? file.name : null,
+      mime: file.type,
+      size: file.size,
+      sha256: [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join(''),
+      uploaded_by: user?.id ?? null,
+      created_at: new Date().toISOString(),
+      download_url: `/attachments/${id}/download`,
+    };
+
+    this.attachments.push({ meta, bytes });
+
+    return this.ok(meta, 'Attachment stored.', 201);
+  }
+
+  private attachmentFile(id: string): Response {
+    const attachment = this.attachments.find((candidate) => candidate.meta.id === id);
+
+    if (!attachment) {
+      return this.error(404, 'Not found.');
+    }
+
+    return new Response(attachment.bytes, {
+      headers: {
+        'Content-Type': attachment.meta.mime,
+        'Content-Disposition': `inline; filename="${attachment.meta.name ?? attachment.meta.id}"`,
+        'Content-Length': String(attachment.meta.size),
+      },
+    });
+  }
+
+  /** Checks the value against its dictionary key, like the API's FactRecorder. */
+  private recordFact(body: Record<string, unknown>, user: User | null): Response {
+    if (user?.access_level === 'buyer_auditor') {
+      return this.error(403, 'This action is unauthorized.');
+    }
+
+    const key = fx.dictionary.find((entry) => entry.key === body.key);
+
+    if (!key || !key.subjects.includes(String(body.subject_type))) {
+      return this.error(422, 'The given data was invalid.', { key: ['This key does not apply to this record.'] });
+    }
+
+    const value = body.value;
+    const valid =
+      (key.value_type === 'string' && typeof value === 'string' && value !== '') ||
+      (key.value_type === 'number' && typeof value === 'number') ||
+      (key.value_type === 'integer' && Number.isInteger(value)) ||
+      (key.value_type === 'boolean' && typeof value === 'boolean') ||
+      (key.value_type === 'date' && typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) ||
+      (key.value_type === 'enum' && key.options.includes(String(value)));
+
+    if (!valid) {
+      return this.error(422, 'The given data was invalid.', { value: [`This is not a valid ${key.label.toLowerCase()}.`] });
+    }
+
+    const fact: Fact = {
+      id: `fact_${this.facts.length + 1}`,
+      subject_type: String(body.subject_type),
+      subject_id: String(body.subject_id),
+      key: key.key,
+      value: value as Fact['value'],
+      unit: (body.unit as string | null) ?? key.unit,
+      evidence_id: (body.evidence_id as string | null) ?? null,
+      recorded_by: user?.id ?? null,
+      event_id: null,
+      recorded_at: new Date().toISOString(),
+    };
+
+    this.facts.unshift(fact);
+
+    return this.ok(fact, 'Fact recorded.', 201);
+  }
+
+  /** Stores a correction the way the API does: the replaced event keeps its row and points at the new one. */
+  private recordEvent(body: Record<string, unknown>, user: User | null): Response {
+    if (user?.access_level === 'buyer_auditor') {
+      return this.error(403, 'This action is unauthorized.');
+    }
+
+    const existing = this.events.find((event) => event.id === body.id);
+
+    if (existing) {
+      return this.ok(existing, 'Event already recorded.');
+    }
+
+    if (body.type !== 'entry.corrected') {
+      return this.error(422, 'The mock only records corrections.', { type: ['The mock only records corrections.'] });
+    }
+
+    const payload = (body.payload ?? {}) as { reason?: unknown; corrected_type?: unknown; corrected_payload?: unknown };
+    const target = this.events.find((event) => event.id === body.supersedes);
+
+    if (!target) {
+      return this.error(422, 'The given data was invalid.', { supersedes: ['The event being replaced does not exist.'] });
+    }
+
+    if (target.superseded_by) {
+      return this.error(422, 'The given data was invalid.', {
+        supersedes: ['That event was already corrected. Correct the latest version instead.'],
+      });
+    }
+
+    if (typeof payload.reason !== 'string' || payload.reason.trim().length < 3) {
+      return this.error(422, 'The given data was invalid.', { 'payload.reason': ['Give a reason of at least 3 characters.'] });
+    }
+
+    const event: CapturedEvent = {
+      id: String(body.id),
+      type: 'entry.corrected',
+      stage: String(body.stage),
+      schema_version: 1,
+      summary: `Corrected ${target.summary.charAt(0).toLowerCase()}${target.summary.slice(1)}`,
+      status: 'accepted',
+      flags: [],
+      actor_id: user?.id ?? null,
+      device_id: null,
+      site_id: (body.site_id as string | null) ?? null,
+      occurred_at: String(body.occurred_at),
+      recorded_at: new Date().toISOString(),
+      supersedes: target.id,
+      superseded_by: null,
+      payload: payload as Record<string, unknown>,
+    };
+
+    target.superseded_by = event.id;
+    this.events.unshift(event);
+
+    return this.ok(event, 'Event recorded.', 201);
   }
 
   private addMember(body: Record<string, unknown>, user: User | null): Response {
