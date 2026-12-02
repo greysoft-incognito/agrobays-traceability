@@ -22,6 +22,7 @@ export const routes = {
   access: '/access',
   inviteMember: '/access/invite',
   settings: (group?: string) => (group ? `/settings/${encodeURIComponent(group)}` : '/settings'),
+  attachment: (id: string) => `/attachments/${encodeURIComponent(id)}`,
   workspaces: (query: { search?: string; status?: string; page?: number } = {}) => {
     const search = new URLSearchParams(
       Object.entries(query).flatMap(([key, value]) => (value ? [[key, String(value)]] : [])),

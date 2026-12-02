@@ -8,11 +8,13 @@ import type {
   SiteKind,
   VerificationStatus,
 } from '@agrobays/api-client';
+import { ATTACHMENT_MAX_BYTES, ATTACHMENT_TYPES } from '@agrobays/api-client';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { api } from '@/lib/api';
 import { FormFailure, text, type FormState } from '@/lib/forms';
 import { routes } from '@/lib/routes';
+import { uuidv7 } from '@/lib/uuid';
 
 const FORBIDDEN = 'Only client admins and operators can change the registry.';
 
@@ -174,13 +176,27 @@ export async function recordFact(
     return { status: 'error', message: null, errors: { value: 'Enter a number.' }, values };
   }
 
+  const evidence = form.get('evidence');
+  const file = evidence instanceof File && evidence.size > 0 ? evidence : null;
+
+  if (file && !ATTACHMENT_TYPES.includes(file.type)) {
+    return { status: 'error', message: null, errors: { evidence: 'Attach a photo or a PDF.' }, values };
+  }
+
+  if (file && file.size > ATTACHMENT_MAX_BYTES) {
+    return { status: 'error', message: null, errors: { evidence: 'Keep the file under 10 MB.' }, values };
+  }
+
   try {
+    const attachment = file ? await client.attachments.upload(file, { id: uuidv7() }) : null;
+
     await client.facts.record({
       subject_type: subjectType,
       subject_id: subjectId,
       key: values.key,
       value,
       unit: entry?.unit ?? null,
+      evidence_id: attachment?.id ?? null,
     });
   } catch (error) {
     return FormFailure.from(error, 'Only members who capture records can add facts.').state(values);

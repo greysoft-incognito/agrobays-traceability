@@ -102,10 +102,25 @@ export type NewSite = Pick<Site, 'name' | 'kind'>;
 
 export type FactSubject = Schemas['FactSubject'];
 
-export type Fact = Schemas['FactResource'];
+/** `evidence_id` names the attachment that backs the value. */
+export type Fact = Omit<Schemas['FactResource'], 'evidence_file_id'> & { evidence_id: string | null };
 
-export type NewFact = Omit<Schemas['StoreFactRequest'], 'value'> & {
+export type NewFact = Omit<Schemas['StoreFactRequest'], 'value' | 'evidence_file_id'> & {
   value: string | number | boolean | null;
+  evidence_id?: string | null;
+};
+
+/** A photo or PDF kept as evidence for an event or a fact. */
+export type Attachment = {
+  id: string;
+  event_id: string | null;
+  name: string | null;
+  mime: string;
+  size: number;
+  sha256: string;
+  uploaded_by: number | null;
+  created_at: string;
+  download_url: string;
 };
 
 /** Origin as the API sends it, geometry in WGS84 exactly as captured. */
