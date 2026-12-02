@@ -52,3 +52,29 @@ pnpm --filter @agrobays/web build
 cp -r apps/web/.next/static apps/web/.next/standalone/apps/web/.next/static
 node apps/web/.next/standalone/apps/web/server.js
 ```
+
+## Cloudflare Workers
+
+`apps/web/wrangler.jsonc` deploys the app as a Worker through the OpenNext adapter. Create the Worker
+in **Workers & Pages > Create application > Import a repository**, pick this repository and set:
+
+| Setting        | Value                                                           |
+| -------------- | --------------------------------------------------------------- |
+| Worker name    | `agrobays-web` (must match `name` in `wrangler.jsonc`)          |
+| Root directory | `/`                                                             |
+| Build command  | `pnpm --filter @agrobays/web cf:build`                          |
+| Deploy command | `pnpm --filter @agrobays/web exec opennextjs-cloudflare deploy` |
+
+For preview builds of other branches, set the preview command to
+`pnpm --filter @agrobays/web exec opennextjs-cloudflare upload`, or turn them off.
+
+Set `API_BASE_URL` and `APP_URL` (table above) under the Worker's **Settings > Variables & Secrets**.
+`keep_vars` stops deploys from wiping them. `NEXT_PUBLIC_MAP_STYLE_URL` is optional and goes under
+**Settings > Build > Variables and secrets**, since it is baked in at build time.
+
+Workers builds turn Cache Components off (`CLOUDFLARE_WORKERS_BUILD=true` in `cf:build`), because
+OpenNext cannot run them on the Workers runtime yet. Pages render on each request instead of
+streaming into a prerendered shell. The Docker image keeps them on.
+
+To try the Worker locally, put the runtime variables in `apps/web/.dev.vars` and run
+`pnpm --filter @agrobays/web cf:preview`.
