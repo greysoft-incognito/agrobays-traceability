@@ -11,6 +11,7 @@ import { FormAlert } from '@/components/forms/Field';
 import { SubmitButton } from '@/components/forms/SubmitButton';
 import { ImageFieldForm } from '@/components/templates/ImageFieldForm';
 import { TemplateForm } from '@/components/templates/TemplateForm';
+import { TemplateKinds } from '@/components/templates/TemplateKinds';
 import { AccessPolicy } from '@/lib/access';
 import { api, currentUser, guard } from '@/lib/api';
 import { dayTime } from '@/lib/format';
@@ -58,6 +59,8 @@ async function Templates({ searchParams }: Pick<PageProps<'/admin/templates'>, '
   return (
     <>
       <PageHeader eyebrow="Wording and images on certificates and public pages" title="Templates" />
+
+      <TemplateKinds active="templates" />
 
       {notice ? <FormAlert tone={notice.tone}>{notice.text}</FormAlert> : null}
 

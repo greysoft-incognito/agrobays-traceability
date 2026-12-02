@@ -435,3 +435,23 @@ export type CratePageText = {
   missing_title: string;
   missing_message: string;
 };
+
+export type MessageChannel = 'mail' | 'sms';
+
+type MessageText = { subject: string | null; body: string | null; sms: string | null };
+
+/** An email or SMS the platform sends, with the admin's replacements over its defaults. Unused channels are null. */
+export type MessageTemplate = MessageText & {
+  key: string;
+  label: string;
+  channels: MessageChannel[];
+  /** Placeholders the text may use, written as :name. */
+  args: string[];
+  custom: boolean;
+  custom_fields: (keyof MessageText)[];
+  defaults: MessageText;
+  updated_at: string | null;
+};
+
+/** A null field goes back to its default. */
+export type MessageChanges = Partial<MessageText>;
