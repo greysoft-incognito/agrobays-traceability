@@ -21,6 +21,7 @@ import type {
   UsageMonth,
   Submission,
   SubmissionPathway,
+  SignupInvite,
 } from '../types';
 import * as fx from './fixtures';
 import { MockPdf } from './MockPdf';
@@ -88,6 +89,9 @@ export class MockApi {
   /** Tokens signed out through the mock, which it no longer accepts. */
   private readonly revoked = new Set<string>();
   private readonly workspaces: Workspace[] = structuredClone(fx.workspaces);
+
+  /** Sign-up invites as sent, generated and withdrawn through the mock. */
+  private readonly invites: SignupInvite[] = structuredClone(fx.signupInvites);
   private readonly commodities: Commodity[] = structuredClone(fx.commodities);
   private readonly dictionary: DictionaryKey[] = structuredClone(fx.dictionary);
   private readonly submissions: Submission[] = structuredClone(fx.submissions);
@@ -180,6 +184,13 @@ export class MockApi {
     this.on('GET', '/auth/me', ({ user }) => this.ok(user));
     this.on('GET', '/auth/register/status', () => this.ok({ open: this.registrationOpen() }), { auth: false });
     this.on('POST', '/auth/register', ({ body }) => this.register(body), { auth: false });
+    this.on('GET', '/auth/invites/:code', ({ params }) => this.lookupInvite(params[0]!), { auth: false });
+
+    this.on('GET', '/admin/invites', ({ query }) => this.page(this.findInvites(query), query), { platformOnly: true });
+    this.on('POST', '/admin/invites/emails', ({ body, user }) => this.inviteEmails(body, user), { platformOnly: true });
+    this.on('POST', '/admin/invites/codes', ({ body, user }) => this.generateCodes(body, user), { platformOnly: true });
+    this.on('POST', '/admin/invites/revoke', ({ body }) => this.revokeInvites(body), { platformOnly: true });
+    this.on('POST', '/admin/invites/:id/resend', ({ params }) => this.resendInvite(Number(params[0])), { platformOnly: true });
     this.on('POST', '/auth/logout', ({ token }) => {
       if (token) {
         this.revoked.add(token);
@@ -497,12 +508,23 @@ export class MockApi {
   }
 
   private register(body: Record<string, unknown>): Response {
-    if (!this.registrationOpen()) {
-      return this.error(403, 'Sign-ups are closed. Ask a workspace admin to add you.');
-    }
-
     const name = String(body.name ?? '').trim();
     const email = String(body.email ?? '').trim().toLowerCase();
+    const invite = body.invite ? this.usableInvite(String(body.invite)) : null;
+
+    if (body.invite && !invite) {
+      return this.error(422, 'The given data was invalid.', { invite: [MockApi.INVALID_INVITE] });
+    }
+
+    if (!invite && !this.registrationOpen()) {
+      return this.error(403, 'Sign-ups are closed. Ask an admin for an invite.');
+    }
+
+    if (invite?.kind === 'email' && invite.email !== email) {
+      return this.error(422, 'The given data was invalid.', {
+        email: [`This invite was sent to ${invite.email}. Sign up with that address.`],
+      });
+    }
     const password = String(body.password ?? '');
     const errors: Record<string, string[]> = {};
 
@@ -526,23 +548,226 @@ export class MockApi {
       return this.error(422, 'The given data was invalid.', errors);
     }
 
-    const account = {
+    const joined = invite?.workspace ? this.workspaces.find((workspace) => workspace.id === invite.workspace?.id) : undefined;
+    const account: User & { password: string } = {
       id: Math.max(...this.users.map((user) => user.id)) + 1,
       name,
       email,
       initials: name.split(/\s+/).map((part) => part[0]!.toUpperCase()).slice(0, 2).join(''),
-      access_level: null,
-      tenant: null,
+      access_level: joined ? (invite?.access_level ?? null) : null,
+      tenant: joined
+        ? {
+            id: joined.id,
+            name: joined.name,
+            slug: joined.slug,
+            status: joined.status,
+            commodity: joined.commodity,
+            active_profile: joined.active_profile,
+          }
+        : null,
       platform_admin: false,
       password,
     };
 
     this.users.push(account);
 
+    if (invite) {
+      invite.uses += 1;
+      invite.status = invite.uses >= invite.max_uses ? 'used' : invite.status;
+    }
+
     const { password: _password, ...user } = account;
     const envelope = { status: 'success', status_code: 201, message: 'Registration was successful', data: user };
 
     return this.json(201, { ...envelope, token: MockApi.tokenFor(user) } as Envelope<User>);
+  }
+
+  private static readonly INVALID_INVITE = 'This invite is not valid. It may have expired, been used up or withdrawn.';
+
+  private static readonly INVITE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+  private usableInvite(code: string): SignupInvite | null {
+    const normalized = code.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+
+    return this.invites.find((invite) => invite.code === normalized && invite.status === 'active') ?? null;
+  }
+
+  private lookupInvite(code: string): Response {
+    const invite = this.usableInvite(code);
+
+    if (!invite) {
+      return this.error(422, MockApi.INVALID_INVITE, { invite: [MockApi.INVALID_INVITE] });
+    }
+
+    return this.ok({
+      code: invite.code,
+      kind: invite.kind,
+      email: invite.email,
+      expires_at: invite.expires_at,
+      workspace: invite.workspace?.name ?? null,
+    });
+  }
+
+  private findInvites(query: URLSearchParams): SignupInvite[] {
+    const search = query.get('search')?.toLowerCase() ?? '';
+
+    return this.invites
+      .filter(
+        (invite) =>
+          (!query.get('kind') || invite.kind === query.get('kind')) &&
+          (!query.get('status') || invite.status === query.get('status')) &&
+          (!query.get('batch') || invite.batch === query.get('batch')) &&
+          (!search ||
+            (invite.email ?? '').toLowerCase().includes(search) ||
+            invite.code.includes(search.replace(/[^a-z0-9]/g, '').toUpperCase())),
+      )
+      .sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id);
+  }
+
+  private inviteOptions(body: Record<string, unknown>, user: User | null): Pick<
+    SignupInvite,
+    'expires_at' | 'workspace' | 'access_level' | 'invited_by' | 'created_at'
+  > {
+    const workspace = this.workspaces.find((candidate) => candidate.id === body.workspace_id);
+
+    return {
+      expires_at: typeof body.expires_at === 'string' && body.expires_at ? body.expires_at : null,
+      workspace: workspace ? { id: workspace.id, name: workspace.name } : null,
+      access_level: workspace ? ((body.access_level as AccessLevel | undefined) ?? null) : null,
+      invited_by: user?.name ?? null,
+      created_at: new Date().toISOString(),
+    };
+  }
+
+  private inviteCode(length: number): string {
+    return Array.from({ length }, () => MockApi.INVITE_ALPHABET[Math.floor(Math.random() * MockApi.INVITE_ALPHABET.length)]).join('');
+  }
+
+  private nextInviteId(): number {
+    return Math.max(0, ...this.invites.map((invite) => invite.id)) + 1;
+  }
+
+  private inviteEmails(body: Record<string, unknown>, user: User | null): Response {
+    const emails = [...new Set((Array.isArray(body.emails) ? body.emails : []).map((email) => String(email).trim().toLowerCase()))];
+    const invalid = emails.findIndex((email) => !/^\S+@\S+\.\S+$/.test(email));
+
+    if (!emails.length || emails.length > 500) {
+      return this.error(422, 'The given data was invalid.', { emails: ['Add between 1 and 500 email addresses.'] });
+    }
+
+    if (invalid >= 0) {
+      return this.error(422, 'The given data was invalid.', { [`emails.${invalid}`]: [`${emails[invalid]} is not a valid email address.`] });
+    }
+
+    const registered = emails.filter((email) => this.users.some((known) => known.email === email));
+    const options = this.inviteOptions(body, user);
+    const expiresAt = options.expires_at ?? new Date(Date.now() + 14 * 86_400_000).toISOString();
+    const invites = emails
+      .filter((email) => !registered.includes(email))
+      .map((email) => {
+        const open = this.invites.find((invite) => invite.kind === 'email' && invite.email === email && invite.status === 'active');
+        const invite: SignupInvite = open ?? {
+          id: this.nextInviteId(),
+          kind: 'email',
+          email,
+          code: this.inviteCode(24),
+          batch: null,
+          status: 'active',
+          max_uses: 1,
+          uses: 0,
+          revoked_at: null,
+          sent_at: null,
+          ...options,
+        };
+
+        Object.assign(invite, { ...options, created_at: invite.created_at, expires_at: expiresAt, sent_at: new Date().toISOString() });
+
+        if (!open) {
+          this.invites.push(invite);
+        }
+
+        return invite;
+      });
+
+    return this.json(201, {
+      status: 'success',
+      status_code: 201,
+      message: `${invites.length} ${invites.length === 1 ? 'invite' : 'invites'} sent.`,
+      data: invites,
+      registered,
+    } as Envelope<SignupInvite[]>);
+  }
+
+  private generateCodes(body: Record<string, unknown>, user: User | null): Response {
+    const count = Number(body.count);
+    const maxUses = Number(body.max_uses);
+    const errors: Record<string, string[]> = {};
+
+    if (!Number.isInteger(count) || count < 1 || count > 500) {
+      errors.count = ['Generate between 1 and 500 codes.'];
+    }
+
+    if (!Number.isInteger(maxUses) || maxUses < 1) {
+      errors.max_uses = ['Each code must admit at least one person.'];
+    }
+
+    if (Object.keys(errors).length) {
+      return this.error(422, 'The given data was invalid.', errors);
+    }
+
+    const batch = crypto.randomUUID();
+    const options = this.inviteOptions(body, user);
+    const codes = Array.from({ length: count }, (): SignupInvite => ({
+      id: this.nextInviteId(),
+      kind: 'code',
+      email: null,
+      code: this.inviteCode(10),
+      batch,
+      status: 'active',
+      max_uses: maxUses,
+      uses: 0,
+      sent_at: null,
+      revoked_at: null,
+      ...options,
+    })).map((invite, index) => ({ ...invite, id: invite.id + index }));
+
+    this.invites.push(...codes);
+
+    return this.json(201, {
+      status: 'success',
+      status_code: 201,
+      message: `${count} ${count === 1 ? 'code' : 'codes'} generated.`,
+      data: codes,
+      batch,
+    } as Envelope<SignupInvite[]>);
+  }
+
+  private resendInvite(id: number): Response {
+    const invite = this.invites.find((candidate) => candidate.id === id);
+
+    if (!invite) {
+      return this.error(404, 'Invite not found.');
+    }
+
+    if (invite.kind !== 'email' || invite.status !== 'active') {
+      return this.error(422, 'Only unused email invites can be sent again.', { invite: ['Only unused email invites can be sent again.'] });
+    }
+
+    invite.sent_at = new Date().toISOString();
+
+    return this.ok(invite, 'Invite sent again.', 202);
+  }
+
+  private revokeInvites(body: Record<string, unknown>): Response {
+    const ids = (Array.isArray(body.ids) ? body.ids : []).map(Number);
+    const invites = this.invites.filter((invite) => ids.includes(invite.id));
+
+    for (const invite of invites.filter((candidate) => !candidate.revoked_at)) {
+      invite.revoked_at = new Date().toISOString();
+      invite.status = 'revoked';
+    }
+
+    return this.ok(invites, `${invites.length} ${invites.length === 1 ? 'invite' : 'invites'} withdrawn.`, 202);
   }
 
   private registerActor(body: Record<string, unknown>): Response {

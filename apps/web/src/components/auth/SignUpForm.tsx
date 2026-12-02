@@ -3,20 +3,29 @@
 import { buttonClasses } from '@agrobays/ui/web';
 import { ArrowRight, KeyRound, Loader2, Lock, Mail, UserRound } from 'lucide-react';
 import { useActionState } from 'react';
-import { signUp, type SignUpState } from '@/app/signup/actions';
+import { signUp } from '@/app/signup/actions';
 import { AuthField } from './AuthField';
 
-const initial: SignUpState = { name: '', email: '', error: null, fieldErrors: {} };
 
 const inputClass =
   'h-full min-w-0 flex-1 border-0 bg-transparent text-[15px] font-medium text-ink outline-none placeholder:text-label';
 
-export function SignUpForm() {
-  const [state, action, pending] = useActionState(signUp, initial);
+/** With an `invite` the account is created through it; an emailed invite fixes the address. */
+export function SignUpForm({ invite }: { invite?: { code: string; email: string | null } }) {
+  const [state, action, pending] = useActionState(signUp, {
+    name: '',
+    email: invite?.email ?? '',
+    invite: invite?.code ?? '',
+    error: null,
+    fieldErrors: {},
+  });
   const errors = state.fieldErrors;
+  const lockedEmail = invite?.email ?? null;
 
   return (
     <form action={action} className="flex flex-col gap-5" noValidate>
+      {invite ? <input type="hidden" name="invite" value={invite.code} /> : null}
+
       {state.error ? (
         <p
           role="alert"
@@ -55,7 +64,8 @@ export function SignUpForm() {
           name="email"
           type="email"
           autoComplete="email"
-          defaultValue={state.email}
+          defaultValue={lockedEmail ?? state.email}
+          readOnly={Boolean(lockedEmail)}
           placeholder="you@company.com"
           aria-invalid={Boolean(errors.email)}
           aria-describedby={errors.email ? 'email-error' : undefined}

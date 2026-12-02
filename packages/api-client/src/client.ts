@@ -7,6 +7,7 @@ import { ConfigurationsResource } from './resources/ConfigurationsResource';
 import { DashboardResource } from './resources/DashboardResource';
 import { DocumentsResource } from './resources/DocumentsResource';
 import { EventsResource } from './resources/EventsResource';
+import { InvitesResource } from './resources/InvitesResource';
 import { ProfilesResource } from './resources/ProfilesResource';
 import { PublicResource } from './resources/PublicResource';
 import { SubmissionsResource } from './resources/SubmissionsResource';
@@ -38,6 +39,7 @@ export class AgrobaysClient {
   readonly profiles: ProfilesResource;
   readonly workspace: WorkspaceResource;
   readonly workspaces: WorkspacesResource;
+  readonly invites: InvitesResource;
   readonly public: PublicResource;
   readonly configurations: ConfigurationsResource;
   readonly usage: UsageResource;
@@ -60,6 +62,7 @@ export class AgrobaysClient {
     this.profiles = new ProfilesResource(this.http);
     this.workspace = new WorkspaceResource(this.http);
     this.workspaces = new WorkspacesResource(this.http);
+    this.invites = new InvitesResource(this.http);
     this.public = new PublicResource(this.http);
     this.configurations = new ConfigurationsResource(this.http);
     this.usage = new UsageResource(this.http);

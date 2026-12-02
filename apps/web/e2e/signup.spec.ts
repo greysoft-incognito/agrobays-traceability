@@ -9,7 +9,7 @@ test('sign-ups open, a new account waits for an invite, then sign-ups close', as
   const visitor = await browser.newPage();
 
   await visitor.goto('/signup');
-  await expect(visitor.getByRole('heading', { name: 'Sign-ups are closed' })).toBeVisible();
+  await expect(visitor.getByRole('heading', { name: 'Sign-ups are by invite' })).toBeVisible();
   await visitor.goto('/login');
   await expect(visitor.getByRole('link', { name: 'Create an account' })).toHaveCount(0);
 
@@ -59,6 +59,6 @@ test('sign-ups open, a new account waits for an invite, then sign-ups close', as
   await expect(page.getByText('Settings saved.')).toBeVisible();
 
   await visitor.goto('/signup');
-  await expect(visitor.getByRole('heading', { name: 'Sign-ups are closed' })).toBeVisible();
+  await expect(visitor.getByRole('heading', { name: 'Sign-ups are by invite' })).toBeVisible();
   await visitor.close();
 });

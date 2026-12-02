@@ -32,6 +32,14 @@ export const routes = {
   },
   workspace: (id: string) => `/admin/workspaces/${encodeURIComponent(id)}`,
   newWorkspace: '/admin/workspaces/new',
+  invites: (query: { kind?: string; status?: string; search?: string; batch?: string; page?: number } = {}) => {
+    const search = new URLSearchParams(
+      Object.entries(query).flatMap(([key, value]) => (value ? [[key, String(value)]] : [])),
+    ).toString();
+
+    return `/admin/invites${search ? `?${search}` : ''}`;
+  },
+  newInvites: (kind: 'email' | 'code' = 'email') => `/admin/invites/new?kind=${kind}`,
   usage: (page?: number) => (page && page > 1 ? `/usage?page=${page}` : '/usage'),
   platformUsage: (month?: string, page?: number) => {
     const query = new URLSearchParams(

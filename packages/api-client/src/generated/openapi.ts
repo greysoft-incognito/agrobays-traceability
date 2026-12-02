@@ -1,6 +1,6 @@
 /**
  * Generated from the Agrobays API OpenAPI spec by `pnpm generate`. Do not edit by hand.
- * Source: https://raw.githubusercontent.com/greysoft-incognito/agrobays-traceability-api/main/docs/openapi.json
+ * Source: /home/claude/agrobays-traceability-api/docs/openapi.json
  */
 export interface paths {
     "/": {
@@ -438,11 +438,29 @@ export interface paths {
         /** Commodity types configured for the tenant */
         get: operations["commodities.index"];
         put?: never;
-        post?: never;
+        /** Add a commodity the workspace trades */
+        post: operations["commodities.store"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/commodities/{commodity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename a commodity or change its grades, stages or piece count. The key and unit stay fixed */
+        patch: operations["commodities.update"];
         trace?: never;
     };
     "/admin/configurations": {
@@ -475,6 +493,57 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin.templates.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/templates/{template}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin.templates.show"];
+        put?: never;
+        post?: never;
+        /** Put every field of the template back to its default */
+        delete: operations["admin.templates.destroy"];
+        options?: never;
+        head?: never;
+        /** Replace text fields. Send a field as null to put it back to its default */
+        patch: operations["admin.templates.update"];
+        trace?: never;
+    };
+    "/admin/templates/{template}/images/{field}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin.templates.images.show"];
+        put?: never;
+        /** Upload an image field, such as the certificate logo. It is stored as a JPEG up to 600 px */
+        post: operations["admin.templates.images.store"];
+        delete: operations["admin.templates.images.destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -517,6 +586,23 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/data-dictionary/{dictionaryKey}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change how a key is shown on forms. Keys a profile owns are changed by a new profile version */
+        patch: operations["data-dictionary.update"];
         trace?: never;
     };
     "/documents": {
@@ -825,7 +911,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Display a listing of the resource */
+        /** Every message, as the admin saved it or else its default */
         get: operations["templates.index"];
         put?: never;
         post?: never;
@@ -842,11 +928,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Display the specified resource */
         get: operations["templates.show"];
-        /** Update the specified resource in storage */
+        /**
+         * Replace a message's wording. Send a field as null to put it back to its default; fields the
+         *     message does not use are ignored
+         */
         put: operations["templates.update"];
         post?: never;
+        /** Put a message back to its default wording */
         delete: operations["templates.destroy"];
         options?: never;
         head?: never;
@@ -991,6 +1080,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/templates/{template}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["public.templates.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/register/status": {
         parameters: {
             query?: never;
@@ -1017,8 +1122,25 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Handle an incoming registration request */
+        /** Create an account. While sign-ups are closed, only people holding an `invite` code may */
         post: operations["register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/invites/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Check an invite code or emailed link before signing up with it. Works while sign-ups are closed */
+        get: operations["register.invite"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1042,6 +1164,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Invites, newest first. Filter by `kind`, `status` or `batch`; `search` matches email or code */
+        get: operations["admin.invites.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/invites/emails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Email an invite to each address. Addresses that already have an account are skipped and
+         *     listed under `registered`
+         */
+        post: operations["admin.invites.emails"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/invites/codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Generate invite codes, each usable by up to `max_uses` people */
+        post: operations["admin.invites.codes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/invites/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw invites so their links and codes stop working */
+        post: operations["admin.invites.revoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/invites/{invite}/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Email an invite again */
+        post: operations["admin.invites.resend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sites": {
         parameters: {
             query?: never;
@@ -1052,6 +1262,127 @@ export interface paths {
         get: operations["sites.index"];
         put?: never;
         post: operations["sites.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/submissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Filings, newest first. Filter by `status` or `document_id` */
+        get: operations["submissions.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/submissions/{submission}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["submissions.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/documents/{document}/submissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * File a document through its profile's pathway. The filing is sent by the queue; poll it,
+         *     or wait for the hourly check to fill in the authority's reference number
+         */
+        post: operations["submissions.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/submissions/{submission}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a failed filing again */
+        post: operations["submissions.retry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/submissions/{submission}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask the authority for its answer now instead of waiting for the hourly check */
+        post: operations["submissions.check"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/submission-credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every filing pathway, with whether this workspace has set its credentials */
+        get: operations["submission-credentials.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/submission-credentials/{pathway}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set or replace the workspace's credentials for a pathway. They are stored encrypted and never returned */
+        put: operations["submission-credentials.update"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1094,6 +1425,43 @@ export interface paths {
          *     holds after this push; it feeds the command center's waiting-to-sync count
          */
         post: operations["events.sync"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Active field devices per workspace for a `month` (YYYY-MM, default this month), with the
+         *     closed statement where there is one
+         */
+        get: operations["admin.usage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Closed months, newest first, with the open month's live count under `current` */
+        get: operations["usage.index"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1208,6 +1576,94 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/admin/commodity-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Starter commodities a new workspace can be set up with */
+        get: operations["admin.commodity-templates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/workspaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Client workspaces, newest first. Search by name or slug with `search`; filter by `status` */
+        get: operations["admin.workspaces.index"];
+        put?: never;
+        /** Set up a client workspace: its starter commodity, profiles and first admin */
+        post: operations["admin.workspaces.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/workspaces/{workspace}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin.workspaces.show"];
+        put: operations["admin.workspaces.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/workspaces/{workspace}/profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enable a destination profile in a workspace and add the dictionary keys it reads */
+        post: operations["admin.workspaces.profiles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["workspace.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Rename the workspace, pick the profile lots are checked against, or turn the storefront
+         *     crate lookup on or off. Only platform admins change a workspace's status
+         */
+        patch: operations["workspace.update"];
         trace?: never;
     };
 }
@@ -1359,6 +1815,15 @@ export interface components {
          * @enum {string}
          */
         CaptureMethod: "gps" | "map_drawn" | "imported";
+        /** CommodityTemplateCollection */
+        CommodityTemplateCollection: components["schemas"]["CommodityTemplateResource"][];
+        /** CommodityTemplateResource */
+        CommodityTemplateResource: {
+            key: string;
+            name: string;
+            unit: string;
+            dictionary_keys: string;
+        };
         /** CommodityTypeCollection */
         CommodityTypeCollection: components["schemas"]["CommodityTypeResource"][];
         /** CommodityTypeResource */
@@ -1374,6 +1839,31 @@ export interface components {
         /** ConfigurationResource */
         ConfigurationResource: {
             [key: string]: unknown;
+        };
+        /** ContentTemplateCollection */
+        ContentTemplateCollection: components["schemas"]["ContentTemplateResource"][];
+        /** ContentTemplateResource */
+        ContentTemplateResource: {
+            key: string;
+            label: string;
+            description: string;
+            /** @description Shown on public pages, readable without signing in. */
+            public: boolean;
+            /** @description Placeholders text fields may use, written as :name. @var list<string> */
+            args: string[];
+            fields: {
+                name: string;
+                label: string;
+                /** @enum {string} */
+                kind: "text" | "image";
+                max: number | null;
+                default: string | null;
+                value: string | null;
+                custom: boolean;
+                image_url: string | null;
+            }[];
+            /** Format: date-time */
+            updated_at: string | null;
         };
         /**
          * CustodyModel
@@ -1698,6 +2188,25 @@ export interface components {
             };
             privacy_note: string;
         };
+        /**
+         * InviteKind
+         * @description How a sign-up invite reaches people: one email address, or a code shared with several.
+         * @enum {string}
+         */
+        InviteKind: "email" | "code";
+        /** InviteLookupResource */
+        InviteLookupResource: {
+            code: string;
+            kind: components["schemas"]["InviteKind"];
+            email: string | null;
+            expires_at: string | null;
+            workspace: string | null;
+        };
+        /**
+         * InviteStatus
+         * @enum {string}
+         */
+        InviteStatus: "active" | "used" | "expired" | "revoked";
         /** LabelRangeResource */
         LabelRangeResource: {
             prefix: string;
@@ -1758,16 +2267,24 @@ export interface components {
         NotificationTemplateCollection: components["schemas"]["NotificationTemplateResource"][];
         /** NotificationTemplateResource */
         NotificationTemplateResource: {
-            id: number;
             key: string;
-            subject: string;
-            plain: string;
-            html: string;
-            args: {
-                [key: string]: string;
+            label: string;
+            channels: ("mail" | "sms")[];
+            /** @description Placeholders the wording may use, written as :name. @var list<string> */
+            args: string[];
+            subject: string | null;
+            /** @description Markdown, rendered into the standard email layout. A paragraph that is only a link becomes a button. */
+            body: string | null;
+            sms: string | null;
+            custom: boolean;
+            custom_fields: ("subject" | "body" | "sms")[];
+            defaults: {
+                subject: string | null;
+                body: string | null;
+                sms: string | null;
             };
-            active: boolean;
-            allowed: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
         };
         /** OriginCollection */
         OriginCollection: components["schemas"]["OriginResource"][];
@@ -1855,6 +2372,10 @@ export interface components {
             }[];
             privacy_note: string;
         };
+        /** PublicTemplateResource */
+        PublicTemplateResource: {
+            [key: string]: string;
+        };
         /** RegistrationStatusResource */
         RegistrationStatusResource: {
             open: boolean;
@@ -1864,6 +2385,29 @@ export interface components {
          * @enum {string}
          */
         RunStatus: "met" | "gaps";
+        /** SignupInviteCollection */
+        SignupInviteCollection: components["schemas"]["SignupInviteResource"][];
+        /** SignupInviteResource */
+        SignupInviteResource: {
+            id: number;
+            kind: components["schemas"]["InviteKind"];
+            email: string | null;
+            code: string;
+            batch: string | null;
+            status: components["schemas"]["InviteStatus"];
+            max_uses: number;
+            uses: number;
+            expires_at: string | null;
+            workspace: {
+                id: string;
+                name: string;
+            } | null;
+            access_level: components["schemas"]["AccessLevel"] | null;
+            invited_by?: string | null;
+            sent_at: string | null;
+            revoked_at: string | null;
+            created_at: string;
+        };
         /** SiteCollection */
         SiteCollection: components["schemas"]["SiteResource"][];
         /**
@@ -1910,6 +2454,17 @@ export interface components {
              */
             event_id?: string | null;
         };
+        /** StoreCommodityRequest */
+        StoreCommodityRequest: {
+            key: string;
+            name: string;
+            /** @description Counting unit, such as kg or crate. Fixed once batches use it. */
+            unit: string;
+            pieces_per_unit?: number | null;
+            piece_name?: string | null;
+            grades?: string[];
+            stages: ("origin" | "production" | "harvest" | "aggregation" | "storage" | "processing" | "distribution" | "buyer")[];
+        };
         /** StoreDictionaryKeyRequest */
         StoreDictionaryKeyRequest: {
             key: string;
@@ -1920,6 +2475,15 @@ export interface components {
             options?: string[];
             subjects: components["schemas"]["FactSubject"][];
             help?: string | null;
+        };
+        /** StoreEmailInvitesRequest */
+        StoreEmailInvitesRequest: {
+            /** Format: date-time */
+            expires_at?: string | null;
+            /** Format: uuid */
+            workspace_id?: string | null;
+            access_level?: components["schemas"]["AccessLevel"] | null;
+            emails: string[];
         };
         /**
          * StoreEventRequest
@@ -1952,6 +2516,16 @@ export interface components {
             /** Format: uuid */
             evidence_id?: string | null;
         };
+        /** StoreInviteCodesRequest */
+        StoreInviteCodesRequest: {
+            /** Format: date-time */
+            expires_at?: string | null;
+            /** Format: uuid */
+            workspace_id?: string | null;
+            access_level?: components["schemas"]["AccessLevel"] | null;
+            count: number;
+            max_uses: number;
+        };
         /** StoreMemberRequest */
         StoreMemberRequest: {
             /** Format: email */
@@ -1982,6 +2556,80 @@ export interface components {
             name: string;
             kind: components["schemas"]["SiteKind"];
         };
+        /** StoreWorkspaceRequest */
+        StoreWorkspaceRequest: {
+            name: string;
+            slug: string;
+            /**
+             * @description Key from GET /admin/commodity-templates.
+             * @enum {string}
+             */
+            commodity: "eggs" | "maize";
+            /** @description Profile slugs to enable. The first becomes the active profile. */
+            profiles: string[];
+            public_lookup?: boolean;
+            admin: {
+                /** Format: email */
+                email?: string | null;
+                phone?: string | null;
+                firstname: string;
+                lastname?: string | null;
+            };
+        };
+        /** SubmissionCollection */
+        SubmissionCollection: components["schemas"]["SubmissionResource"][];
+        /** SubmissionPathwayCollection */
+        SubmissionPathwayCollection: components["schemas"]["SubmissionPathwayResource"][];
+        /** SubmissionPathwayResource */
+        SubmissionPathwayResource: {
+            pathway: string;
+            label: string;
+            environments: string[];
+            configured: boolean;
+            environment: string | null;
+            /** @description Names of the inputs a filing takes. @var list<string> */
+            inputs: unknown[];
+            updated_at: string | null;
+        };
+        /** SubmissionResource */
+        SubmissionResource: {
+            id: string;
+            document_id: string;
+            document_number?: string;
+            pathway: string;
+            environment: string;
+            status: components["schemas"]["SubmissionStatus"];
+            /** @description The authority's id for the filing, such as the TRACES DDS identifier. */
+            external_id: string | null;
+            reference_number: string | null;
+            verification_number: string | null;
+            /** @description The authority's message, or why sending failed. */
+            detail: string | null;
+            attempts: number;
+            inputs: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            submitted_at: string | null;
+            /** Format: date-time */
+            checked_at: string | null;
+            /** Format: date-time */
+            created_at: string | null;
+        };
+        /**
+         * SubmissionStatus
+         * @description Where a document stands with the authority it was filed with.
+         *     | |
+         *     |---|
+         *     | `queued` <br/> Waiting for the queue worker to send it. |
+         *     | `submitted` <br/> Accepted for processing; the authority has not issued its reference yet. |
+         *     | `available` <br/> Registered, with a reference number later shipments can cite. |
+         *     | `rejected` <br/>  |
+         *     | `withdrawn` <br/>  |
+         *     | `failed` <br/> Not sent: bad credentials, a refused request or the service unreachable. Can be retried. |
+         * @enum {string}
+         */
+        SubmissionStatus: "queued" | "submitted" | "available" | "rejected" | "withdrawn" | "failed";
         /** SyncResultResource */
         SyncResultResource: {
             results: string;
@@ -2050,6 +2698,38 @@ export interface components {
             /** Format: uuid */
             site_id?: string | null;
             discloses_name_publicly?: boolean;
+        };
+        /** UpdateDictionaryKeyRequest */
+        UpdateDictionaryKeyRequest: {
+            label?: string;
+            group?: string;
+            unit?: string | null;
+            /** @description For enum keys. Options can be added, never removed. */
+            options?: string[];
+            help?: string | null;
+        };
+        /** UpdateWorkspaceRequest */
+        UpdateWorkspaceRequest: {
+            name?: string;
+            /** @description Must be one of the workspace's enabled profiles. */
+            active_profile?: string;
+            public_lookup?: boolean;
+            /** @description Platform admins only. A suspended workspace's members can't open it. */
+            status?: components["schemas"]["TenantStatus"];
+        };
+        /** UsageCollection */
+        UsageCollection: components["schemas"]["UsageResource"][];
+        /** UsageResource */
+        UsageResource: {
+            workspace?: components["schemas"]["WorkspaceResource"];
+            /** @description First day of the month. */
+            month: string;
+            active_devices: string;
+            closed: boolean;
+            rate: string | null;
+            currency: string | null;
+            amount: string | null;
+            closed_at: string | null;
         };
         /** UserCollection */
         UserCollection: components["schemas"]["UserResource"][];
@@ -2135,6 +2815,24 @@ export interface components {
          * @enum {string}
          */
         VerificationStatus: "unverified" | "verified" | "rejected";
+        /** WorkspaceCollection */
+        WorkspaceCollection: components["schemas"]["WorkspaceResource"][];
+        /** WorkspaceResource */
+        WorkspaceResource: {
+            id: string;
+            name: string;
+            slug: string;
+            status: components["schemas"]["TenantStatus"];
+            /** @description Starter commodity template the workspace was set up with. */
+            commodity: string | null;
+            /** @description Slug of the profile lots are checked against by default. */
+            active_profile: string | null;
+            enabled_profiles: string[];
+            /** @description Whether the storefront crate lookup answers for this workspace. */
+            public_lookup: boolean;
+            /** Format: date-time */
+            created_at: string | null;
+        };
     };
     responses: {
         /** @description Unauthenticated */
@@ -3131,6 +3829,74 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
         };
     };
+    "commodities.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreCommodityRequest"];
+            };
+        };
+        responses: {
+            /** @description `CommodityTypeResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CommodityTypeResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "commodities.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The commodity key */
+                commodity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreCommodityRequest"];
+            };
+        };
+        responses: {
+            /** @description `CommodityTypeResource` */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CommodityTypeResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "configurations.index": {
         parameters: {
             query?: {
@@ -3175,6 +3941,8 @@ export interface operations {
                     query_timeout?: number | null;
                     ops_alert_emails?: string | null;
                     ops_alert_phones?: string | null;
+                    billing_device_rate?: number | null;
+                    billing_currency?: string | null;
                     /** @default false */
                     group?: boolean;
                 };
@@ -3220,6 +3988,223 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["ConfigurationResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "admin.templates.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `ContentTemplateCollection` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ContentTemplateCollection"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "admin.templates.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `ContentTemplateResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ContentTemplateResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "admin.templates.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `ContentTemplateResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ContentTemplateResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "admin.templates.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    fields: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description `ContentTemplateResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ContentTemplateResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.templates.images.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template: string;
+                field: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Cache-Control"?: "private, max-age=60";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["NotFoundHttpException"];
+        };
+    };
+    "admin.templates.images.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template: string;
+                field: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description Maximum file size: 2048 kilobytes.
+                     */
+                    image: string;
+                };
+            };
+        };
+        responses: {
+            /** @description `ContentTemplateResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ContentTemplateResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.templates.images.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template: string;
+                field: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `ContentTemplateResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ContentTemplateResource"];
                         /** @constant */
                         status: "success";
                         status_code: number;
@@ -3330,6 +4315,42 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "data-dictionary.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The dictionary key key */
+                dictionaryKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateDictionaryKeyRequest"];
+            };
+        };
+        responses: {
+            /** @description `DictionaryKeyResource` */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DictionaryKeyResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
         };
     };
@@ -4145,8 +5166,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The template ID */
-                template: number;
+                template: string;
             };
             cookie?: never;
         };
@@ -4168,7 +5188,6 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
-            404: components["responses"]["ModelNotFoundException"];
         };
     };
     "templates.update": {
@@ -4176,16 +5195,16 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The template ID */
-                template: number;
+                template: string;
             };
             cookie?: never;
         };
         requestBody?: {
             content: {
                 "application/json": {
-                    /** @default false */
-                    active?: boolean;
+                    subject?: string | null;
+                    body?: string | null;
+                    sms?: string | null;
                 };
             };
         };
@@ -4206,7 +5225,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
-            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "templates.destroy": {
@@ -4214,8 +5233,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The template ID */
-                template: number;
+                template: string;
             };
             cookie?: never;
         };
@@ -4237,7 +5255,6 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
-            404: components["responses"]["ModelNotFoundException"];
         };
     };
     "origins.index": {
@@ -4597,6 +5614,47 @@ export interface operations {
             };
         };
     };
+    "public.templates.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `PublicTemplateResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PublicTemplateResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
+                };
+            };
+            404: components["responses"]["NotFoundHttpException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "register.status": {
         parameters: {
             query?: never;
@@ -4633,6 +5691,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    invite?: string | null;
                     name?: string;
                     /** Format: email */
                     email?: string;
@@ -4686,6 +5745,47 @@ export interface operations {
             };
         };
     };
+    "register.invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `InviteLookupResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InviteLookupResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "register.preflight": {
         parameters: {
             query?: never;
@@ -4711,6 +5811,184 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "admin.invites.index": {
+        parameters: {
+            query?: {
+                kind?: components["schemas"]["InviteKind"] | null;
+                status?: components["schemas"]["InviteStatus"] | null;
+                batch?: string | null;
+                search?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `SignupInviteResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SignupInviteCollection"];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            to: number | null;
+                            from: number | null;
+                            total: number;
+                            per_page: number;
+                            last_page: number;
+                            current_page: number;
+                        };
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.invites.emails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreEmailInvitesRequest"];
+            };
+        };
+        responses: {
+            /** @description `SignupInviteCollection` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SignupInviteCollection"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                        registered: string[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.invites.codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreInviteCodesRequest"];
+            };
+        };
+        responses: {
+            /** @description `SignupInviteCollection` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SignupInviteCollection"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                        batch: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.invites.revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ids: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description `SignupInviteCollection` */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SignupInviteCollection"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.invites.resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The invite ID */
+                invite: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `SignupInviteResource` */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SignupInviteResource"] & Record<string, never>;
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
         };
     };
     "sites.index": {
@@ -4786,6 +6064,261 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "submissions.index": {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["SubmissionStatus"] | null;
+                document_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `SubmissionResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SubmissionCollection"];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            to: number | null;
+                            from: number | null;
+                            total: number;
+                            per_page: number;
+                            last_page: number;
+                            current_page: number;
+                        };
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "submissions.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The submission ID */
+                submission: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `SubmissionResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SubmissionResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "submissions.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The document ID */
+                document: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    activity_type: "IMPORT" | "EXPORT" | "DOMESTIC";
+                    country_of_activity?: string | null;
+                    border_cross_country?: string | null;
+                    description_of_goods?: string | null;
+                    net_weight_kg?: number | null;
+                    geolocation_confidential?: boolean;
+                    comment?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description `SubmissionResource` */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SubmissionResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "submissions.retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The submission ID */
+                submission: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `SubmissionResource` */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SubmissionResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "submissions.check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The submission ID */
+                submission: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `SubmissionResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SubmissionResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "submission-credentials.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `SubmissionPathwayResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SubmissionPathwayCollection"];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            to: number | null;
+                            from: number | null;
+                            total: number;
+                            per_page: number;
+                            last_page: number;
+                            current_page: number;
+                        };
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "submission-credentials.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pathway: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `SubmissionPathwayResource` */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SubmissionPathwayResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["NotFoundHttpException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "sync.bootstrap": {
         parameters: {
             query?: {
@@ -4853,6 +6386,92 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.usage": {
+        parameters: {
+            query?: {
+                month?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `UsageResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["UsageCollection"];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            to: number | null;
+                            from: number | null;
+                            total: number;
+                            per_page: number;
+                            last_page: number;
+                            current_page: number;
+                        };
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "usage.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `UsageResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["UsageCollection"];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            to: number | null;
+                            from: number | null;
+                            total: number;
+                            per_page: number;
+                            last_page: number;
+                            current_page: number;
+                        };
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                        current: components["schemas"]["UsageResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
         };
     };
     "users.index": {
@@ -5001,7 +6620,7 @@ export interface operations {
                     /** @enum {string|null} */
                     type?: "user" | "admin" | "..." | null;
                     roles?: ("super-admin" | "admin" | "manager" | "support" | "user")[];
-                    permissions?: ("dashboard" | "transactions" | "manage-users" | "manage-admins" | "configuration" | "manage-configuration" | "users.user" | "users.list" | "users.create" | "users.update" | "users.delete" | "notifications-temps")[];
+                    permissions?: ("dashboard" | "transactions" | "manage-users" | "manage-admins" | "configuration" | "manage-configuration" | "users.user" | "users.list" | "users.create" | "users.update" | "users.delete" | "notifications-temps" | "content-templates" | "manage-workspaces")[];
                     password_confirmation?: string | null;
                 };
             };
@@ -5326,6 +6945,285 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "admin.commodity-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `CommodityTemplateResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CommodityTemplateCollection"];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            to: number | null;
+                            from: number | null;
+                            total: number;
+                            per_page: number;
+                            last_page: number;
+                            current_page: number;
+                        };
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "admin.workspaces.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `WorkspaceResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["WorkspaceCollection"];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            to: number | null;
+                            from: number | null;
+                            total: number;
+                            per_page: number;
+                            last_page: number;
+                            current_page: number;
+                        };
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "admin.workspaces.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreWorkspaceRequest"];
+            };
+        };
+        responses: {
+            /** @description `WorkspaceResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["WorkspaceResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.workspaces.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The workspace ID */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `WorkspaceResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["WorkspaceResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "admin.workspaces.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The workspace ID */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateWorkspaceRequest"];
+            };
+        };
+        responses: {
+            /** @description `WorkspaceResource` */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["WorkspaceResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.workspaces.profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The workspace ID */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    profile: string;
+                    active?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description `WorkspaceResource` */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["WorkspaceResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "workspace.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `WorkspaceResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["WorkspaceResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "workspace.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateWorkspaceRequest"];
+            };
+        };
+        responses: {
+            /** @description `WorkspaceResource` */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["WorkspaceResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
 }

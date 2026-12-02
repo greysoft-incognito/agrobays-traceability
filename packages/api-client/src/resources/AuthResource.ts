@@ -1,4 +1,4 @@
-import type { LoginRequest, LoginResponse, NewAccount, Registration, RegistrationStatus, User } from '../types';
+import type { InviteLookup, LoginRequest, LoginResponse, NewAccount, Registration, RegistrationStatus, User } from '../types';
 import { Resource } from './Resource';
 
 export class AuthResource extends Resource {
@@ -8,6 +8,11 @@ export class AuthResource extends Resource {
 
   registrationStatus(): Promise<RegistrationStatus> {
     return this.http.get('/auth/register/status');
+  }
+
+  /** Checks an invite code or emailed link; fails with a validation error when it no longer works. */
+  invite(code: string): Promise<InviteLookup> {
+    return this.http.get(`/auth/invites/${encodeURIComponent(code)}`);
   }
 
   async register(account: NewAccount): Promise<Registration> {

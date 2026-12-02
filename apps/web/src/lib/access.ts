@@ -33,6 +33,11 @@ export class AccessPolicy {
     return this.level === 'client_admin';
   }
 
+  /** Invites people to sign up by email or with codes, even while sign-ups are closed. */
+  get canInviteSignups(): boolean {
+    return this.platformAdmin;
+  }
+
   /** Sets up client workspaces and suspends or reopens them. */
   get canManageWorkspaces(): boolean {
     return this.platformAdmin;

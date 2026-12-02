@@ -1,4 +1,5 @@
 import type {
+  SignupInvite,
   AccessLevel,
   Fact,
   Site,
@@ -1273,3 +1274,50 @@ export const samplePhoto = {
   base64: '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',
 };
 
+
+const kano = { id: '0193a1c2-0000-7000-8000-000000000002', name: 'Kano Grain Aggregators' };
+const eggs = { id: '0193a1c2-0000-7000-8000-000000000001', name: 'Eggs@Agrobays' };
+
+export const signupInvites: SignupInvite[] = [
+  ['amina.yusuf@kanograin.ng', 'active', kano, 'operator', '2026-12-01T10:12:00+01:00'],
+  ['bala.musa@kanograin.ng', 'used', kano, 'producer', '2026-11-28T15:40:00+01:00'],
+  ['chioma.eze@freshfarms.ng', 'active', null, null, '2026-11-27T09:05:00+01:00'],
+  ['dayo.adeyemi@eggsagrobays.com', 'expired', eggs, 'client_admin', '2026-11-10T08:30:00+01:00'],
+  ['emeka.obi@coldchain.ng', 'revoked', null, null, '2026-11-05T12:00:00+01:00'],
+].map(([email, status, workspace, level, created], index) => ({
+  id: 100 + index,
+  kind: 'email' as const,
+  email: email as string,
+  code: `EMAILTOKEN${index}ABCDEFGHJKLMN`,
+  batch: null,
+  status: status as SignupInvite['status'],
+  max_uses: 1,
+  uses: status === 'used' ? 1 : 0,
+  expires_at: status === 'expired' ? '2026-11-24T08:30:00+01:00' : '2026-12-15T10:12:00+01:00',
+  workspace: workspace as SignupInvite['workspace'],
+  access_level: level as SignupInvite['access_level'],
+  invited_by: 'Obi Agrobays',
+  sent_at: created as string,
+  revoked_at: status === 'revoked' ? '2026-11-06T09:00:00+01:00' : null,
+  created_at: created as string,
+}));
+
+signupInvites.push(
+  ...['KTN4QW7RZP', 'M8XH2CJVLA', 'P3RD9GFUYE'].map((code, index) => ({
+    id: 200 + index,
+    kind: 'code' as const,
+    email: null,
+    code,
+    batch: '0193b7a0-1111-7000-8000-00000000c0de',
+    status: (index === 2 ? 'used' : 'active') as SignupInvite['status'],
+    max_uses: index === 0 ? 25 : 10,
+    uses: index === 0 ? 7 : index === 2 ? 10 : 2,
+    expires_at: '2027-01-31T23:59:00+01:00',
+    workspace: kano,
+    access_level: 'producer' as const,
+    invited_by: 'Obi Agrobays',
+    sent_at: null,
+    revoked_at: null,
+    created_at: '2026-11-30T16:20:00+01:00',
+  })),
+);
