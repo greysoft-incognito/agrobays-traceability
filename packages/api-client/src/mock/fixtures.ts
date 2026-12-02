@@ -1,4 +1,5 @@
 import type {
+  AccessLevel,
   AccessLogEntry,
   AttentionItem,
   ConfigurationEntry,
@@ -796,6 +797,15 @@ export const dictionary: DictionaryKey[] = [
   { key: 'storage.temperature_c', label: 'Storage temperature', value_type: 'number', owner: 'tenant', group: 'Storage', unit: '°C', options: [], subjects: ['batch'], help: null },
   { key: 'flock.id', label: 'Flock', value_type: 'string', owner: 'tenant', group: 'Production', unit: null, options: [], subjects: ['batch'], help: null },
 ];
+
+export const accessLevels: AccessLevel[] = ['producer', 'client_admin', 'buyer_auditor', 'operator'];
+
+export const roleLabels: Record<AccessLevel, string> = {
+  producer: 'Producer',
+  client_admin: 'Client admin',
+  buyer_auditor: 'Buyer or auditor',
+  operator: 'Operator',
+};
 
 export const members: Member[] = [
   { id: '1', name: 'Obi', initials: 'OB', email: 'obi@agrobays.test', phone: null, last_seen_at: '2026-11-28T09:30:00+01:00', devices_label: '2 devices', access_level: 'client_admin', role_label: 'Owner', status: 'active' },

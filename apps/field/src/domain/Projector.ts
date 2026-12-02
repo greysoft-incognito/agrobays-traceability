@@ -215,6 +215,22 @@ export class Projector {
         await tasks.completeFor('dispatch', p.dispatch_code);
         break;
       }
+
+      case 'crate.assigned': {
+        const p = payload as EventPayloads['crate.assigned'];
+        const crate = await batches.find(p.crate_code);
+
+        if (crate) {
+          await batches.upsert({
+            ...crate,
+            stage: 'buyer',
+            status: 'dispatched',
+            meta: { ...crate.meta, holder: p.buyer_id, delivered_at: p.received_at ?? at },
+            updated_at: at,
+          });
+        }
+        break;
+      }
     }
   }
 
@@ -277,6 +293,18 @@ export class Projector {
           'consumed',
           at,
         );
+        break;
+      }
+
+      case 'crate.assigned': {
+        const p = payload as EventPayloads['crate.assigned'];
+        const crate = await batches.find(p.crate_code);
+
+        if (crate) {
+          const { holder: _holder, delivered_at: _deliveredAt, ...meta } = crate.meta;
+
+          await batches.upsert({ ...crate, stage: 'distribution', meta, updated_at: at });
+        }
         break;
       }
 

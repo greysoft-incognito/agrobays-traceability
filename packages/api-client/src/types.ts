@@ -162,6 +162,8 @@ export type ProfileVersion = Schemas['ProfileVersionResource'];
 export type DictionaryKey = Schemas['DictionaryKeyResource'];
 
 export type Member = Schemas['MemberResource'];
+
+export type NewMember = Schemas['StoreMemberRequest'];
 export type AccessChannel = Schemas['AccessChannel'];
 
 export type AccessLogEntry = Schemas['AccessLogResource'];

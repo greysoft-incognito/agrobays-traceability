@@ -18,6 +18,16 @@ export class AccessPolicy {
     return this.platformAdmin;
   }
 
+  /** Reads the member list and the access log. */
+  get canSeeAccess(): boolean {
+    return this.isStaff;
+  }
+
+  /** Invites members, changes their access level and removes them. */
+  get canManageMembers(): boolean {
+    return this.level === 'client_admin';
+  }
+
   /** Runs validation, reads lot results and issues certificates. */
   get canValidate(): boolean {
     return this.isStaff;

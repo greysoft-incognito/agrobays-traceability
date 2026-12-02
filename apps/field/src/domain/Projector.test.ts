@@ -138,4 +138,47 @@ describe('Projector', () => {
     expect(batches.rows.get('AB-27')?.status).toBe('open');
     expect(batches.rows.get('AB-28')?.status).toBe('consumed');
   });
+
+  it('records the buyer on a crate and clears it when the handover is corrected away', async () => {
+    const { batches, recorded, projector } = setup();
+    const crate: Batch = {
+      ...graded,
+      code: 'AB-1',
+      kind: 'crate',
+      quantity: 1,
+      stage: 'distribution',
+      status: 'dispatched',
+      parents: ['G-0414-A'],
+    };
+    const handover = event('e1', 'crate.assigned', {
+      crate_code: 'AB-1',
+      buyer_id: 'ACT-0102',
+      received_at: '2026-12-01T09:00:00.000Z',
+    });
+
+    await batches.upsert(crate);
+    recorded.set('e1', handover);
+    await projector.apply(handover);
+
+    expect(batches.rows.get('AB-1')).toMatchObject({
+      stage: 'buyer',
+      meta: { holder: 'ACT-0102', delivered_at: '2026-12-01T09:00:00.000Z' },
+    });
+
+    await projector.apply(
+      event(
+        'e2',
+        'entry.corrected',
+        {
+          reason: 'other',
+          note: null,
+          original_type: 'crate.assigned',
+          corrected: { crate_code: 'AB-1', buyer_id: 'ACT-0200', received_at: null },
+        },
+        'e1',
+      ),
+    );
+
+    expect(batches.rows.get('AB-1')?.meta).toMatchObject({ holder: 'ACT-0200' });
+  });
 });

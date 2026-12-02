@@ -1,33 +1,23 @@
 import type { AccessLevel, AccessLogEntry, Member } from '@agrobays/api-client';
-import { Button, Card, Chip, PageHeader, cn } from '@agrobays/ui/web';
-import {
-  Ban,
-  Building2,
-  Eye,
-  FileCheck2,
-  Globe,
-  ShieldCheck,
-  Sprout,
-  UserPlus,
-  type LucideIcon,
-} from 'lucide-react';
+import { Card, Chip, PageHeader, buttonClasses, cn } from '@agrobays/ui/web';
+import { Ban, Eye, FileCheck2, Globe, UserPlus, type LucideIcon } from 'lucide-react';
 import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
+import { accessLevels } from '@/components/access/accessLevels';
+import { MemberControls } from '@/components/access/MemberControls';
 import { Pagination } from '@/components/common/Pagination';
 import { SectionHeading } from '@/components/common/SectionHeading';
 import { Block, PageHeaderSkeleton, PanelSkeleton } from '@/components/common/Skeletons';
-import { api, guard } from '@/lib/api';
+import { FormAlert } from '@/components/forms/Field';
+import { AccessPolicy } from '@/lib/access';
+import { api, currentUser, guard } from '@/lib/api';
 import { dayTime } from '@/lib/format';
 import { accessLevelLabels } from '@/lib/labels';
+import { routes } from '@/lib/routes';
 
 export const metadata: Metadata = { title: 'Access and workspace' };
-
-const levels: { level: AccessLevel; scope: string; icon: LucideIcon; tone: string }[] = [
-  { level: 'producer', scope: 'Only the records they submitted', icon: Sprout, tone: 'bg-success-bg text-success-ink' },
-  { level: 'client_admin', scope: 'Everything inside this workspace', icon: Building2, tone: 'bg-info-bg text-info-ink' },
-  { level: 'buyer_auditor', scope: 'Location and commodity data; producers as pseudonyms', icon: Eye, tone: 'bg-warning-bg text-warning-ink' },
-  { level: 'operator', scope: 'All workspaces, every access logged', icon: ShieldCheck, tone: 'bg-lime text-forest' },
-];
 
 const memberStatus: Record<Member['status'], { label: string; tone: 'success' | 'warning' | 'neutral' }> = {
   active: { label: 'Active', tone: 'success' },
@@ -68,7 +58,16 @@ export default function AccessPage({ searchParams }: PageProps<'/access'>) {
 async function Access({ searchParams }: Pick<PageProps<'/access'>, 'searchParams'>) {
   const query = await searchParams;
   const membersPage = Math.max(Number(query.members) || 1, 1);
+  const added = typeof query.added === 'string' ? query.added : null;
   const client = await api();
+  const user = await currentUser();
+  const policy = AccessPolicy.for(user);
+
+  if (!policy.canSeeAccess) {
+    notFound();
+  }
+
+  const manages = policy.canManageMembers;
   const [members, log] = await Promise.all([
     guard(client.workspace.members({ page: membersPage, per_page: 25 })),
     guard(client.workspace.accessLog({ per_page: 20 })),
@@ -80,14 +79,24 @@ async function Access({ searchParams }: Pick<PageProps<'/access'>, 'searchParams
         eyebrow="Multi-tenant workspace · access and privacy layer"
         title="Access and workspace"
         actions={
-          <Button icon={<UserPlus size={18} />} disabled title="Invitations arrive with the API's member endpoints">
-            Invite member
-          </Button>
+          manages ? (
+            <Link href={routes.inviteMember} className={buttonClasses('primary')}>
+              <UserPlus aria-hidden="true" size={18} className="text-lime" />
+              Invite member
+            </Link>
+          ) : null
         }
       />
 
+      {added ? (
+        <FormAlert tone="success">
+          {added} is now a member. They sign in with a code sent to their phone, or reset their
+          password from the sign-in page.
+        </FormAlert>
+      ) : null}
+
       <section aria-label="Access levels" className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-5">
-        {levels.map(({ level, scope, icon: Icon, tone }) => {
+        {accessLevels.map(({ value: level, detail: scope, icon: Icon, tone }) => {
           const dark = level === 'operator';
 
           return (
@@ -107,14 +116,19 @@ async function Access({ searchParams }: Pick<PageProps<'/access'>, 'searchParams
           <h2 id="members-h" className="m-0 mx-3.5 mt-1 mb-3 text-lg font-bold">
             Members · {members.meta.total}
           </h2>
-          <ul className="m-0 flex min-w-[520px] list-none flex-col gap-0.5 p-0">
+          <ul className="m-0 flex min-w-[600px] list-none flex-col gap-0.5 p-0">
             {members.data.map((member) => {
               const status = memberStatus[member.status];
 
               return (
                 <li
                   key={member.id}
-                  className="grid grid-cols-[44px_minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1.3fr)_auto] items-center gap-4 rounded-2xl px-3.5 py-3 hover:bg-subtle"
+                  className={cn(
+                    'grid items-center gap-4 rounded-2xl px-3.5 py-3 hover:bg-subtle',
+                    manages
+                      ? 'grid-cols-[44px_minmax(0,2fr)_minmax(200px,1.4fr)_minmax(0,1.1fr)_auto]'
+                      : 'grid-cols-[44px_minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1.3fr)_auto]',
+                  )}
                 >
                   <span
                     aria-hidden="true"
@@ -129,7 +143,14 @@ async function Access({ searchParams }: Pick<PageProps<'/access'>, 'searchParams
                     <span className="truncate text-[15px] font-bold">{member.name}</span>
                     <span className="text-xs text-muted">{member.devices_label}</span>
                   </div>
-                  <span className="text-[13px]">{accessLevelLabels[member.access_level]}</span>
+                  {manages && member.id !== String(user.id) ? (
+                    <MemberControls id={member.id} name={member.name} level={member.access_level} />
+                  ) : (
+                    <span className="text-[13px]">
+                      {accessLevelLabels[member.access_level]}
+                      {member.id === String(user.id) ? <span className="text-muted"> · you</span> : null}
+                    </span>
+                  )}
                   <span className="text-[13px] text-muted">{member.role_label}</span>
                   <Chip tone={status.tone}>{status.label}</Chip>
                 </li>
