@@ -8,6 +8,8 @@ import type {
   ConfigurationEntry,
   ApiActor,
   ApiOrigin,
+  Commodity,
+  CommodityTemplate,
   DashboardSummary,
   DictionaryKey,
   DocumentField,
@@ -22,6 +24,7 @@ import type {
   TraceEvent,
   User,
   ValidationRun,
+  Workspace,
 } from '../types';
 
 /** Sample Eggs@Agrobays workspace used until the API is live. */
@@ -793,6 +796,13 @@ export const profileVersions: ProfileVersion[] = [
 
 export const dictionary: DictionaryKey[] = [
   { key: 'harvest.collected_at', label: 'Collection date', value_type: 'date', owner: 'core', group: 'Harvest', unit: null, options: [], subjects: ['batch'], help: null },
+  { key: 'egg.grade', label: 'Egg grade', value_type: 'enum', owner: 'core', group: 'Grading', unit: null, options: ['A', 'B', 'reject'], subjects: ['batch'], help: null },
+  { key: 'egg.cracked_count', label: 'Cracked eggs', value_type: 'number', owner: 'core', group: 'Grading', unit: null, options: [], subjects: ['batch'], help: null },
+  { key: 'hygiene.result', label: 'Hygiene result', value_type: 'enum', owner: 'core', group: 'Hygiene', unit: null, options: ['pass', 'fail'], subjects: ['batch'], help: null },
+  { key: 'hygiene.inspector', label: 'Hygiene inspector', value_type: 'string', owner: 'core', group: 'Hygiene', unit: null, options: [], subjects: ['batch'], help: null },
+  { key: 'storage.temperature_c', label: 'Storage temperature', value_type: 'number', owner: 'core', group: 'Storage', unit: '°C', options: [], subjects: ['batch'], help: null },
+  { key: 'flock.id', label: 'Flock', value_type: 'string', owner: 'core', group: 'Production', unit: null, options: [], subjects: ['batch'], help: null },
+  { key: 'eudr.plot_area_ha', label: 'Plot area', value_type: 'number', owner: 'eu-deforestation', group: 'EU Deforestation', unit: 'ha', options: [], subjects: ['origin'], help: 'Read by the EU Deforestation profile.' },
   { key: 'egg.grade', label: 'Egg grade', value_type: 'enum', owner: 'tenant', group: 'Grading', unit: null, options: ['A', 'B', 'reject'], subjects: ['batch'], help: null },
   { key: 'egg.cracked_count', label: 'Cracked eggs', value_type: 'number', owner: 'tenant', group: 'Grading', unit: null, options: [], subjects: ['batch'], help: null },
   { key: 'hygiene.result', label: 'Hygiene result', value_type: 'enum', owner: 'tenant', group: 'Hygiene', unit: null, options: ['pass', 'fail'], subjects: ['batch'], help: null },
@@ -995,6 +1005,59 @@ export const configurations: ConfigurationEntry[] = [
     hint: 'Three-letter currency code for monthly statements.',
     max: null,
     choices: [],
+  },
+];
+
+export const commodityTemplates: CommodityTemplate[] = [
+  { key: 'eggs', name: 'Table eggs', unit: 'crate', dictionary_keys: '18' },
+  { key: 'maize', name: 'Maize', unit: 'kg', dictionary_keys: '14' },
+];
+
+export const workspaces: Workspace[] = [
+  {
+    id: '0193a1c2-0000-7000-8000-000000000001',
+    name: 'Eggs@Agrobays',
+    slug: 'eggs-agrobays',
+    status: 'active',
+    commodity: 'eggs',
+    active_profile: 'domestic-movement',
+    enabled_profiles: ['domestic-movement'],
+    public_lookup: true,
+    created_at: '2026-11-01T09:00:00+01:00',
+  },
+  {
+    id: '0193a1c2-0000-7000-8000-000000000002',
+    name: 'Kano Grain Aggregators',
+    slug: 'kano-grain',
+    status: 'active',
+    commodity: 'maize',
+    active_profile: 'eu-deforestation',
+    enabled_profiles: ['eu-deforestation', 'domestic-movement'],
+    public_lookup: false,
+    created_at: '2026-11-20T11:30:00+01:00',
+  },
+  {
+    id: '0193a1c2-0000-7000-8000-000000000003',
+    name: 'Plateau Layers Pilot',
+    slug: 'plateau-layers',
+    status: 'suspended',
+    commodity: 'eggs',
+    active_profile: 'domestic-movement',
+    enabled_profiles: ['domestic-movement'],
+    public_lookup: false,
+    created_at: '2026-10-05T08:15:00+01:00',
+  },
+];
+
+export const commodities: Commodity[] = [
+  {
+    key: 'eggs',
+    name: 'Table eggs',
+    unit: 'crate',
+    pieces_per_unit: 30,
+    piece_name: 'egg',
+    grades: ['A', 'B', 'reject'],
+    stages: ['origin', 'production', 'harvest', 'aggregation', 'storage', 'processing', 'distribution', 'buyer'],
   },
 ];
 

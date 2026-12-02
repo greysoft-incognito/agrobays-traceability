@@ -23,6 +23,20 @@ export const routes = {
   inviteMember: '/access/invite',
   settings: (group?: string) => (group ? `/settings/${encodeURIComponent(group)}` : '/settings'),
   attachment: (id: string) => `/attachments/${encodeURIComponent(id)}`,
+  workspaces: (query: { search?: string; status?: string; page?: number } = {}) => {
+    const search = new URLSearchParams(
+      Object.entries(query).flatMap(([key, value]) => (value ? [[key, String(value)]] : [])),
+    ).toString();
+
+    return `/admin/workspaces${search ? `?${search}` : ''}`;
+  },
+  workspace: (id: string) => `/admin/workspaces/${encodeURIComponent(id)}`,
+  newWorkspace: '/admin/workspaces/new',
+  workspaceSetup: (tab?: 'commodities' | 'fields') => (tab ? `/workspace?tab=${tab}` : '/workspace'),
+  newCommodity: '/workspace/commodities/new',
+  commodity: (key: string) => `/workspace/commodities/${encodeURIComponent(key)}`,
+  newField: '/workspace/fields/new',
+  field: (key: string) => `/workspace/fields/${encodeURIComponent(key)}`,
   publicCrate: (code: string) => `/c/${encodeURIComponent(code)}`,
 
   attention(item: AttentionItem): string {

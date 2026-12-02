@@ -65,3 +65,13 @@ export function text(form: FormData, key: string): string | null {
 
   return value === '' ? null : value;
 }
+
+/** Reads a comma-separated text field as a list of distinct, trimmed entries. */
+export function listOf(form: FormData, key: string): string[] {
+  const entries = String(form.get(key) ?? '')
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+
+  return [...new Set(entries)];
+}
