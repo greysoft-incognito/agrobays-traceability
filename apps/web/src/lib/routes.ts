@@ -4,12 +4,16 @@ import type { AttentionItem } from '@agrobays/api-client';
 export const routes = {
   home: '/',
   login: '/login',
+  signUp: '/signup',
+  waiting: '/waiting',
   genealogy: (code: string, view?: 'buyer') =>
     `/genealogy/${encodeURIComponent(code)}${view ? `?view=${view}` : ''}`,
   registry: (tab: 'actors' | 'origins' | 'sites' = 'actors') => `/registry?tab=${tab}`,
   actor: (id: string) => `/registry/actors/${encodeURIComponent(id)}`,
   newActor: '/registry/actors/new',
   newSite: '/registry/sites/new',
+  newOrigin: (actor?: string) =>
+    actor ? `/registry/origins/new?actor=${encodeURIComponent(actor)}` : '/registry/origins/new',
   validation: (batch?: string) =>
     batch ? `/validation?batch=${encodeURIComponent(batch)}` : '/validation',
   documents: (id?: string) => (id ? `/documents?doc=${encodeURIComponent(id)}` : '/documents'),

@@ -65,6 +65,18 @@ export type LoginRequest = {
   password: string;
 };
 
+export type RegistrationStatus = Schemas['RegistrationStatusResource'];
+
+export type NewAccount = {
+  name: string;
+  email: string;
+  password: string;
+  password_confirmation: string;
+};
+
+/** A new account and the token that signs it in. It belongs to no workspace until invited. */
+export type Registration = { user: User; token: string };
+
 export type LoginResponse = Pick<Schemas['AuthSessionResource'], 'token' | 'expires_at' | 'abilities'> & {
   user: User;
 };
@@ -77,6 +89,10 @@ export type ApiActorSummary = Schemas['ActorSummaryResource'];
 export type NewActor = Schemas['StoreActorRequest'];
 
 export type ActorChanges = Schemas['UpdateActorRequest'];
+
+export type NewOrigin = Omit<Schemas['StoreOriginRequest'], 'geometry'> & {
+  geometry: GeoPoint | GeoPolygon;
+};
 
 export type SiteKind = Schemas['SiteKind'];
 
