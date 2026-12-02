@@ -1,49 +1,13 @@
 'use client';
 
-import { buttonClasses, cn } from '@agrobays/ui/web';
+import { buttonClasses } from '@agrobays/ui/web';
 import { ArrowRight, Loader2, Lock, Mail } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
-import { useActionState, type ReactNode } from 'react';
+import { useActionState } from 'react';
 import { login, type LoginState } from '@/app/login/actions';
+import { AuthField as Field } from './AuthField';
 
 const initial: LoginState = { email: '', error: null, fieldErrors: {} };
-
-function Field({
-  id,
-  label,
-  icon,
-  error,
-  children,
-}: {
-  id: string;
-  label: string;
-  icon: ReactNode;
-  error?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="flex flex-col gap-2">
-      <label htmlFor={id} className="text-[13px] font-semibold text-ink-soft">
-        {label}
-      </label>
-      <div
-        className={cn(
-          'flex h-14 items-center gap-3 rounded-2xl bg-subtle px-4 text-muted transition-shadow',
-          'focus-within:bg-surface focus-within:shadow-[0_0_0_3px_rgba(196,235,107,.6)]',
-          error && 'bg-danger-soft shadow-[0_0_0_2px_rgba(161,42,32,.25)]',
-        )}
-      >
-        {icon}
-        {children}
-      </div>
-      {error ? (
-        <span id={`${id}-error`} className="text-[13px] font-semibold text-danger-ink">
-          {error}
-        </span>
-      ) : null}
-    </div>
-  );
-}
 
 export function LoginForm() {
   const params = useSearchParams();

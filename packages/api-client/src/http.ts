@@ -56,6 +56,11 @@ export class HttpClient {
     return (await this.send<T>('PUT', path, { body })).data;
   }
 
+  /** Posts and keeps the whole envelope, for endpoints that put extra keys beside `data`. */
+  async postEnvelope<T, Extra extends object>(path: string, body?: unknown): Promise<Envelope<T> & Extra> {
+    return (await this.send<T>('POST', path, { body })) as Envelope<T> & Extra;
+  }
+
   async patch<T>(path: string, body?: unknown): Promise<T> {
     return (await this.send<T>('PATCH', path, { body })).data;
   }

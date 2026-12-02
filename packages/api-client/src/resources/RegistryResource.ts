@@ -5,6 +5,7 @@ import type {
   FactSubject,
   NewActor,
   NewFact,
+  NewOrigin,
   NewSite,
   Site,
   SiteKind,
@@ -82,9 +83,13 @@ export class FactsResource extends Resource {
 }
 
 export class OriginsResource extends Resource {
-  async list(query: PageQuery = {}): Promise<Paginated<Origin>> {
+  async list(query: PageQuery & { actor_id?: string } = {}): Promise<Paginated<Origin>> {
     const page = await this.http.getPage<ApiOrigin>('/origins', query);
 
     return { ...page, data: page.data.map((origin) => mapper.origin(origin)) };
+  }
+
+  async register(origin: NewOrigin): Promise<Origin> {
+    return mapper.origin(await this.http.post<ApiOrigin>('/origins', origin));
   }
 }
