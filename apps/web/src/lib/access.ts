@@ -33,6 +33,11 @@ export class AccessPolicy {
     return this.level === 'client_admin';
   }
 
+  /** Replaces the wording and images of certificates and public pages. */
+  get canManageTemplates(): boolean {
+    return this.platformAdmin;
+  }
+
   /** Sets up client workspaces and suspends or reopens them. */
   get canManageWorkspaces(): boolean {
     return this.platformAdmin;

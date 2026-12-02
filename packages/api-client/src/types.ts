@@ -407,3 +407,63 @@ export type SubmissionCredentials = {
   authentication_key: string;
   client_id?: string | null;
 };
+
+/** One replaceable part of a content template: its default, the admin's replacement and, for images, where to read it. */
+export type TemplateField = {
+  name: string;
+  label: string;
+  kind: 'text' | 'image';
+  max: number | null;
+  default: string | null;
+  /** The text in use, placeholders and all; the default until an admin replaces it. */
+  value: string | null;
+  custom: boolean;
+  image_url: string | null;
+};
+
+/** Wording and images platform admins can replace, such as the certificate PDF or the public crate page. */
+export type ContentTemplate = {
+  key: string;
+  label: string;
+  description: string;
+  /** Shown on public pages, readable without signing in. */
+  public: boolean;
+  /** Placeholders text fields may use, written as :name. */
+  args: string[];
+  fields: TemplateField[];
+  updated_at: string | null;
+};
+
+/** A public template's text with placeholders filled in, keyed by field name. */
+export type PublicTemplate = Record<string, string>;
+
+/** The crate page's wording, as the public templates endpoint sends it. */
+export type CratePageText = {
+  traced_badge: string;
+  partly_traced_badge: string;
+  journey_heading: string;
+  privacy_named: string;
+  privacy_pseudonymous: string;
+  missing_title: string;
+  missing_message: string;
+};
+
+export type MessageChannel = 'mail' | 'sms';
+
+type MessageText = { subject: string | null; body: string | null; sms: string | null };
+
+/** An email or SMS the platform sends, with the admin's replacements over its defaults. Unused channels are null. */
+export type MessageTemplate = MessageText & {
+  key: string;
+  label: string;
+  channels: MessageChannel[];
+  /** Placeholders the text may use, written as :name. */
+  args: string[];
+  custom: boolean;
+  custom_fields: (keyof MessageText)[];
+  defaults: MessageText;
+  updated_at: string | null;
+};
+
+/** A null field goes back to its default. */
+export type MessageChanges = Partial<MessageText>;
