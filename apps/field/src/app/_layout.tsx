@@ -73,6 +73,7 @@ function Navigator() {
         <Stack.Screen name="grade" />
         <Stack.Screen name="pack" />
         <Stack.Screen name="dispatch" />
+        <Stack.Screen name="deliver" />
         <Stack.Screen name="crate/[code]" />
         <Stack.Screen name="correct/[eventId]" />
         <Stack.Screen name="saved" options={{ animation: 'fade', gestureEnabled: false }} />
