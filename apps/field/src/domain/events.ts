@@ -71,6 +71,12 @@ export type DispatchSent = {
   driver: string | null;
 };
 
+export type CrateAssigned = {
+  crate_code: string;
+  buyer_id: string;
+  received_at: string | null;
+};
+
 export type CorrectionReason = 'counting_mistake' | 'damaged_after' | 'other';
 
 /** Replaces the payload of the event it supersedes; the original stays in history. */
@@ -91,6 +97,7 @@ export type EventPayloads = {
   'crates.packed': CratesPacked;
   'labels.printed': LabelsPrinted;
   'dispatch.sent': DispatchSent;
+  'crate.assigned': CrateAssigned;
   'entry.corrected': EntryCorrected;
 };
 
@@ -104,6 +111,7 @@ export const eventStages: Record<EventType, Stage> = {
   'crates.packed': 'distribution',
   'labels.printed': 'distribution',
   'dispatch.sent': 'distribution',
+  'crate.assigned': 'buyer',
   'entry.corrected': 'storage',
 };
 
