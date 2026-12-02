@@ -60,7 +60,7 @@ export class Database {
   }
 
   async reset(): Promise<void> {
-    const tables = ['events', 'batches', 'origins', 'tasks', 'code_ranges', 'kv'];
+    const tables = ['events', 'batches', 'origins', 'tasks', 'code_ranges', 'kv', 'attachments'];
 
     await this.transaction(async () => {
       for (const table of tables) {

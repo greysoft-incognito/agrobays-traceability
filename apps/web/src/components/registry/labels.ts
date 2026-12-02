@@ -1,4 +1,4 @@
-import type { ActorType, Origin } from '@agrobays/api-client';
+import type { ActorType, Origin, SiteKind, VerificationStatus } from '@agrobays/api-client';
 import type { Tone } from '@agrobays/ui/tokens';
 
 export const roleLabels: Record<ActorType, string> = {
@@ -9,6 +9,20 @@ export const roleLabels: Record<ActorType, string> = {
   transporter: 'Transporter',
   buyer: 'Buyer',
   agent: 'Field agent',
+};
+
+export const siteKindLabels: Record<SiteKind, string> = {
+  farm: 'Farm',
+  collection_point: 'Collection point',
+  cold_room: 'Cold room',
+  depot: 'Depot',
+  office: 'Office',
+};
+
+export const verificationLooks: Record<VerificationStatus, { label: string; tone: Tone }> = {
+  verified: { label: 'Verified', tone: 'success' },
+  unverified: { label: 'Unverified', tone: 'warning' },
+  rejected: { label: 'Rejected', tone: 'danger' },
 };
 
 export const precisionLooks: Record<Origin['precision']['level'], { label: string; tone: Tone }> = {

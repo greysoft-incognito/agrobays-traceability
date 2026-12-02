@@ -73,4 +73,19 @@ export const migrations: string[] = [
     value TEXT NOT NULL
   );
   `,
+  `
+  CREATE TABLE attachments (
+    id TEXT PRIMARY KEY NOT NULL,
+    event_id TEXT NOT NULL,
+    uri TEXT NOT NULL,
+    mime TEXT NOT NULL,
+    state TEXT NOT NULL DEFAULT 'queued',
+    attempts INTEGER NOT NULL DEFAULT 0,
+    error TEXT,
+    created_at TEXT NOT NULL,
+    uploaded_at TEXT
+  );
+  CREATE INDEX attachments_state ON attachments (state, created_at);
+  CREATE INDEX attachments_event ON attachments (event_id);
+  `,
 ];
