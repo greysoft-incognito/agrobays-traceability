@@ -1,6 +1,7 @@
 import { HttpClient, type HttpClientOptions } from './http';
 import { AuthResource } from './resources/AuthResource';
 import { BatchesResource } from './resources/BatchesResource';
+import { CommoditiesResource } from './resources/CommoditiesResource';
 import { ConfigurationsResource } from './resources/ConfigurationsResource';
 import { DashboardResource } from './resources/DashboardResource';
 import { DocumentsResource } from './resources/DocumentsResource';
@@ -15,6 +16,7 @@ import {
 } from './resources/RegistryResource';
 import { ValidationResource } from './resources/ValidationResource';
 import { WorkspaceResource } from './resources/WorkspaceResource';
+import { WorkspacesResource } from './resources/WorkspacesResource';
 
 export class AgrobaysClient {
   readonly http: HttpClient;
@@ -25,11 +27,13 @@ export class AgrobaysClient {
   readonly sites: SitesResource;
   readonly facts: FactsResource;
   readonly batches: BatchesResource;
+  readonly commodities: CommoditiesResource;
   readonly events: EventsResource;
   readonly validation: ValidationResource;
   readonly documents: DocumentsResource;
   readonly profiles: ProfilesResource;
   readonly workspace: WorkspaceResource;
+  readonly workspaces: WorkspacesResource;
   readonly public: PublicResource;
   readonly configurations: ConfigurationsResource;
 
@@ -42,11 +46,13 @@ export class AgrobaysClient {
     this.sites = new SitesResource(this.http);
     this.facts = new FactsResource(this.http);
     this.batches = new BatchesResource(this.http);
+    this.commodities = new CommoditiesResource(this.http);
     this.events = new EventsResource(this.http);
     this.validation = new ValidationResource(this.http);
     this.documents = new DocumentsResource(this.http);
     this.profiles = new ProfilesResource(this.http);
     this.workspace = new WorkspaceResource(this.http);
+    this.workspaces = new WorkspacesResource(this.http);
     this.public = new PublicResource(this.http);
     this.configurations = new ConfigurationsResource(this.http);
   }

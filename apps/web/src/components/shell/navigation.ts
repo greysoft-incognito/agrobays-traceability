@@ -1,4 +1,5 @@
 import {
+  Building2,
   FileText,
   GitBranch,
   Layers,
@@ -6,6 +7,7 @@ import {
   Lock,
   MapPin,
   Settings,
+  SlidersHorizontal,
   ShieldCheck,
   TriangleAlert,
   type LucideIcon,
@@ -43,6 +45,8 @@ export const navigation: { section: string; items: NavItem[] }[] = [
     section: 'Admin',
     items: [
       { href: '/access', label: 'Access and workspace', icon: Lock, staffOnly: true },
+      { href: '/workspace', label: 'Workspace setup', icon: SlidersHorizontal, staffOnly: true },
+      { href: '/admin/workspaces', label: 'Workspaces', icon: Building2, platformOnly: true },
       { href: '/settings', label: 'Settings', icon: Settings, platformOnly: true },
     ],
   },

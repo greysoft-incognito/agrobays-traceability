@@ -236,3 +236,84 @@ export type ConfigurationEntry = {
 };
 
 export type ConfigurationValues = Record<string, string | number | boolean | null>;
+
+export type WorkspaceStatus = 'active' | 'suspended';
+
+/** A client workspace as platform admins manage it. */
+export type Workspace = {
+  id: string;
+  name: string;
+  slug: string;
+  status: WorkspaceStatus;
+  /** Starter commodity template the workspace was set up with. */
+  commodity: string | null;
+  /** Slug of the profile lots are checked against by default. */
+  active_profile: string | null;
+  enabled_profiles: string[];
+  /** Whether the storefront crate lookup answers for this workspace. */
+  public_lookup: boolean;
+  created_at: string | null;
+};
+
+export type WorkspaceQuery = PageQuery & { search?: string; status?: WorkspaceStatus };
+
+/** A starter commodity a new workspace can be set up with; `dictionary_keys` is how many fields it installs. */
+export type CommodityTemplate = { key: string; name: string; unit: string; dictionary_keys: string };
+
+export type NewWorkspace = {
+  name: string;
+  slug: string;
+  commodity: string;
+  /** The first becomes the active profile. */
+  profiles: string[];
+  public_lookup?: boolean;
+  admin: { email?: string | null; phone?: string | null; firstname: string; lastname?: string | null };
+};
+
+export type WorkspaceChanges = {
+  name?: string;
+  active_profile?: string;
+  public_lookup?: boolean;
+  /** Platform admins only. */
+  status?: WorkspaceStatus;
+};
+
+export type Commodity = Schemas['CommodityTypeResource'];
+
+export type CommodityStage =
+  | 'origin'
+  | 'production'
+  | 'harvest'
+  | 'aggregation'
+  | 'storage'
+  | 'processing'
+  | 'distribution'
+  | 'buyer';
+
+export type NewCommodity = {
+  key: string;
+  name: string;
+  /** Counting unit, such as kg or crate. Fixed once batches use it. */
+  unit: string;
+  pieces_per_unit?: number | null;
+  piece_name?: string | null;
+  grades?: string[];
+  stages: CommodityStage[];
+};
+
+export type ValueType = Schemas['ValueType'];
+
+export type NewDictionaryKey = {
+  key: string;
+  label: string;
+  group?: string;
+  value_type: ValueType;
+  unit?: string | null;
+  options?: string[];
+  subjects: Schemas['FactSubject'][];
+  help?: string | null;
+};
+
+/** Options can be added to an enum key, never removed. */
+export type DictionaryKeyChanges = Partial<Pick<NewDictionaryKey, 'label' | 'group' | 'unit' | 'options' | 'help'>>;
+
