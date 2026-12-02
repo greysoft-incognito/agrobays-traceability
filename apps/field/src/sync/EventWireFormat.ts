@@ -200,6 +200,19 @@ export class EventWireFormat {
         };
       }
 
+      case 'crate.assigned': {
+        const p = payload as EventPayloads['crate.assigned'];
+
+        return {
+          payload: {
+            crate_code: p.crate_code,
+            buyer_ref: p.buyer_id.slice(0, 64),
+            received_at: p.received_at,
+          },
+          refs: [p.crate_code],
+        };
+      }
+
       case 'entry.corrected': {
         const p = payload as EventPayloads['entry.corrected'];
         const corrected = this.encodePayload(

@@ -248,6 +248,17 @@ export class MockFieldApi implements FieldApi {
           grade: 'A',
           parents: ['AG-0187'],
         }),
+        ...['AB-2274', 'AB-2275', 'AB-2276', 'AB-2277', 'AB-2278', 'AB-2279'].map((code) =>
+          batch({
+            code,
+            kind: 'crate',
+            quantity: 1,
+            stage: 'distribution',
+            origin_id: 'ORG-0040',
+            grade: 'A',
+            parents: ['G-0410-A'],
+          }),
+        ),
       ],
       tasks: [
         {
@@ -293,6 +304,8 @@ export class MockFieldApi implements FieldApi {
       ],
       buyers: [
         { id: 'act_hub_kaduna', name: 'Eggs@Agrobays Kaduna hub', kind: 'Buyer', verified: true },
+        { id: 'act_ngozi_store', name: 'Mama Ngozi Store', kind: 'Retailer', verified: true },
+        { id: 'act_sabo_market', name: 'Sabo Market Traders', kind: 'Buyer', verified: false },
       ],
       vehicles: [{ id: 'veh_1', plate: 'KAD 241 XY', driver: 'Ibrahim S.' }],
       code_ranges: [
