@@ -61,3 +61,23 @@ test('limits above their maximum are refused and valid ones save', async ({ page
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page.getByText('Settings saved.')).toBeVisible();
 });
+
+test('a platform admin sets who gets operations alerts and the device price', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/settings/operations');
+
+  await page.getByLabel('Alert emails').fill('ops@agrobays.test, oncall@agrobays.test');
+  await page.getByLabel('Alert phone numbers').fill('+2348012345678');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByText('Settings saved.')).toBeVisible();
+
+  await page.goto('/settings/billing');
+  await expect(page.getByLabel('Currency')).toHaveValue('NGN');
+
+  await page.getByLabel('Price per active device').fill('1500.50');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByText('Settings saved.')).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByLabel('Price per active device')).toHaveValue('1500.5');
+});
