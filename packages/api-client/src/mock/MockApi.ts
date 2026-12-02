@@ -92,13 +92,12 @@ export class MockApi {
   private readonly workspaces: Workspace[] = structuredClone(fx.workspaces);
   private readonly commodities: Commodity[] = structuredClone(fx.commodities);
   private readonly dictionary: DictionaryKey[] = structuredClone(fx.dictionary);
-  private readonly users: (User & { password: string })[] = structuredClone(fx.users);
   private readonly submissions: Submission[] = structuredClone(fx.submissions);
   private readonly pathways: SubmissionPathway[] = structuredClone(fx.submissionPathways);
+  private readonly users: (User & { password: string })[] = structuredClone(fx.users);
   private readonly templates = new MockTemplates();
   private readonly messages = new MockMessages();
 
-  /** A fresh token per sign-in, so signing out one session leaves the others working. */
   private static sampleAttachment(): { meta: Attachment; bytes: ArrayBuffer } {
     const bytes = Uint8Array.from(atob(fx.samplePhoto.base64), (char) => char.charCodeAt(0));
 
@@ -118,6 +117,7 @@ export class MockApi {
     };
   }
 
+  /** A fresh token per sign-in, so signing out one session leaves the others working. */
   static tokenFor(user: Pick<User, 'id'>): string {
     return `mock.${user.id}.${crypto.randomUUID()}`;
   }
