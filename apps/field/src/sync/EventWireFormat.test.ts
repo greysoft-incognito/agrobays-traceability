@@ -156,17 +156,6 @@ describe('EventWireFormat', () => {
     ]);
   });
 
-  it('encodes the corrected payload in the same wire shape', () => {
-    expect(wire.encode(samples.corrected).payload).toEqual({
-      reason: 'Something else: Two crates went back to the farm',
-      corrected_type: 'crates.packed',
-      corrected_payload: {
-        input: { batch_code: 'G-0411-A', quantity: { quantity: 1, unit: 'crate' } },
-        crates: [{ code: 'AB-2280', quantity: { quantity: 1, unit: 'crate' } }],
-      },
-    });
-  });
-
   it('sends inspection readings with their own value types next to the checks', () => {
     const graded = wire.encode(
       event('lot.graded', {
@@ -183,6 +172,17 @@ describe('EventWireFormat', () => {
       { key: 'hygiene.temperature_c', value: 18.5 },
       { key: 'hygiene.inspector_note', value: 'Clean' },
     ]);
+  });
+
+  it('encodes the corrected payload in the same wire shape', () => {
+    expect(wire.encode(samples.corrected).payload).toEqual({
+      reason: 'Something else: Two crates went back to the farm',
+      corrected_type: 'crates.packed',
+      corrected_payload: {
+        input: { batch_code: 'G-0411-A', quantity: { quantity: 1, unit: 'crate' } },
+        crates: [{ code: 'AB-2280', quantity: { quantity: 1, unit: 'crate' } }],
+      },
+    });
   });
 
   it('sends a buyer handover as crate.assigned with the buyer reference', () => {
