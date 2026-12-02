@@ -92,6 +92,7 @@ export class MockApi {
   private readonly workspaces: Workspace[] = structuredClone(fx.workspaces);
   private readonly commodities: Commodity[] = structuredClone(fx.commodities);
   private readonly dictionary: DictionaryKey[] = structuredClone(fx.dictionary);
+  private readonly users: (User & { password: string })[] = structuredClone(fx.users);
   private readonly submissions: Submission[] = structuredClone(fx.submissions);
   private readonly pathways: SubmissionPathway[] = structuredClone(fx.submissionPathways);
   private readonly templates = new MockTemplates();
@@ -144,6 +145,10 @@ export class MockApi {
       return this.error(401, 'Unauthenticated.');
     }
 
+    if (route.auth && user && !user.tenant && path !== '/auth/logout') {
+      return this.error(403, 'You do not have access to this workspace.');
+    }
+
     if ((route.staffOnly && !this.isStaff(user)) || (route.platformOnly && !user?.platform_admin)) {
       return this.error(403, 'This action is unauthorized.');
     }
@@ -157,7 +162,7 @@ export class MockApi {
   }
 
   private userFrom(token: string | null): User | null {
-    const match = token && !this.revoked.has(token) ? fx.users.find((user) => token.startsWith(`mock.${user.id}.`)) : undefined;
+    const match = token && !this.revoked.has(token) ? this.users.find((user) => token.startsWith(`mock.${user.id}.`)) : undefined;
 
     if (!match) {
       return null;
@@ -177,6 +182,8 @@ export class MockApi {
   private registerRoutes(): void {
     this.on('POST', '/auth/login', ({ body }) => this.login(body), { auth: false });
     this.on('GET', '/auth/me', ({ user }) => this.ok(user));
+    this.on('GET', '/auth/register/status', () => this.ok({ open: this.registrationOpen() }), { auth: false });
+    this.on('POST', '/auth/register', ({ body }) => this.register(body), { auth: false });
     this.on('POST', '/auth/logout', ({ token }) => {
       if (token) {
         this.revoked.add(token);
@@ -541,7 +548,7 @@ export class MockApi {
   }
 
   private login(body: Record<string, unknown>): Response {
-    const match = fx.users.find(
+    const match = this.users.find(
       (user) => user.email === String(body.email ?? '').toLowerCase() && user.password === body.password,
     );
 
@@ -554,6 +561,59 @@ export class MockApi {
     const { password: _password, ...user } = match;
 
     return this.ok({ token: MockApi.tokenFor(user), expires_at: null, abilities: '*', user }, 'Login successful.');
+  }
+
+  private registrationOpen(): boolean {
+    return this.configurations.find((entry) => entry.key === 'registration_open')?.value === true;
+  }
+
+  private register(body: Record<string, unknown>): Response {
+    if (!this.registrationOpen()) {
+      return this.error(403, 'Sign-ups are closed. Ask a workspace admin to add you.');
+    }
+
+    const name = String(body.name ?? '').trim();
+    const email = String(body.email ?? '').trim().toLowerCase();
+    const password = String(body.password ?? '');
+    const errors: Record<string, string[]> = {};
+
+    if (!name) {
+      errors.name = ['Please enter your fullname.'];
+    }
+
+    if (!/^\S+@\S+\.\S+$/.test(email)) {
+      errors.email = ['The email address field must be a valid email address.'];
+    } else if (this.users.some((user) => user.email === email)) {
+      errors.email = ['The email address has already been taken.'];
+    }
+
+    if (password.length < 8) {
+      errors.password = ['The password field must be at least 8 characters.'];
+    } else if (password !== body.password_confirmation) {
+      errors.password = ['The password field confirmation does not match.'];
+    }
+
+    if (Object.keys(errors).length) {
+      return this.error(422, 'The given data was invalid.', errors);
+    }
+
+    const account = {
+      id: Math.max(...this.users.map((user) => user.id)) + 1,
+      name,
+      email,
+      initials: name.split(/\s+/).map((part) => part[0]!.toUpperCase()).slice(0, 2).join(''),
+      access_level: null,
+      tenant: null,
+      platform_admin: false,
+      password,
+    };
+
+    this.users.push(account);
+
+    const { password: _password, ...user } = account;
+    const envelope = { status: 'success', status_code: 201, message: 'Registration was successful', data: user };
+
+    return this.json(201, { ...envelope, token: MockApi.tokenFor(user) } as Envelope<User>);
   }
 
   private registerActor(body: Record<string, unknown>): Response {

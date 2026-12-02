@@ -180,6 +180,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Attachments, newest first. Filter by `event_id` */
+        get: operations["attachments.index"];
+        put?: never;
+        /**
+         * Upload a photo or document. Send the field app's own `id` so a retried upload is stored once,
+         *     and `event_id` to tie a photo to the event it was taken for
+         */
+        post: operations["attachments.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attachments/{attachment}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["attachments.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attachments/{attachment}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The stored file */
+        get: operations["attachments.download"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/login": {
         parameters: {
             query?: never;
@@ -937,6 +991,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/register/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Say whether sign-ups are open, so clients only offer sign-up when it works */
+        get: operations["register.status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/register": {
         parameters: {
             query?: never;
@@ -1148,7 +1219,7 @@ export interface components {
          * @description Reads and changes worth an audit line.
          * @enum {string}
          */
-        AccessAction: "crate.public_read" | "genealogy.read" | "trace.read" | "identity.read" | "member.added" | "member.changed" | "member.removed" | "validation.run" | "document.issued" | "document.downloaded";
+        AccessAction: "crate.public_read" | "genealogy.read" | "trace.read" | "identity.read" | "member.added" | "member.changed" | "member.removed" | "validation.run" | "document.issued" | "document.downloaded" | "attachment.read";
         /**
          * AccessChannel
          * @enum {string}
@@ -1222,6 +1293,21 @@ export interface components {
          * @enum {string}
          */
         ActorType: "producer" | "aggregator" | "processor" | "distributor" | "transporter" | "buyer" | "agent";
+        /** AttachmentCollection */
+        AttachmentCollection: components["schemas"]["AttachmentResource"][];
+        /** AttachmentResource */
+        AttachmentResource: {
+            id: string;
+            event_id: string | null;
+            name: string | null;
+            mime: string;
+            size: number;
+            sha256: string;
+            uploaded_by: number | null;
+            /** Format: date-time */
+            created_at: string;
+            download_url: string;
+        };
         /** AuthSessionResource */
         AuthSessionResource: {
             token: string;
@@ -1458,7 +1544,7 @@ export interface components {
             key: string;
             value: string | number | boolean | null;
             unit: string | null;
-            evidence_file_id: number | null;
+            evidence_id: string | null;
             recorded_by: number | null;
             event_id: string | null;
             /** Format: date-time */
@@ -1497,6 +1583,12 @@ export interface components {
                 key: string;
                 label: string;
                 group: string;
+                /** @enum {string} */
+                value_type: "string" | "number" | "integer" | "boolean" | "date" | "enum" | "file";
+                unit: string | null;
+                options: string[];
+                subjects: string[];
+                help: string | null;
             }[];
             origins: {
                 id: string;
@@ -1763,6 +1855,10 @@ export interface components {
             }[];
             privacy_note: string;
         };
+        /** RegistrationStatusResource */
+        RegistrationStatusResource: {
+            open: boolean;
+        };
         /**
          * RunStatus
          * @enum {string}
@@ -1795,6 +1891,24 @@ export interface components {
             /** Format: uuid */
             site_id?: string | null;
             user_id?: number | null;
+        };
+        /** StoreAttachmentRequest */
+        StoreAttachmentRequest: {
+            /**
+             * Format: binary
+             * @description Maximum file size: 10240 kilobytes.
+             */
+            file: string;
+            /**
+             * Format: uuid
+             * @description Client-generated UUID, so a retried upload is stored once.
+             */
+            id?: string | null;
+            /**
+             * Format: uuid
+             * @description The event this photo or document belongs to. It may not have synced yet.
+             */
+            event_id?: string | null;
         };
         /** StoreDictionaryKeyRequest */
         StoreDictionaryKeyRequest: {
@@ -1835,7 +1949,8 @@ export interface components {
             key: string;
             value: string;
             unit?: string | null;
-            evidence_file_id?: number | null;
+            /** Format: uuid */
+            evidence_id?: string | null;
         };
         /** StoreMemberRequest */
         StoreMemberRequest: {
@@ -2464,6 +2579,138 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "attachments.index": {
+        parameters: {
+            query?: {
+                event_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `AttachmentResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AttachmentCollection"];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            to: number | null;
+                            from: number | null;
+                            total: number;
+                            per_page: number;
+                            last_page: number;
+                            current_page: number;
+                        };
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "attachments.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["StoreAttachmentRequest"];
+            };
+        };
+        responses: {
+            /** @description `AttachmentResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AttachmentResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "attachments.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The attachment ID */
+                attachment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `AttachmentResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AttachmentResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "attachments.download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The attachment ID */
+                attachment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Transfer-Encoding": "chunked";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
     login: {
         parameters: {
             query?: never;
@@ -2926,6 +3173,8 @@ export interface operations {
                     registration_open?: boolean | null;
                     field_download_limit?: number | null;
                     query_timeout?: number | null;
+                    ops_alert_emails?: string | null;
+                    ops_alert_phones?: string | null;
                     /** @default false */
                     group?: boolean;
                 };
@@ -4342,6 +4591,32 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "register.status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `RegistrationStatusResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RegistrationStatusResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
                         message: string;
                     };
                 };
