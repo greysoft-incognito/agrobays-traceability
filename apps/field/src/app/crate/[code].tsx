@@ -3,6 +3,7 @@ import {
   Award,
   Box,
   CircleHelp,
+  HandCoins,
   History,
   Layers,
   MapPin,
@@ -17,6 +18,7 @@ import { View } from 'react-native';
 import type { Batch, BatchKind } from '@/data/BatchRepository';
 import { describeEvent } from '@/domain/describe';
 import { useLocalQuery } from '@/FieldAppProvider';
+import { useBuyers } from '@/features/useReference';
 import { formatDay, formatRelative } from '@/lib/format';
 import {
   Bubble,
@@ -59,7 +61,10 @@ export default function CrateScreen() {
     ['events'],
     [code],
   );
+  const buyers = useBuyers();
   const crate = lineage?.steps[0]?.batch ?? null;
+  const holder = typeof crate?.meta.holder === 'string' ? crate.meta.holder : null;
+  const holderName = buyers.find((buyer) => buyer.id === holder)?.name ?? holder;
 
   if (lineage === null) {
     return (
@@ -89,11 +94,12 @@ export default function CrateScreen() {
       stage={
         crate
           ? {
-              label:
-                crate.status === 'dispatched'
+              label: holder
+                ? 'With buyer'
+                : crate.status === 'dispatched'
                   ? 'Dispatched'
                   : `${crate.status === 'open' ? 'In stock' : 'Used'}`,
-              icon: crate.status === 'dispatched' ? Truck : Box,
+              icon: holder ? HandCoins : crate.status === 'dispatched' ? Truck : Box,
             }
           : undefined
       }
@@ -106,13 +112,22 @@ export default function CrateScreen() {
             onPress={() => setHistoryOpen(true)}
             style={{ flex: 1 }}
           />
-          <Button
-            icon={Truck}
-            label="Add to dispatch"
-            disabled={!crate || crate.kind !== 'crate' || crate.status !== 'open'}
-            onPress={() => router.push({ pathname: '/dispatch', params: { add: code } })}
-            style={{ flex: 1.4 }}
-          />
+          {crate?.kind === 'crate' && crate.status === 'dispatched' ? (
+            <Button
+              icon={HandCoins}
+              label={holder ? 'Hand over again' : 'Hand to buyer'}
+              onPress={() => router.push({ pathname: '/deliver', params: { add: code } })}
+              style={{ flex: 1.4 }}
+            />
+          ) : (
+            <Button
+              icon={Truck}
+              label="Add to dispatch"
+              disabled={!crate || crate.kind !== 'crate' || crate.status !== 'open'}
+              onPress={() => router.push({ pathname: '/dispatch', params: { add: code } })}
+              style={{ flex: 1.4 }}
+            />
+          )}
         </Row>
       }
     >
@@ -155,6 +170,21 @@ export default function CrateScreen() {
           </Text>
         ) : null}
       </Card>
+
+      {holderName ? (
+        <Card tone="lime" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Bubble icon={HandCoins} background={colors.lime} />
+          <Col style={{ flex: 1 }}>
+            <Text variant="eyebrow" color={colors.limeInk}>
+              Held by buyer
+            </Text>
+            <Text variant="heading">{holderName}</Text>
+            {typeof crate?.meta.delivered_at === 'string' ? (
+              <Text color={colors.limeInk}>Handed over {formatDay(crate.meta.delivered_at)}</Text>
+            ) : null}
+          </Col>
+        </Card>
+      ) : null}
 
       {crate ? (
         <Card style={{ flexDirection: 'row', gap: 8, padding: 10 }}>
