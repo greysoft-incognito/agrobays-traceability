@@ -91,6 +91,7 @@ export class MockApi {
   private readonly workspaces: Workspace[] = structuredClone(fx.workspaces);
   private readonly commodities: Commodity[] = structuredClone(fx.commodities);
   private readonly dictionary: DictionaryKey[] = structuredClone(fx.dictionary);
+  private readonly users: (User & { password: string })[] = structuredClone(fx.users);
   private readonly submissions: Submission[] = structuredClone(fx.submissions);
   private readonly pathways: SubmissionPathway[] = structuredClone(fx.submissionPathways);
   private readonly templates = new MockTemplates();
