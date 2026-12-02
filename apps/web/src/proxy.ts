@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
 const SESSION_COOKIE = 'agb_session';
-const PUBLIC_PREFIXES = ['/login', '/c'];
+const PUBLIC_PREFIXES = ['/login', '/signup', '/c'];
 
 function isPublic(pathname: string): boolean {
   return PUBLIC_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
@@ -20,7 +20,7 @@ export function proxy(request: NextRequest) {
     return response;
   }
 
-  if (pathname === '/login' && signedIn) {
+  if ((pathname === '/login' || pathname === '/signup') && signedIn) {
     return NextResponse.redirect(new URL('/', request.url));
   }
 

@@ -38,8 +38,17 @@ export const api = cache(async (): Promise<AgrobaysClient> => {
   return createClient(token);
 });
 
+/** The signed-in user; someone with no active workspace is sent to wait for an invite. */
 export const currentUser = cache(async (): Promise<User> => {
-  return guard((await api()).auth.me());
+  try {
+    return await guard((await api()).auth.me());
+  } catch (error) {
+    if (error instanceof ApiError && error.isForbidden) {
+      redirect('/waiting');
+    }
+
+    throw error;
+  }
 });
 
 /**
