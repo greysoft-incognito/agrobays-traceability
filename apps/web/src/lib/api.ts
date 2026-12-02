@@ -6,7 +6,12 @@ import { cache } from 'react';
 import { config } from './config';
 import { Session } from './session';
 
-const mock = config.useMockApi ? new MockApi(new URL(config.apiBaseUrl).pathname) : null;
+const shared = globalThis as typeof globalThis & { agrobaysMock?: MockApi };
+
+/** One mock for the whole process; route handlers and pages are bundled apart but must share its state. */
+const mock = config.useMockApi
+  ? (shared.agrobaysMock ??= new MockApi(new URL(config.apiBaseUrl).pathname))
+  : null;
 
 function createClient(token: string | null): AgrobaysClient {
   return new AgrobaysClient({
@@ -33,8 +38,17 @@ export const api = cache(async (): Promise<AgrobaysClient> => {
   return createClient(token);
 });
 
+/** The signed-in user; someone with no active workspace is sent to wait for an invite. */
 export const currentUser = cache(async (): Promise<User> => {
-  return guard((await api()).auth.me());
+  try {
+    return await guard((await api()).auth.me());
+  } catch (error) {
+    if (error instanceof ApiError && error.isForbidden) {
+      redirect('/waiting');
+    }
+
+    throw error;
+  }
 });
 
 /**

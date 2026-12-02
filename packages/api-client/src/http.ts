@@ -33,23 +33,29 @@ export class HttpClient {
   }
 
   async getPage<T>(path: string, query?: Query): Promise<Paginated<T>> {
-    const envelope = await this.send<T[]>('GET', path, { query });
+    return this.toPage(await this.send<T[]>('GET', path, { query }));
+  }
 
-    return {
-      data: envelope.data,
-      meta: envelope.meta ?? {
-        current_page: 1,
-        last_page: 1,
-        per_page: envelope.data.length,
-        total: envelope.data.length,
-        from: envelope.data.length ? 1 : null,
-        to: envelope.data.length || null,
-      },
-    };
+  /** A page plus the extra top-level keys the endpoint sends beside it. */
+  async getPageWith<T, Extra extends object>(path: string, query?: Query): Promise<Paginated<T> & Extra> {
+    const envelope = (await this.send<T[]>('GET', path, { query })) as Envelope<T[]> & Extra;
+    const { status: _status, status_code: _code, message: _message, data: _data, meta: _meta, errors: _errors, ...extra } =
+      envelope;
+
+    return { ...this.toPage(envelope), ...(extra as unknown as Extra) };
   }
 
   async post<T>(path: string, body?: unknown): Promise<T> {
     return (await this.send<T>('POST', path, { body })).data;
+  }
+
+  async put<T>(path: string, body?: unknown): Promise<T> {
+    return (await this.send<T>('PUT', path, { body })).data;
+  }
+
+  /** Posts and keeps the whole envelope, for endpoints that put extra keys beside `data`. */
+  async postEnvelope<T, Extra extends object>(path: string, body?: unknown): Promise<Envelope<T> & Extra> {
+    return (await this.send<T>('POST', path, { body })) as Envelope<T> & Extra;
   }
 
   async patch<T>(path: string, body?: unknown): Promise<T> {
@@ -58,6 +64,11 @@ export class HttpClient {
 
   async delete<T>(path: string): Promise<T> {
     return (await this.send<T>('DELETE', path, {})).data;
+  }
+
+  /** Posts a multipart form, such as a file upload; the browser or runtime sets its boundary. */
+  async upload<T>(path: string, form: FormData): Promise<T> {
+    return (await this.send<T>('POST', path, { body: form })).data;
   }
 
   /** Calls an endpoint that answers with a file instead of the JSON envelope. */
@@ -92,7 +103,9 @@ export class HttpClient {
   private async send<T>(method: string, path: string, { query, body }: RequestOptions) {
     const headers = this.headers();
 
-    if (body !== undefined) {
+    const multipart = body instanceof FormData;
+
+    if (body !== undefined && !multipart) {
       headers.set('Content-Type', 'application/json');
     }
 
@@ -100,7 +113,7 @@ export class HttpClient {
       ...this.options.init,
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : multipart ? body : JSON.stringify(body),
     });
 
     if (!response.ok) {
@@ -114,6 +127,20 @@ export class HttpClient {
     }
 
     return payload;
+  }
+
+  private toPage<T>(envelope: Envelope<T[]>): Paginated<T> {
+    return {
+      data: envelope.data,
+      meta: envelope.meta ?? {
+        current_page: 1,
+        last_page: 1,
+        per_page: envelope.data.length,
+        total: envelope.data.length,
+        from: envelope.data.length ? 1 : null,
+        to: envelope.data.length || null,
+      },
+    };
   }
 
   private headers(): Headers {

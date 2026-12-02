@@ -16,6 +16,7 @@ import { Pagination } from '@/components/common/Pagination';
 import { Block, PageHeaderSkeleton, PanelSkeleton } from '@/components/common/Skeletons';
 import { FormAlert } from '@/components/forms/Field';
 import { CorrectionForm } from '@/components/review/CorrectionForm';
+import { EventEvidence } from '@/components/review/EventEvidence';
 import { AccessPolicy } from '@/lib/access';
 import { api, currentUser, guard } from '@/lib/api';
 import { dayTime } from '@/lib/format';
@@ -198,6 +199,10 @@ function EventDetail({ event }: { event: CapturedEvent }) {
           </li>
         ))}
       </ul>
+
+      <Suspense fallback={null}>
+        <EventEvidence eventId={event.id} />
+      </Suspense>
 
       {!current ? (
         <FormAlert tone="success">This event was already replaced by a correction.</FormAlert>

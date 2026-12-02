@@ -5,6 +5,7 @@ import { Plus } from 'lucide-react';
 import { useActionState, useState } from 'react';
 import { recordFact, type FactValues } from '@/app/(app)/registry/actions';
 import { FormAlert, SelectField, TextField } from '@/components/forms/Field';
+import { FileField } from '@/components/forms/FileField';
 import { SubmitButton } from '@/components/forms/SubmitButton';
 import type { FormState } from '@/lib/forms';
 
@@ -78,6 +79,14 @@ function FactFields({
         />
         <ValueInput entry={entry} value={state.values.value} error={state.errors.value} />
       </div>
+
+      <FileField
+        name="evidence"
+        label="Evidence"
+        accept="image/jpeg,image/png,image/webp,image/heic,application/pdf"
+        help="A photo or document that backs this value, such as a certificate or a site photo."
+        error={state.errors.evidence}
+      />
 
       <div className="flex justify-end">
         <SubmitButton

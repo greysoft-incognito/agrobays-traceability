@@ -8,6 +8,8 @@ import type {
   ConfigurationEntry,
   ApiActor,
   ApiOrigin,
+  Commodity,
+  CommodityTemplate,
   DashboardSummary,
   DictionaryKey,
   DocumentField,
@@ -18,10 +20,14 @@ import type {
   Profile,
   ProfileVersion,
   PublicCrate,
+  Submission,
+  SubmissionPathway,
   TraceDocument,
   TraceEvent,
   User,
+  UsageMonth,
   ValidationRun,
+  Workspace,
 } from '../types';
 
 /** Sample Eggs@Agrobays workspace used until the API is live. */
@@ -670,6 +676,72 @@ export const documents: TraceDocument[] = [
   certificate(815, 'AB-2301', 'Danjuma Layers Farm', '10.4740, 7.4180', ['H-0412', 'AG-0188', 'G-0412-A', 'AB-2301'], '71ac2e4b1d03ff501044c251015b5a95e5ca1cfe43edd7512b1f0e0787d00084'),
   certificate(816, 'AB-2330', 'Kakuri Layers', '10.4682, 7.4306', ['H-0413', 'AG-0188', 'G-0413-A', 'AB-2330'], 'c3d9e0118f5b21e4ce3c79bf83ba4f4a1278796e40239bbf23ad205eab696d3d'),
   traceabilityRecords(817, 'G-0412-A', 'e1f0a3c5d29b4e7f8a6c1d0b3e5f7a9c2d4e6f8a0b1c3d5e7f9a2b4c6d8e0f1a'),
+  dueDiligencePackage(818, 'CB-0107', 'Ondo cocoa cooperative', '7.250771, 5.205830', '0a4f9e2d7c1b3a5968e7d6c5b4a3928170f6e5d4c3b2a1908f7e6d5c4b3a2918'),
+  dueDiligencePackage(819, 'CB-0112', 'Idanre growers', '7.109214, 5.118640', '5d3c2b1a0f9e8d7c6b5a49382716f5e4d3c2b1a09f8e7d6c5b4a39281706f5e4'),
+];
+
+/** An EU Deforestation package for a cocoa lot, the kind of document that can be filed with TRACES. */
+function dueDiligencePackage(seq: number, code: string, farm: string, coords: string, hash: string): TraceDocument {
+  return {
+    id: `doc_${seq}`,
+    number: `EDD-2026-000${seq}`,
+    type: 'due_diligence_package',
+    type_label: 'Due-diligence package',
+    batch_code: code,
+    issued_at: '2026-11-30T11:40:00+01:00',
+    validation_run_id: `vr_eudr_${seq}`,
+    profile_version: { id: 'pv_eu_deforestation_1_0', slug: 'eu-deforestation', name: 'EU Deforestation', version: '1.0', met: 5, total: 5 },
+    content_hash: hash,
+    verify_path: `/c/${code}`,
+    fields: [
+      { label: 'Commodity', value: 'Cocoa beans · HS 1801 · 12,400 kg' },
+      { label: 'Lot code', value: code, mono: true },
+      { label: 'Producer', value: `${farm}, Ondo State` },
+      { label: 'Plot geolocation', value: coords, mono: true },
+      { label: 'Country of production', value: 'Nigeria (NG)' },
+      { label: 'Deforestation-free', value: 'Evidence on file for every plot' },
+      { label: 'Legality', value: 'Declarations from every producer' },
+      { label: 'Profile', value: 'EU Deforestation v1.0 · 5 of 5 met' },
+    ],
+    lineage: [code],
+    downloads: {
+      pdf: `/documents/doc_${seq}/download?format=pdf`,
+      json: `/documents/doc_${seq}/download?format=json`,
+      geojson: `/documents/doc_${seq}/download?format=geojson`,
+    },
+  };
+}
+
+export const submissionPathways: SubmissionPathway[] = [
+  {
+    pathway: 'eu-traces',
+    label: 'EU TRACES',
+    environments: ['acceptance', 'production'],
+    configured: true,
+    environment: 'acceptance',
+    inputs: ['activity_type', 'country_of_activity', 'border_cross_country', 'description_of_goods', 'net_weight_kg', 'geolocation_confidential', 'comment'],
+    updated_at: '2026-11-29T10:05:00+01:00',
+  },
+];
+
+export const submissions: Submission[] = [
+  {
+    id: 'sub_0f3a9c21',
+    document_id: 'doc_819',
+    document_number: 'EDD-2026-000819',
+    pathway: 'eu-traces',
+    environment: 'acceptance',
+    status: 'failed',
+    external_id: null,
+    reference_number: null,
+    verification_number: null,
+    detail: 'TRACES refused the request: the authentication key does not match the username.',
+    attempts: 1,
+    inputs: { activity_type: 'EXPORT', border_cross_country: 'NL' },
+    submitted_at: null,
+    checked_at: null,
+    created_at: '2026-11-30T12:02:00+01:00',
+  },
 ];
 
 /** US Food Safety records for a graded lot: the movement certificate shape plus a CSV download. */
@@ -793,6 +865,13 @@ export const profileVersions: ProfileVersion[] = [
 
 export const dictionary: DictionaryKey[] = [
   { key: 'harvest.collected_at', label: 'Collection date', value_type: 'date', owner: 'core', group: 'Harvest', unit: null, options: [], subjects: ['batch'], help: null },
+  { key: 'egg.grade', label: 'Egg grade', value_type: 'enum', owner: 'core', group: 'Grading', unit: null, options: ['A', 'B', 'reject'], subjects: ['batch'], help: null },
+  { key: 'egg.cracked_count', label: 'Cracked eggs', value_type: 'number', owner: 'core', group: 'Grading', unit: null, options: [], subjects: ['batch'], help: null },
+  { key: 'hygiene.result', label: 'Hygiene result', value_type: 'enum', owner: 'core', group: 'Hygiene', unit: null, options: ['pass', 'fail'], subjects: ['batch'], help: null },
+  { key: 'hygiene.inspector', label: 'Hygiene inspector', value_type: 'string', owner: 'core', group: 'Hygiene', unit: null, options: [], subjects: ['batch'], help: null },
+  { key: 'storage.temperature_c', label: 'Storage temperature', value_type: 'number', owner: 'core', group: 'Storage', unit: '°C', options: [], subjects: ['batch'], help: null },
+  { key: 'flock.id', label: 'Flock', value_type: 'string', owner: 'core', group: 'Production', unit: null, options: [], subjects: ['batch'], help: null },
+  { key: 'eudr.plot_area_ha', label: 'Plot area', value_type: 'number', owner: 'eu-deforestation', group: 'EU Deforestation', unit: 'ha', options: [], subjects: ['origin'], help: 'Read by the EU Deforestation profile.' },
   { key: 'egg.grade', label: 'Egg grade', value_type: 'enum', owner: 'tenant', group: 'Grading', unit: null, options: ['A', 'B', 'reject'], subjects: ['batch'], help: null },
   { key: 'egg.cracked_count', label: 'Cracked eggs', value_type: 'number', owner: 'tenant', group: 'Grading', unit: null, options: [], subjects: ['batch'], help: null },
   { key: 'hygiene.result', label: 'Hygiene result', value_type: 'enum', owner: 'tenant', group: 'Hygiene', unit: null, options: ['pass', 'fail'], subjects: ['batch'], help: null },
@@ -814,8 +893,8 @@ export const sites: Site[] = [
 ];
 
 export const facts: Fact[] = [
-  { id: 'fact_1', subject_type: 'actor', subject_id: 'act_31', key: 'farm.flock_size', value: 1200, unit: 'birds', evidence_file_id: null, recorded_by: 1, event_id: null, recorded_at: '2026-11-02T09:10:00+01:00' },
-  { id: 'fact_2', subject_type: 'actor', subject_id: 'act_31', key: 'farm.housing', value: 'deep litter', unit: null, evidence_file_id: null, recorded_by: 1, event_id: null, recorded_at: '2026-11-02T09:11:00+01:00' },
+  { id: 'fact_1', subject_type: 'actor', subject_id: 'act_31', key: 'farm.flock_size', value: 1200, unit: 'birds', evidence_id: null, recorded_by: 1, event_id: null, recorded_at: '2026-11-02T09:10:00+01:00' },
+  { id: 'fact_2', subject_type: 'actor', subject_id: 'act_31', key: 'farm.housing', value: 'deep litter', unit: null, evidence_id: null, recorded_by: 1, event_id: null, recorded_at: '2026-11-02T09:11:00+01:00' },
 ];
 
 export const accessLevels: AccessLevel[] = ['producer', 'client_admin', 'buyer_auditor', 'operator'];
@@ -952,7 +1031,136 @@ export const configurations: ConfigurationEntry[] = [
     max: null,
     choices: [],
   },
+  {
+    id: 9,
+    key: 'ops_alert_emails',
+    title: 'Alert emails',
+    type: 'string',
+    group: 'operations',
+    value: null,
+    hint: 'Comma-separated addresses that get an email when the hourly operations check finds a problem.',
+    max: null,
+    choices: [],
+  },
+  {
+    id: 10,
+    key: 'ops_alert_phones',
+    title: 'Alert phone numbers',
+    type: 'string',
+    group: 'operations',
+    value: null,
+    hint: 'Comma-separated numbers, with country code, that get an SMS for the same problems.',
+    max: null,
+    choices: [],
+  },
+  {
+    id: 11,
+    key: 'billing_device_rate',
+    title: 'Price per active device',
+    type: 'number',
+    group: 'billing',
+    value: null,
+    hint: 'Charged for each field device that synced at least once in a month. Leave empty to only count devices.',
+    max: null,
+    choices: [],
+  },
+  {
+    id: 12,
+    key: 'billing_currency',
+    title: 'Billing currency',
+    type: 'string',
+    group: 'billing',
+    value: 'NGN',
+    hint: 'Three-letter currency code for monthly statements.',
+    max: null,
+    choices: [],
+  },
 ];
+
+export const commodityTemplates: CommodityTemplate[] = [
+  { key: 'eggs', name: 'Table eggs', unit: 'crate', dictionary_keys: '18' },
+  { key: 'maize', name: 'Maize', unit: 'kg', dictionary_keys: '14' },
+];
+
+export const workspaces: Workspace[] = [
+  {
+    id: '0193a1c2-0000-7000-8000-000000000001',
+    name: 'Eggs@Agrobays',
+    slug: 'eggs-agrobays',
+    status: 'active',
+    commodity: 'eggs',
+    active_profile: 'domestic-movement',
+    enabled_profiles: ['domestic-movement'],
+    public_lookup: true,
+    created_at: '2026-11-01T09:00:00+01:00',
+  },
+  {
+    id: '0193a1c2-0000-7000-8000-000000000002',
+    name: 'Kano Grain Aggregators',
+    slug: 'kano-grain',
+    status: 'active',
+    commodity: 'maize',
+    active_profile: 'eu-deforestation',
+    enabled_profiles: ['eu-deforestation', 'domestic-movement'],
+    public_lookup: false,
+    created_at: '2026-11-20T11:30:00+01:00',
+  },
+  {
+    id: '0193a1c2-0000-7000-8000-000000000003',
+    name: 'Plateau Layers Pilot',
+    slug: 'plateau-layers',
+    status: 'suspended',
+    commodity: 'eggs',
+    active_profile: 'domestic-movement',
+    enabled_profiles: ['domestic-movement'],
+    public_lookup: false,
+    created_at: '2026-10-05T08:15:00+01:00',
+  },
+];
+
+export const commodities: Commodity[] = [
+  {
+    key: 'eggs',
+    name: 'Table eggs',
+    unit: 'crate',
+    pieces_per_unit: 30,
+    piece_name: 'egg',
+    grades: ['A', 'B', 'reject'],
+    stages: ['origin', 'production', 'harvest', 'aggregation', 'storage', 'processing', 'distribution', 'buyer'],
+  },
+];
+
+const month = (first: string, devices: number, closed: boolean): UsageMonth => ({
+  month: first,
+  active_devices: devices,
+  closed,
+  rate: '1500.00',
+  currency: 'NGN',
+  amount: (devices * 1500).toFixed(2),
+  closed_at: closed ? `${first.slice(0, 8)}28T23:59:00+01:00` : null,
+});
+
+/** Eggs@Agrobays: the month in progress first, then closed months, newest first. */
+export const usage: UsageMonth[] = [
+  month('2026-12-01', 14, false),
+  month('2026-11-01', 12, true),
+  month('2026-10-01', 9, true),
+  month('2026-09-01', 6, true),
+];
+
+/** Every workspace's usage for a month, keyed by YYYY-MM. */
+export const usageByMonth: Record<string, { workspace: string; devices: number; closed: boolean }[]> = {
+  '2026-12': [
+    { workspace: '0193a1c2-0000-7000-8000-000000000001', devices: 14, closed: false },
+    { workspace: '0193a1c2-0000-7000-8000-000000000002', devices: 22, closed: false },
+    { workspace: '0193a1c2-0000-7000-8000-000000000003', devices: 0, closed: false },
+  ],
+  '2026-11': [
+    { workspace: '0193a1c2-0000-7000-8000-000000000001', devices: 12, closed: true },
+    { workspace: '0193a1c2-0000-7000-8000-000000000002', devices: 17, closed: true },
+    { workspace: '0193a1c2-0000-7000-8000-000000000003', devices: 4, closed: true },
+  ],
+};
 
 /** Captured events, three of them flagged by the quantity checks. */
 export const events: CapturedEvent[] = [
@@ -1056,3 +1264,12 @@ export const events: CapturedEvent[] = [
     },
   },
 ];
+
+/** A small packing photo (PNG, base64) attached to the first flagged event. */
+export const samplePhoto = {
+  id: '0193f1a2-7000-7a10-9a3e-2a1b5c7d0901',
+  event_id: '0193f1a2-6c00-7a10-9a3e-2a1b5c7d0001',
+  name: 'packing-line.png',
+  base64: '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',
+};
+

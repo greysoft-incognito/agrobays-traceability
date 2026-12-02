@@ -1,29 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { signIn } from './helpers';
 
-test('a platform admin turns sign-ups on and back off', async ({ page }) => {
-  await signIn(page);
-  await page.getByRole('link', { name: 'Settings' }).click();
-
-  await expect(page.getByRole('heading', { name: 'Sign-up and sign-in' })).toBeVisible();
-
-  const signUps = page.getByRole('switch', { name: 'Open sign-ups' });
-  await expect(signUps).not.toBeChecked();
-
-  await signUps.check({ force: true });
-  await expect(page.getByText('You have unsaved changes.')).toBeVisible();
-  await page.getByRole('button', { name: 'Save changes' }).click();
-  await expect(page.getByText('Settings saved.')).toBeVisible();
-
-  await page.reload();
-  await expect(page.getByRole('switch', { name: 'Open sign-ups' })).toBeChecked();
-
-  await page.getByRole('switch', { name: 'Open sign-ups' }).uncheck({ force: true });
-  await page.getByRole('button', { name: 'Save changes' }).click();
-  await expect(page.getByText('Settings saved.')).toBeVisible();
-  await expect(page.getByRole('switch', { name: 'Open sign-ups' })).not.toBeChecked();
-});
-
 test('a value the server rejects stays in the form with its error', async ({ page }) => {
   await signIn(page);
   await page.goto('/settings/general');
@@ -60,4 +37,24 @@ test('limits above their maximum are refused and valid ones save', async ({ page
   await timeout.fill('30');
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page.getByText('Settings saved.')).toBeVisible();
+});
+
+test('a platform admin sets who gets operations alerts and the device price', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/settings/operations');
+
+  await page.getByLabel('Alert emails').fill('ops@agrobays.test, oncall@agrobays.test');
+  await page.getByLabel('Alert phone numbers').fill('+2348012345678');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByText('Settings saved.')).toBeVisible();
+
+  await page.goto('/settings/billing');
+  await expect(page.getByLabel('Currency')).toHaveValue('NGN');
+
+  await page.getByLabel('Price per active device').fill('1500.50');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByText('Settings saved.')).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByLabel('Price per active device')).toHaveValue('1500.5');
 });

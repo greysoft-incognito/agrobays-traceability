@@ -3,6 +3,7 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { Origin } from '@agrobays/api-client';
 import { useEffect, useRef, useState } from 'react';
+import { loadMapLibre } from '@/lib/maplibre';
 
 type Props = {
   origins: Origin[];
@@ -47,7 +48,7 @@ export function OriginsMap({ origins, styleUrl }: Props) {
     let cleanup: (() => void) | undefined;
 
     (async () => {
-      const maplibregl = await import('maplibre-gl');
+      const maplibregl = await loadMapLibre();
 
       if (disposed || !container.current) {
         return;

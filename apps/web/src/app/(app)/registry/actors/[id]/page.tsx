@@ -1,7 +1,8 @@
-import type { ApiActor, DictionaryKey, Fact } from '@agrobays/api-client';
-import { Card, Chip, cn, initialsOf } from '@agrobays/ui/web';
-import { FileText, IdCard, Lock, Phone, UserRoundCheck } from 'lucide-react';
+import type { ApiActor, DictionaryKey, Fact, Origin } from '@agrobays/api-client';
+import { Card, Chip, buttonClasses, cn, initialsOf } from '@agrobays/ui/web';
+import { FileText, IdCard, Lock, MapPin, MapPinPlus, Paperclip, Phone, UserRoundCheck } from 'lucide-react';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { PageHeaderSkeleton, PanelSkeleton } from '@/components/common/Skeletons';
@@ -43,13 +44,14 @@ async function ActorDetail({
   const { id } = await params;
   const { notice } = await searchParams;
   const client = await api();
-  const [actor, sites, facts, dictionary] = await Promise.all([
+  const [actor, sites, facts, dictionary, origins] = await Promise.all([
     guard(client.actors.find(id)),
     guard(client.sites.list({ per_page: 100 })),
     guard(
       client.facts.list({ subject_type: 'actor', subject_id: id, current: true, per_page: 50 }),
     ),
     guard(client.profiles.dictionary({ per_page: 100 })),
+    guard(client.origins.list({ actor_id: id, per_page: 20 })),
   ]);
   const keys = dictionary.data.filter((key) => key.subjects.includes('actor'));
   const name = actor.identity?.legal_name ?? `Actor ${actor.pseudonym}`;
@@ -107,7 +109,10 @@ async function ActorDetail({
           </Card>
         </div>
 
-        <Identity actor={actor} />
+        <div className="flex min-w-0 flex-col gap-6">
+          <Identity actor={actor} />
+          <Origins actorId={actor.id} origins={origins.data} total={origins.meta.total} />
+        </div>
       </div>
     </>
   );
@@ -159,6 +164,47 @@ function Identity({ actor }: { actor: ApiActor }) {
   );
 }
 
+function Origins({
+  actorId,
+  origins,
+  total,
+}: {
+  actorId: string;
+  origins: Origin[];
+  total: number;
+}) {
+  return (
+    <Card aria-labelledby="origins-h" className="flex flex-col gap-3 p-5">
+      <h2 id="origins-h" className="m-0 px-1 text-base font-bold">
+        Origins · {total}
+      </h2>
+      {origins.length ? (
+        <ul className="m-0 flex list-none flex-col gap-1 p-0">
+          {origins.map((origin) => (
+            <li key={origin.id} className="flex items-center gap-3 rounded-2xl px-1 py-2">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-success-bg text-success-ink">
+                <MapPin aria-hidden="true" size={18} />
+              </span>
+              <span className="flex min-w-0 flex-col">
+                <span className="truncate text-sm font-bold">{origin.name}</span>
+                <span className="text-xs text-muted">
+                  <span className="font-mono">{origin.code}</span> · {origin.kind_label}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="m-0 px-1 text-sm text-muted">No farms or plots mapped yet.</p>
+      )}
+      <Link href={routes.newOrigin(actorId)} className={buttonClasses('soft', 'h-11')}>
+        <MapPinPlus aria-hidden="true" size={16} />
+        Register origin
+      </Link>
+    </Card>
+  );
+}
+
 function Row({
   icon: Icon,
   label,
@@ -204,7 +250,20 @@ function FactList({ facts, keys }: { facts: Fact[]; keys: DictionaryKey[] }) {
               {typeof fact.value === 'boolean' ? (fact.value ? 'Yes' : 'No') : String(fact.value)}
               {fact.unit ? <span className="font-semibold text-muted"> {fact.unit}</span> : null}
             </span>
-            <span className="text-xs text-label">Recorded {dayDate(fact.recorded_at)}</span>
+            <span className="flex flex-wrap items-center gap-x-3 text-xs text-label">
+              Recorded {dayDate(fact.recorded_at)}
+              {fact.evidence_id ? (
+                <a
+                  href={routes.attachment(fact.evidence_id)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 font-semibold text-forest-soft hover:text-forest"
+                >
+                  <Paperclip aria-hidden="true" size={12} />
+                  Evidence
+                </a>
+              ) : null}
+            </span>
           </li>
         );
       })}

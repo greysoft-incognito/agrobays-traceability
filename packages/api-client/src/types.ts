@@ -65,6 +65,18 @@ export type LoginRequest = {
   password: string;
 };
 
+export type RegistrationStatus = Schemas['RegistrationStatusResource'];
+
+export type NewAccount = {
+  name: string;
+  email: string;
+  password: string;
+  password_confirmation: string;
+};
+
+/** A new account and the token that signs it in. It belongs to no workspace until invited. */
+export type Registration = { user: User; token: string };
+
 export type LoginResponse = Pick<Schemas['AuthSessionResource'], 'token' | 'expires_at' | 'abilities'> & {
   user: User;
 };
@@ -78,6 +90,10 @@ export type NewActor = Schemas['StoreActorRequest'];
 
 export type ActorChanges = Schemas['UpdateActorRequest'];
 
+export type NewOrigin = Omit<Schemas['StoreOriginRequest'], 'geometry'> & {
+  geometry: GeoPoint | GeoPolygon;
+};
+
 export type SiteKind = Schemas['SiteKind'];
 
 export type Site = Schemas['SiteResource'];
@@ -86,10 +102,25 @@ export type NewSite = Pick<Site, 'name' | 'kind'>;
 
 export type FactSubject = Schemas['FactSubject'];
 
-export type Fact = Schemas['FactResource'];
+/** `evidence_id` names the attachment that backs the value. */
+export type Fact = Omit<Schemas['FactResource'], 'evidence_file_id'> & { evidence_id: string | null };
 
-export type NewFact = Omit<Schemas['StoreFactRequest'], 'value'> & {
+export type NewFact = Omit<Schemas['StoreFactRequest'], 'value' | 'evidence_file_id'> & {
   value: string | number | boolean | null;
+  evidence_id?: string | null;
+};
+
+/** A photo or PDF kept as evidence for an event or a fact. */
+export type Attachment = {
+  id: string;
+  event_id: string | null;
+  name: string | null;
+  mime: string;
+  size: number;
+  sha256: string;
+  uploaded_by: number | null;
+  created_at: string;
+  download_url: string;
 };
 
 /** Origin as the API sends it, geometry in WGS84 exactly as captured. */
@@ -220,3 +251,159 @@ export type ConfigurationEntry = {
 };
 
 export type ConfigurationValues = Record<string, string | number | boolean | null>;
+
+export type WorkspaceStatus = 'active' | 'suspended';
+
+/** A client workspace as platform admins manage it. */
+export type Workspace = {
+  id: string;
+  name: string;
+  slug: string;
+  status: WorkspaceStatus;
+  /** Starter commodity template the workspace was set up with. */
+  commodity: string | null;
+  /** Slug of the profile lots are checked against by default. */
+  active_profile: string | null;
+  enabled_profiles: string[];
+  /** Whether the storefront crate lookup answers for this workspace. */
+  public_lookup: boolean;
+  created_at: string | null;
+};
+
+export type WorkspaceQuery = PageQuery & { search?: string; status?: WorkspaceStatus };
+
+/** A starter commodity a new workspace can be set up with; `dictionary_keys` is how many fields it installs. */
+export type CommodityTemplate = { key: string; name: string; unit: string; dictionary_keys: string };
+
+export type NewWorkspace = {
+  name: string;
+  slug: string;
+  commodity: string;
+  /** The first becomes the active profile. */
+  profiles: string[];
+  public_lookup?: boolean;
+  admin: { email?: string | null; phone?: string | null; firstname: string; lastname?: string | null };
+};
+
+export type WorkspaceChanges = {
+  name?: string;
+  active_profile?: string;
+  public_lookup?: boolean;
+  /** Platform admins only. */
+  status?: WorkspaceStatus;
+};
+
+export type Commodity = Schemas['CommodityTypeResource'];
+
+export type CommodityStage =
+  | 'origin'
+  | 'production'
+  | 'harvest'
+  | 'aggregation'
+  | 'storage'
+  | 'processing'
+  | 'distribution'
+  | 'buyer';
+
+export type NewCommodity = {
+  key: string;
+  name: string;
+  /** Counting unit, such as kg or crate. Fixed once batches use it. */
+  unit: string;
+  pieces_per_unit?: number | null;
+  piece_name?: string | null;
+  grades?: string[];
+  stages: CommodityStage[];
+};
+
+export type ValueType = Schemas['ValueType'];
+
+export type NewDictionaryKey = {
+  key: string;
+  label: string;
+  group?: string;
+  value_type: ValueType;
+  unit?: string | null;
+  options?: string[];
+  subjects: Schemas['FactSubject'][];
+  help?: string | null;
+};
+
+/** Options can be added to an enum key, never removed. */
+export type DictionaryKeyChanges = Partial<Pick<NewDictionaryKey, 'label' | 'group' | 'unit' | 'options' | 'help'>>;
+
+/** One workspace's metered month. `amount` is empty until a device rate is set. */
+export type UsageMonth = {
+  /** Only on the platform admin's list. */
+  workspace?: Workspace;
+  /** First day of the month. */
+  month: string;
+  active_devices: number | string;
+  closed: boolean;
+  rate: string | null;
+  currency: string | null;
+  amount: string | null;
+  closed_at: string | null;
+};
+
+export type UsageHistory = Paginated<UsageMonth> & { current: UsageMonth };
+
+
+/** Where a filing stands with the authority it was sent to. */
+export type SubmissionStatus = 'queued' | 'submitted' | 'available' | 'rejected' | 'withdrawn' | 'failed';
+
+/** A document filed with an authority, such as a due-diligence statement in EU TRACES. */
+export type Submission = {
+  id: string;
+  document_id: string;
+  document_number: string;
+  pathway: string;
+  environment: string;
+  status: SubmissionStatus;
+  /** The authority's id for the filing, such as the TRACES DDS identifier. */
+  external_id: string | null;
+  reference_number: string | null;
+  verification_number: string | null;
+  /** The authority's message, or why sending failed. */
+  detail: string | null;
+  attempts: number;
+  inputs: Record<string, unknown>;
+  submitted_at: string | null;
+  checked_at: string | null;
+  created_at: string | null;
+};
+
+export type SubmissionQuery = PageQuery & {
+  status?: SubmissionStatus;
+  document_id?: string;
+};
+
+/** What the operator adds when filing with EU TRACES. */
+export type FilingInputs = {
+  activity_type: 'IMPORT' | 'EXPORT' | 'DOMESTIC';
+  country_of_activity?: string | null;
+  border_cross_country?: string | null;
+  description_of_goods?: string | null;
+  net_weight_kg?: number | null;
+  geolocation_confidential?: boolean;
+  comment?: string | null;
+};
+
+/** A filing authority, with whether this workspace has saved its credentials. Secrets are never sent. */
+export type SubmissionPathway = {
+  pathway: string;
+  label: string;
+  environments: string[];
+  configured: boolean;
+  environment: string | null;
+  /** Names of the inputs a filing takes. */
+  inputs: string[];
+  updated_at: string | null;
+};
+
+export type SubmissionCredentials = {
+  environment: string;
+  username: string;
+  authentication_key: string;
+  client_id?: string | null;
+};

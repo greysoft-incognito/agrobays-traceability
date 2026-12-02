@@ -4,12 +4,16 @@ import type { AttentionItem } from '@agrobays/api-client';
 export const routes = {
   home: '/',
   login: '/login',
+  signUp: '/signup',
+  waiting: '/waiting',
   genealogy: (code: string, view?: 'buyer') =>
     `/genealogy/${encodeURIComponent(code)}${view ? `?view=${view}` : ''}`,
   registry: (tab: 'actors' | 'origins' | 'sites' = 'actors') => `/registry?tab=${tab}`,
   actor: (id: string) => `/registry/actors/${encodeURIComponent(id)}`,
   newActor: '/registry/actors/new',
   newSite: '/registry/sites/new',
+  newOrigin: (actor?: string) =>
+    actor ? `/registry/origins/new?actor=${encodeURIComponent(actor)}` : '/registry/origins/new',
   validation: (batch?: string) =>
     batch ? `/validation?batch=${encodeURIComponent(batch)}` : '/validation',
   documents: (id?: string) => (id ? `/documents?doc=${encodeURIComponent(id)}` : '/documents'),
@@ -18,6 +22,41 @@ export const routes = {
   access: '/access',
   inviteMember: '/access/invite',
   settings: (group?: string) => (group ? `/settings/${encodeURIComponent(group)}` : '/settings'),
+  attachment: (id: string) => `/attachments/${encodeURIComponent(id)}`,
+  workspaces: (query: { search?: string; status?: string; page?: number } = {}) => {
+    const search = new URLSearchParams(
+      Object.entries(query).flatMap(([key, value]) => (value ? [[key, String(value)]] : [])),
+    ).toString();
+
+    return `/admin/workspaces${search ? `?${search}` : ''}`;
+  },
+  workspace: (id: string) => `/admin/workspaces/${encodeURIComponent(id)}`,
+  newWorkspace: '/admin/workspaces/new',
+  usage: (page?: number) => (page && page > 1 ? `/usage?page=${page}` : '/usage'),
+  platformUsage: (month?: string, page?: number) => {
+    const query = new URLSearchParams(
+      Object.entries({ month, page: page && page > 1 ? String(page) : undefined }).flatMap(([key, value]) =>
+        value ? [[key, value]] : [],
+      ),
+    ).toString();
+
+    return `/admin/usage${query ? `?${query}` : ''}`;
+  },
+  workspaceSetup: (tab?: 'commodities' | 'fields' | 'filing') =>
+    tab ? `/workspace?tab=${tab}` : '/workspace',
+  newCommodity: '/workspace/commodities/new',
+  commodity: (key: string) => `/workspace/commodities/${encodeURIComponent(key)}`,
+  newField: '/workspace/fields/new',
+  field: (key: string) => `/workspace/fields/${encodeURIComponent(key)}`,
+  submissions: (query: { status?: string; page?: number; filed?: string } = {}) => {
+    const search = new URLSearchParams(
+      Object.entries(query).flatMap(([key, value]) => (value ? [[key, String(value)]] : [])),
+    ).toString();
+
+    return `/submissions${search ? `?${search}` : ''}`;
+  },
+  fileDocument: (id: string) => `/documents/${encodeURIComponent(id)}/file`,
+  filingCredentials: (pathway: string) => `/workspace/filing/${encodeURIComponent(pathway)}`,
   publicCrate: (code: string) => `/c/${encodeURIComponent(code)}`,
 
   attention(item: AttentionItem): string {

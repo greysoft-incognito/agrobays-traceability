@@ -4,14 +4,17 @@ import type {
   ActorType,
   DictionaryKey,
   NewFact,
+  NewOrigin,
   SiteKind,
   VerificationStatus,
 } from '@agrobays/api-client';
+import { ATTACHMENT_MAX_BYTES, ATTACHMENT_TYPES } from '@agrobays/api-client';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { api } from '@/lib/api';
 import { FormFailure, text, type FormState } from '@/lib/forms';
 import { routes } from '@/lib/routes';
+import { uuidv7 } from '@/lib/uuid';
 
 const FORBIDDEN = 'Only client admins and operators can change the registry.';
 
@@ -173,13 +176,27 @@ export async function recordFact(
     return { status: 'error', message: null, errors: { value: 'Enter a number.' }, values };
   }
 
+  const evidence = form.get('evidence');
+  const file = evidence instanceof File && evidence.size > 0 ? evidence : null;
+
+  if (file && !ATTACHMENT_TYPES.includes(file.type)) {
+    return { status: 'error', message: null, errors: { evidence: 'Attach a photo or a PDF.' }, values };
+  }
+
+  if (file && file.size > ATTACHMENT_MAX_BYTES) {
+    return { status: 'error', message: null, errors: { evidence: 'Keep the file under 10 MB.' }, values };
+  }
+
   try {
+    const attachment = file ? await client.attachments.upload(file, { id: uuidv7() }) : null;
+
     await client.facts.record({
       subject_type: subjectType,
       subject_id: subjectId,
       key: values.key,
       value,
       unit: entry?.unit ?? null,
+      evidence_id: attachment?.id ?? null,
     });
   } catch (error) {
     return FormFailure.from(error, 'Only members who capture records can add facts.').state(values);
@@ -241,4 +258,82 @@ export async function createSite(
   }
 
   redirect(`${routes.registry('sites')}&added=${encodeURIComponent(name)}`);
+}
+
+export type OriginValues = {
+  actor_id: string;
+  site_id: string;
+  name: string;
+  kind: string;
+  capture_method: string;
+  accuracy_m: string;
+};
+
+export async function registerOrigin(
+  _state: FormState<OriginValues>,
+  form: FormData,
+): Promise<FormState<OriginValues>> {
+  const values: OriginValues = {
+    actor_id: text(form, 'actor_id') ?? '',
+    site_id: text(form, 'site_id') ?? '',
+    name: text(form, 'name') ?? '',
+    kind: text(form, 'kind') ?? 'point',
+    capture_method: text(form, 'capture_method') ?? 'map_drawn',
+    accuracy_m: text(form, 'accuracy_m') ?? '',
+  };
+  const geometry = text(form, 'geometry');
+  const accuracy = values.accuracy_m === '' ? null : Number(values.accuracy_m);
+  const errors: Record<string, string> = {};
+
+  if (!values.actor_id) {
+    errors.actor_id = 'Choose whose origin this is.';
+  }
+
+  if (!values.name) {
+    errors.name = 'Enter the name people use for this farm or plot.';
+  }
+
+  if (!geometry) {
+    errors.geometry =
+      values.kind === 'polygon'
+        ? 'Mark at least three corners of the plot.'
+        : 'Place the point on the map.';
+  }
+
+  if (accuracy !== null && (Number.isNaN(accuracy) || accuracy < 0)) {
+    errors.accuracy_m = 'Enter the accuracy in metres.';
+  }
+
+  if (Object.keys(errors).length) {
+    return { status: 'error', message: null, errors, values };
+  }
+
+  let name: string;
+
+  try {
+    name = (
+      await (
+        await api()
+      ).origins.register({
+        actor_id: values.actor_id,
+        site_id: values.site_id || null,
+        name: values.name,
+        kind: values.kind as NewOrigin['kind'],
+        geometry: JSON.parse(geometry!) as NewOrigin['geometry'],
+        accuracy_m: accuracy,
+        capture_method: values.capture_method as NewOrigin['capture_method'],
+      })
+    ).name;
+  } catch (error) {
+    const failure = FormFailure.from(error, FORBIDDEN);
+
+    return {
+      ...failure.state(values),
+      errors: Object.fromEntries(
+        Object.entries(failure.errors).map(([key, message]) => [key.split('.')[0]!, message]),
+      ),
+    };
+  }
+
+  redirect(`${routes.registry('origins')}&added=${encodeURIComponent(name)}`);
 }
