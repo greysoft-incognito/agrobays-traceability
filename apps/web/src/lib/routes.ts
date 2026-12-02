@@ -10,6 +10,8 @@ export const routes = {
   actor: (id: string) => `/registry/actors/${encodeURIComponent(id)}`,
   newActor: '/registry/actors/new',
   newSite: '/registry/sites/new',
+  newOrigin: (actor?: string) =>
+    actor ? `/registry/origins/new?actor=${encodeURIComponent(actor)}` : '/registry/origins/new',
   validation: (batch?: string) =>
     batch ? `/validation?batch=${encodeURIComponent(batch)}` : '/validation',
   documents: (id?: string) => (id ? `/documents?doc=${encodeURIComponent(id)}` : '/documents'),
