@@ -14,6 +14,7 @@ export const routes = {
   documents: (id?: string) => (id ? `/documents?doc=${encodeURIComponent(id)}` : '/documents'),
   profiles: '/profiles',
   access: '/access',
+  inviteMember: '/access/invite',
   settings: (group?: string) => (group ? `/settings/${encodeURIComponent(group)}` : '/settings'),
   publicCrate: (code: string) => `/c/${encodeURIComponent(code)}`,
 

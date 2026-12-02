@@ -40,7 +40,7 @@ export const navigation: { section: string; items: NavItem[] }[] = [
   {
     section: 'Admin',
     items: [
-      { href: '/access', label: 'Access and workspace', icon: Lock },
+      { href: '/access', label: 'Access and workspace', icon: Lock, staffOnly: true },
       { href: '/settings', label: 'Settings', icon: Settings, platformOnly: true },
     ],
   },

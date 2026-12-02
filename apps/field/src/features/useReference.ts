@@ -1,5 +1,5 @@
 import { useLocalQuery } from '@/FieldAppProvider';
-import type { Buyer, Commodity, HygieneCheck, Vehicle } from '@/sync/types';
+import type { Buyer, Commodity, Vehicle } from '@/sync/types';
 
 export function useCommodity(): Commodity {
   const { data } = useLocalQuery((app) => app.kv.get<Commodity>('commodity'), ['reference']);
@@ -13,12 +13,6 @@ export function useCommodity(): Commodity {
       piece_name: 'egg',
       grades: ['A', 'Reject'],
     }
-  );
-}
-
-export function useHygieneChecks(): HygieneCheck[] {
-  return (
-    useLocalQuery((app) => app.kv.get<HygieneCheck[]>('hygiene_checks'), ['reference']).data ?? []
   );
 }
 

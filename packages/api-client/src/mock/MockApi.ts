@@ -1,5 +1,13 @@
 import type { FetchLike } from '../http';
-import type { ConfigurationEntry, Envelope, GenealogyView, TraceDocument, User } from '../types';
+import type {
+  AccessLevel,
+  ConfigurationEntry,
+  Envelope,
+  GenealogyView,
+  Member,
+  TraceDocument,
+  User,
+} from '../types';
 import * as fx from './fixtures';
 import { MockPdf } from './MockPdf';
 
@@ -47,6 +55,9 @@ export class MockApi {
 
   /** Settings saved through the mock, kept for the life of the process. */
   private readonly configurations: ConfigurationEntry[] = structuredClone(fx.configurations);
+
+  /** Workspace members as added, changed and removed through the mock. */
+  private readonly members: Member[] = structuredClone(fx.members);
 
   /** Tokens signed out through the mock, which it no longer accepts. */
   private readonly revoked = new Set<string>();
@@ -239,7 +250,10 @@ export class MockApi {
     });
     this.on('GET', '/data-dictionary', ({ query }) => this.page(fx.dictionary, query));
 
-    this.on('GET', '/members', ({ query }) => this.page(fx.members, query));
+    this.on('GET', '/members', ({ query }) => this.page(this.members, query), { staffOnly: true });
+    this.on('POST', '/members', ({ body, user }) => this.addMember(body, user), { staffOnly: true });
+    this.on('PATCH', '/members/:user', ({ params, body, user }) => this.changeAccess(params[0]!, body, user), { staffOnly: true });
+    this.on('DELETE', '/members/:user', ({ params, user }) => this.removeMember(params[0]!, user), { staffOnly: true });
     this.on('GET', '/access-logs', ({ query }) => this.page(fx.accessLog, query));
 
     this.on('GET', '/admin/configurations', () => this.ok(this.configurations), { platformOnly: true });
@@ -324,6 +338,111 @@ export class MockApi {
     const envelope = { status: 'success', status_code: 201, message: 'Registration was successful', data: user };
 
     return this.json(201, { ...envelope, token: MockApi.tokenFor(user) } as Envelope<User>);
+  }
+
+  private addMember(body: Record<string, unknown>, user: User | null): Response {
+    if (user?.access_level !== 'client_admin') {
+      return this.error(403, 'This action is unauthorized.');
+    }
+
+    const email = typeof body.email === 'string' && body.email ? body.email.toLowerCase() : null;
+    const phone = typeof body.phone === 'string' && body.phone ? body.phone : null;
+    const firstname = typeof body.firstname === 'string' ? body.firstname.trim() : '';
+    const lastname = typeof body.lastname === 'string' ? body.lastname.trim() : '';
+    const level = body.access_level as AccessLevel;
+    const errors: Record<string, string[]> = {};
+
+    if (!email && !phone) {
+      errors.email = ['The email field is required when phone is not present.'];
+    }
+
+    if (!firstname) {
+      errors.firstname = ['The firstname field is required.'];
+    }
+
+    if (!fx.accessLevels.includes(level)) {
+      errors.access_level = ['The selected access level is invalid.'];
+    }
+
+    if (this.members.some((member) => (email && member.email === email) || (phone && member.phone === phone))) {
+      errors.email = ['This person is already a member of this workspace.'];
+    }
+
+    if (Object.keys(errors).length) {
+      return this.error(422, 'The given data was invalid.', errors);
+    }
+
+    const name = [firstname, lastname].filter(Boolean).join(' ');
+    const member: Member = {
+      id: String(100 + this.members.length),
+      name,
+      initials: name
+        .split(/\s+/)
+        .map((part) => part[0]?.toUpperCase())
+        .join('')
+        .slice(0, 2),
+      email: email ?? '',
+      phone,
+      access_level: level,
+      role_label: fx.roleLabels[level],
+      devices_label: 'No devices yet',
+      status: 'invited',
+      last_seen_at: null,
+    };
+
+    this.members.push(member);
+
+    return this.ok(member, 'Member added.', 201);
+  }
+
+  private changeAccess(id: string, body: Record<string, unknown>, user: User | null): Response {
+    const member = this.otherMember(id, user);
+
+    if (member instanceof Response) {
+      return member;
+    }
+
+    const level = body.access_level as AccessLevel;
+
+    if (!fx.accessLevels.includes(level)) {
+      return this.error(422, 'The given data was invalid.', { access_level: ['The selected access level is invalid.'] });
+    }
+
+    member.access_level = level;
+    member.role_label = fx.roleLabels[level];
+
+    return this.ok(member, 'Access updated.', 202);
+  }
+
+  private removeMember(id: string, user: User | null): Response {
+    const member = this.otherMember(id, user);
+
+    if (member instanceof Response) {
+      return member;
+    }
+
+    this.members.splice(this.members.indexOf(member), 1);
+
+    return this.ok([], 'Member removed.', 202);
+  }
+
+  /** The member a client admin may change: anyone in the workspace but themselves. */
+  private otherMember(id: string, user: User | null): Member | Response {
+    if (user?.access_level !== 'client_admin') {
+      return this.error(403, 'This action is unauthorized.');
+    }
+
+    const member = this.members.find((candidate) => candidate.id === id);
+
+    if (!member) {
+      return this.error(404, 'This person is not a member of this workspace.');
+    }
+
+    if (member.id === String(user.id)) {
+      return this.error(422, 'You cannot change your own access.', { user: ['You cannot change your own access.'] });
+    }
+
+    return member;
   }
 
   /** Applies known keys after checking each value against its entry's type, like the API's validator. */
