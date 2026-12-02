@@ -544,7 +544,7 @@ export class MockApi {
       key: key.key,
       value: value as Fact['value'],
       unit: (body.unit as string | null) ?? key.unit,
-      evidence_file_id: null,
+      evidence_id: null,
       recorded_by: user?.id ?? null,
       event_id: null,
       recorded_at: new Date().toISOString(),
