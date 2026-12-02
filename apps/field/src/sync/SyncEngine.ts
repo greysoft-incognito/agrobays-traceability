@@ -103,7 +103,7 @@ export class SyncEngine {
     await codes.reserve(data.code_ranges);
     await kv.set('actor', data.actor);
     await kv.set('commodity', data.commodity);
-    await kv.set('hygiene_checks', data.hygiene_checks);
+    await kv.set('dictionary', data.dictionary);
     await kv.set('buyers', data.buyers);
     await kv.set('vehicles', data.vehicles);
     await kv.set('cursor', data.cursor);

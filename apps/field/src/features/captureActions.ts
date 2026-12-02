@@ -1,6 +1,7 @@
 import type { Href } from 'expo-router';
 import {
   Boxes,
+  HandCoins,
   ClipboardCheck,
   MapPin,
   Package,
@@ -41,6 +42,12 @@ export const captureActions: CaptureAction[] = [
     href: (code) => ({ pathname: '/pack', params: code ? { code } : {} }),
   },
   { kind: 'dispatch', label: 'Dispatch', icon: Truck, href: () => '/dispatch' },
+  {
+    kind: 'deliver',
+    label: 'Hand over to buyer',
+    icon: HandCoins,
+    href: (code) => ({ pathname: '/deliver', params: code ? { add: code } : {} }),
+  },
 ];
 
 export function actionFor(kind: TaskKind): CaptureAction {

@@ -159,10 +159,16 @@ export class EventWireFormat {
               lost > 0
                 ? { quantity: this.quantity(lost), reason: 'Not accounted for at grading' }
                 : null,
-            facts: p.hygiene.map((check) => ({
-              key: EventWireFormat.factKey('hygiene', check.key),
-              value: check.passed,
-            })),
+            facts: [
+              ...p.hygiene.map((check) => ({
+                key: EventWireFormat.factKey('hygiene', check.key),
+                value: check.passed,
+              })),
+              ...Object.entries(p.facts ?? {}).map(([key, value]) => ({
+                key: EventWireFormat.factKey('hygiene', key),
+                value,
+              })),
+            ],
           },
           refs: [p.lot_code, ...p.outputs.map((output) => output.batch_code)],
         };
@@ -197,6 +203,19 @@ export class EventWireFormat {
             destination: { buyer_ref: p.buyer_id.slice(0, 64), address: null },
           },
           refs: [p.dispatch_code, ...p.crate_codes],
+        };
+      }
+
+      case 'crate.assigned': {
+        const p = payload as EventPayloads['crate.assigned'];
+
+        return {
+          payload: {
+            crate_code: p.crate_code,
+            buyer_ref: p.buyer_id.slice(0, 64),
+            received_at: p.received_at,
+          },
+          refs: [p.crate_code],
         };
       }
 
