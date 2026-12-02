@@ -80,17 +80,22 @@ export default function CollectScreen() {
 
     try {
       const code = await app.codes.next('H');
+      const kept = photo ? await app.photos.keep(photo) : null;
 
-      await app.recorder.record('harvest.collected', {
-        batch_code: code,
-        origin_id: origin.id,
-        quantity: crates,
-        unit: commodity.unit,
-        pieces_per_unit: commodity.pieces_per_unit,
-        set_aside_pieces: Number(setAside) || 0,
-        location: gps.position,
-        photo_uri: photo,
-      });
+      await app.recorder.record(
+        'harvest.collected',
+        {
+          batch_code: code,
+          origin_id: origin.id,
+          quantity: crates,
+          unit: commodity.unit,
+          pieces_per_unit: commodity.pieces_per_unit,
+          set_aside_pieces: Number(setAside) || 0,
+          location: gps.position,
+          photo_uri: kept,
+        },
+        { photos: kept ? [kept] : [] },
+      );
       showSaved('Collection saved', code, `${crates} ${commodity.unit}s from ${origin.name}`);
     } finally {
       setBusy(false);
