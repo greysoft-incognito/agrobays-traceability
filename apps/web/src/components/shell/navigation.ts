@@ -6,6 +6,7 @@ import {
   LayoutGrid,
   Lock,
   MapPin,
+  ReceiptText,
   Settings,
   SlidersHorizontal,
   ShieldCheck,
@@ -21,6 +22,8 @@ export type NavItem = {
   staffOnly?: boolean;
   /** Shown only to platform admins. */
   platformOnly?: boolean;
+  /** Shown only to the workspace's client admins. */
+  clientAdminOnly?: boolean;
 };
 
 export const navigation: { section: string; items: NavItem[] }[] = [
@@ -46,6 +49,7 @@ export const navigation: { section: string; items: NavItem[] }[] = [
     items: [
       { href: '/access', label: 'Access and workspace', icon: Lock, staffOnly: true },
       { href: '/workspace', label: 'Workspace setup', icon: SlidersHorizontal, staffOnly: true },
+      { href: '/usage', label: 'Usage and billing', icon: ReceiptText, clientAdminOnly: true },
       { href: '/admin/workspaces', label: 'Workspaces', icon: Building2, platformOnly: true },
       { href: '/settings', label: 'Settings', icon: Settings, platformOnly: true },
     ],

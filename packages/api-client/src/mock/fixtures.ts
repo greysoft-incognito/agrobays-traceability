@@ -23,6 +23,7 @@ import type {
   TraceDocument,
   TraceEvent,
   User,
+  UsageMonth,
   ValidationRun,
   Workspace,
 } from '../types';
@@ -1060,6 +1061,38 @@ export const commodities: Commodity[] = [
     stages: ['origin', 'production', 'harvest', 'aggregation', 'storage', 'processing', 'distribution', 'buyer'],
   },
 ];
+
+const month = (first: string, devices: number, closed: boolean): UsageMonth => ({
+  month: first,
+  active_devices: devices,
+  closed,
+  rate: '1500.00',
+  currency: 'NGN',
+  amount: (devices * 1500).toFixed(2),
+  closed_at: closed ? `${first.slice(0, 8)}28T23:59:00+01:00` : null,
+});
+
+/** Eggs@Agrobays: the month in progress first, then closed months, newest first. */
+export const usage: UsageMonth[] = [
+  month('2026-12-01', 14, false),
+  month('2026-11-01', 12, true),
+  month('2026-10-01', 9, true),
+  month('2026-09-01', 6, true),
+];
+
+/** Every workspace's usage for a month, keyed by YYYY-MM. */
+export const usageByMonth: Record<string, { workspace: string; devices: number; closed: boolean }[]> = {
+  '2026-12': [
+    { workspace: '0193a1c2-0000-7000-8000-000000000001', devices: 14, closed: false },
+    { workspace: '0193a1c2-0000-7000-8000-000000000002', devices: 22, closed: false },
+    { workspace: '0193a1c2-0000-7000-8000-000000000003', devices: 0, closed: false },
+  ],
+  '2026-11': [
+    { workspace: '0193a1c2-0000-7000-8000-000000000001', devices: 12, closed: true },
+    { workspace: '0193a1c2-0000-7000-8000-000000000002', devices: 17, closed: true },
+    { workspace: '0193a1c2-0000-7000-8000-000000000003', devices: 4, closed: true },
+  ],
+};
 
 /** Captured events, three of them flagged by the quantity checks. */
 export const events: CapturedEvent[] = [

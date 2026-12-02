@@ -16,6 +16,7 @@ import type {
   WorkspaceStatus,
   Commodity,
   DictionaryKey,
+  UsageMonth,
 } from '../types';
 import * as fx from './fixtures';
 import { MockPdf } from './MockPdf';
@@ -341,6 +342,17 @@ export class MockApi {
 
       return commodity ? this.saveCommodity(body, commodity) : this.error(404, 'Not found.');
     }, { staffOnly: true });
+    this.on('GET', '/usage', ({ query, user }) => {
+      if (user?.access_level !== 'client_admin') {
+        return this.error(403, 'This action is unauthorized.');
+      }
+
+      const [current, ...closed] = fx.usage;
+      return this.json(200, { ...this.pageOf(closed, query), current } as Envelope<UsageMonth[]>);
+    });
+    this.on('GET', '/admin/usage', ({ query }) => this.page(this.usageFor(query.get('month') ?? '2026-12'), query), {
+      platformOnly: true,
+    });
     this.on('GET', '/workspace', () => this.ok(this.ownWorkspace()), { staffOnly: true });
     this.on('PATCH', '/workspace', ({ body, user }) => this.updateOwnWorkspace(body, user), { staffOnly: true });
 
@@ -924,6 +936,19 @@ export class MockApi {
     return this.ok(workspace, 'Profile enabled.', 202);
   }
 
+  private usageFor(month: string): UsageMonth[] {
+    return (fx.usageByMonth[month] ?? []).map(({ workspace, devices, closed }) => ({
+      workspace: this.workspaces.find((candidate) => candidate.id === workspace),
+      month: `${month}-01`,
+      active_devices: devices,
+      closed,
+      rate: '1500.00',
+      currency: 'NGN',
+      amount: (devices * 1500).toFixed(2),
+      closed_at: closed ? `${month}-28T23:59:00+01:00` : null,
+    }));
+  }
+
   /** The signed-in member's workspace; the mock serves the first fixture workspace. */
   private ownWorkspace(): Workspace {
     return this.workspaces[0]!;
@@ -1141,13 +1166,17 @@ export class MockApi {
   }
 
   private page<T>(rows: T[], query: URLSearchParams): Response {
+    return this.json(200, this.pageOf(rows, query));
+  }
+
+  private pageOf<T>(rows: T[], query: URLSearchParams): Envelope<T[]> {
     const perPage = Math.min(Math.max(Number(query.get('per_page')) || 15, 1), MAX_PER_PAGE);
     const lastPage = Math.max(Math.ceil(rows.length / perPage), 1);
     const currentPage = Math.min(Math.max(Number(query.get('page')) || 1, 1), lastPage);
     const start = (currentPage - 1) * perPage;
     const slice = rows.slice(start, start + perPage);
 
-    return this.json(200, {
+    return {
       status: 'success',
       status_code: 200,
       message: 'OK',
@@ -1160,7 +1189,7 @@ export class MockApi {
         from: slice.length ? start + 1 : null,
         to: slice.length ? start + slice.length : null,
       },
-    });
+    };
   }
 
   private ok<T>(data: T, message = 'OK', status = 200): Response {

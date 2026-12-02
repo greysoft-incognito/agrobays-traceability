@@ -1,6 +1,6 @@
 import type { Profile, Workspace } from '@agrobays/api-client';
 import { Card, Chip, PageHeader, SegmentedLinks, buttonClasses } from '@agrobays/ui/web';
-import { ChevronRight, Globe, Plus, Search } from 'lucide-react';
+import { ChevronRight, Globe, Plus, ReceiptText, Search } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -67,10 +67,16 @@ async function Workspaces({ searchParams }: Pick<PageProps<'/admin/workspaces'>,
         eyebrow="Platform admin · client workspaces"
         title="Workspaces"
         actions={
-          <Link href={routes.newWorkspace} className={buttonClasses('primary')}>
-            <Plus aria-hidden="true" size={18} className="text-lime" />
-            New workspace
-          </Link>
+          <div className="flex flex-wrap gap-3">
+            <Link href={routes.platformUsage()} className={buttonClasses('soft')}>
+              <ReceiptText aria-hidden="true" size={18} />
+              Usage
+            </Link>
+            <Link href={routes.newWorkspace} className={buttonClasses('primary')}>
+              <Plus aria-hidden="true" size={18} className="text-lime" />
+              New workspace
+            </Link>
+          </div>
         }
       />
 

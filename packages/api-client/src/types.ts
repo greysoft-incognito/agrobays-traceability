@@ -317,3 +317,19 @@ export type NewDictionaryKey = {
 /** Options can be added to an enum key, never removed. */
 export type DictionaryKeyChanges = Partial<Pick<NewDictionaryKey, 'label' | 'group' | 'unit' | 'options' | 'help'>>;
 
+/** One workspace's metered month. `amount` is empty until a device rate is set. */
+export type UsageMonth = {
+  /** Only on the platform admin's list. */
+  workspace?: Workspace;
+  /** First day of the month. */
+  month: string;
+  active_devices: number | string;
+  closed: boolean;
+  rate: string | null;
+  currency: string | null;
+  amount: string | null;
+  closed_at: string | null;
+};
+
+export type UsageHistory = Paginated<UsageMonth> & { current: UsageMonth };
+
