@@ -1,6 +1,9 @@
 import type { FetchLike } from '../http';
 import type {
   AccessLevel,
+  ApiActor,
+  Fact,
+  Site,
   CapturedEvent,
   ConfigurationEntry,
   Envelope,
@@ -59,6 +62,11 @@ export class MockApi {
 
   /** Workspace members as added, changed and removed through the mock. */
   private readonly members: Member[] = structuredClone(fx.members);
+
+  /** Registry records as registered and edited through the mock. */
+  private readonly actors: ApiActor[] = structuredClone(fx.actors);
+  private readonly sites: Site[] = structuredClone(fx.sites);
+  private readonly facts: Fact[] = structuredClone(fx.facts);
 
   /** Events as captured and corrected through the mock. */
   private readonly events: CapturedEvent[] = structuredClone(fx.events);
@@ -148,22 +156,56 @@ export class MockApi {
       const byStatus: Record<string, number> = {};
       const byType: Record<string, number> = {};
 
-      for (const actor of fx.actors) {
+      for (const actor of this.actors) {
         byStatus[actor.verification_status] = (byStatus[actor.verification_status] ?? 0) + 1;
         byType[actor.type] = (byType[actor.type] ?? 0) + 1;
       }
 
-      return this.ok({ total: fx.actors.length, by_type: byType, by_verification_status: byStatus });
+      return this.ok({ total: this.actors.length, by_type: byType, by_verification_status: byStatus });
     });
     this.on('GET', '/actors', ({ query, user }) => {
       const search = query.get('search')?.toLowerCase() ?? '';
-      const rows = fx.actors
+      const rows = this.actors
         .filter((actor) => !search || `${actor.code} ${actor.pseudonym}`.toLowerCase().includes(search))
         .map(({ identity, ...actor }) => (this.isBuyer(user) ? actor : { ...actor, identity }));
 
       return this.page(rows, query);
     });
+    this.on('GET', '/actors/:id', ({ params, user }) => {
+      const actor = this.actors.find((candidate) => candidate.id === params[0]);
+
+      if (!actor) {
+        return this.error(404, 'Actor not found.');
+      }
+
+      const { identity, ...rest } = actor;
+
+      return this.ok(this.isStaff(user) ? actor : rest);
+    });
+    this.on('POST', '/actors', ({ body }) => this.registerActor(body), { staffOnly: true });
+    this.on('PATCH', '/actors/:id', ({ params, body }) => this.updateActor(params[0]!, body), { staffOnly: true });
     this.on('GET', '/origins', ({ query }) => this.page(fx.origins, query));
+
+    this.on('GET', '/sites', ({ query }) =>
+      this.page(
+        this.sites.filter((site) => !query.get('kind') || site.kind === query.get('kind')),
+        query,
+      ),
+    );
+    this.on('POST', '/sites', ({ body }) => this.createSite(body), { staffOnly: true });
+
+    this.on('GET', '/facts', ({ query, user }) => {
+      if (query.get('subject_type') === 'actor' && !this.isStaff(user)) {
+        return this.error(403, 'Facts about people are visible to workspace managers only.');
+      }
+
+      const rows = this.facts
+        .filter((fact) => fact.subject_type === query.get('subject_type') && fact.subject_id === query.get('subject_id'))
+        .filter((fact, index, all) => query.get('current') !== '1' || all.findIndex((other) => other.key === fact.key) === index);
+
+      return this.page(rows, query);
+    });
+    this.on('POST', '/facts', ({ body, user }) => this.recordFact(body, user));
 
     this.on('GET', '/batches/:code/genealogy', ({ params, query, user }) => {
       const view = this.isBuyer(user) ? 'buyer' : ((query.get('view') ?? 'full') as GenealogyView);
@@ -362,6 +404,155 @@ export class MockApi {
     const envelope = { status: 'success', status_code: 201, message: 'Registration was successful', data: user };
 
     return this.json(201, { ...envelope, token: MockApi.tokenFor(user) } as Envelope<User>);
+  }
+
+  private registerActor(body: Record<string, unknown>): Response {
+    const errors: Record<string, string[]> = {};
+    const legalName = typeof body.legal_name === 'string' ? body.legal_name.trim() : '';
+    const type = body.type as ApiActor['type'];
+
+    if (!legalName) {
+      errors.legal_name = ['The legal name field is required.'];
+    }
+
+    if (!type) {
+      errors.type = ['The type field is required.'];
+    }
+
+    if (Object.keys(errors).length) {
+      return this.error(422, 'The given data was invalid.', errors);
+    }
+
+    const number = String(this.actors.length + 200).padStart(4, '0');
+    const site = this.sites.find((candidate) => candidate.id === body.site_id) ?? null;
+    const now = new Date().toISOString();
+    const actor: ApiActor = {
+      id: `act_${number}`,
+      code: `ACT-${number}`,
+      type,
+      roles: (body.roles as ApiActor['roles'] | undefined) ?? [type],
+      pseudonym: `FA-${number.slice(-3)}`,
+      verification_status: 'unverified',
+      verified_at: null,
+      discloses_name_publicly: false,
+      site_id: site?.id ?? null,
+      site: site ? { id: site.id, code: site.code, name: site.name } : null,
+      user_id: null,
+      identity: {
+        legal_name: legalName,
+        phone: (body.phone as string | null) ?? null,
+        documents: (body.documents as unknown[] | null) ?? [],
+      },
+      created_at: now,
+      updated_at: now,
+    };
+
+    this.actors.unshift(actor);
+
+    return this.ok(actor, 'Actor registered.', 201);
+  }
+
+  private updateActor(id: string, body: Record<string, unknown>): Response {
+    const actor = this.actors.find((candidate) => candidate.id === id);
+
+    if (!actor) {
+      return this.error(404, 'Actor not found.');
+    }
+
+    if (Array.isArray(body.roles)) {
+      if (!body.roles.length) {
+        return this.error(422, 'The given data was invalid.', { roles: ['Choose at least one role.'] });
+      }
+
+      actor.roles = body.roles as ApiActor['roles'];
+    }
+
+    if (typeof body.verification_status === 'string') {
+      const verifying = body.verification_status === 'verified' && actor.verification_status !== 'verified';
+
+      actor.verification_status = body.verification_status as ApiActor['verification_status'];
+      actor.verified_at = verifying ? new Date().toISOString() : actor.verification_status === 'verified' ? actor.verified_at : null;
+    }
+
+    if ('site_id' in body) {
+      const site = this.sites.find((candidate) => candidate.id === body.site_id) ?? null;
+
+      actor.site_id = site?.id ?? null;
+      actor.site = site ? { id: site.id, code: site.code, name: site.name } : null;
+    }
+
+    if (typeof body.discloses_name_publicly === 'boolean') {
+      actor.discloses_name_publicly = body.discloses_name_publicly;
+    }
+
+    actor.updated_at = new Date().toISOString();
+
+    return this.ok(actor, 'Actor updated.', 202);
+  }
+
+  private createSite(body: Record<string, unknown>): Response {
+    const name = typeof body.name === 'string' ? body.name.trim() : '';
+
+    if (!name || !body.kind) {
+      return this.error(422, 'The given data was invalid.', {
+        ...(name ? {} : { name: ['The name field is required.'] }),
+        ...(body.kind ? {} : { kind: ['The kind field is required.'] }),
+      });
+    }
+
+    const site: Site = {
+      id: `site_${this.sites.length + 1}`,
+      code: `SITE-${String(this.sites.length + 1).padStart(4, '0')}`,
+      name,
+      kind: body.kind as Site['kind'],
+    };
+
+    this.sites.push(site);
+
+    return this.ok(site, 'Site created.', 201);
+  }
+
+  /** Checks the value against its dictionary key, like the API's FactRecorder. */
+  private recordFact(body: Record<string, unknown>, user: User | null): Response {
+    if (user?.access_level === 'buyer_auditor') {
+      return this.error(403, 'This action is unauthorized.');
+    }
+
+    const key = fx.dictionary.find((entry) => entry.key === body.key);
+
+    if (!key || !key.subjects.includes(String(body.subject_type))) {
+      return this.error(422, 'The given data was invalid.', { key: ['This key does not apply to this record.'] });
+    }
+
+    const value = body.value;
+    const valid =
+      (key.value_type === 'string' && typeof value === 'string' && value !== '') ||
+      (key.value_type === 'number' && typeof value === 'number') ||
+      (key.value_type === 'integer' && Number.isInteger(value)) ||
+      (key.value_type === 'boolean' && typeof value === 'boolean') ||
+      (key.value_type === 'date' && typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) ||
+      (key.value_type === 'enum' && key.options.includes(String(value)));
+
+    if (!valid) {
+      return this.error(422, 'The given data was invalid.', { value: [`This is not a valid ${key.label.toLowerCase()}.`] });
+    }
+
+    const fact: Fact = {
+      id: `fact_${this.facts.length + 1}`,
+      subject_type: String(body.subject_type),
+      subject_id: String(body.subject_id),
+      key: key.key,
+      value: value as Fact['value'],
+      unit: (body.unit as string | null) ?? key.unit,
+      evidence_file_id: null,
+      recorded_by: user?.id ?? null,
+      event_id: null,
+      recorded_at: new Date().toISOString(),
+    };
+
+    this.facts.unshift(fact);
+
+    return this.ok(fact, 'Fact recorded.', 201);
   }
 
   /** Stores a correction the way the API does: the replaced event keeps its row and points at the new one. */
