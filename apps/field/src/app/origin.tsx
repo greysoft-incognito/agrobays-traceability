@@ -1,8 +1,10 @@
-import { Crosshair, Footprints, MapPin, Save, Undo2, Warehouse } from 'lucide-react-native';
+import { Crosshair, Footprints, MapPin, Save, Undo2 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 
 import type { GeoPoint } from '@/domain/events';
+import { FactFields } from '@/features/forms/FactFields';
+import { useDictionary, useFactForm } from '@/features/forms/useFactForm';
 import { useFieldApp } from '@/FieldAppProvider';
 import { BoundaryMap } from '@/geo/BoundaryMap';
 import { BoundaryWalk } from '@/geo/BoundaryWalk';
@@ -17,7 +19,6 @@ import {
   Row,
   Screen,
   StatusChip,
-  Stepper,
   Text,
   TextField,
 } from '@/ui/components';
@@ -29,8 +30,9 @@ export default function OriginScreen() {
   const gps = useGps();
   const [walk, setWalk] = useState(BoundaryWalk.start());
   const [name, setName] = useState('');
-  const [houses, setHouses] = useState(1);
-  const [birds, setBirds] = useState('');
+  const dictionary = useDictionary();
+  const factKeys = useMemo(() => dictionary.select({ subject: 'origin' }), [dictionary]);
+  const facts = useFactForm(factKeys);
   const [busy, setBusy] = useState(false);
   const mapWidth = Math.min(width, 520) - 32;
   const toStart = gps.position ? walk.distanceToStart(gps.position) : null;
@@ -43,6 +45,12 @@ export default function OriginScreen() {
   };
 
   const save = async () => {
+    const values = facts.submit();
+
+    if (!values) {
+      return;
+    }
+
     setBusy(true);
 
     try {
@@ -56,7 +64,7 @@ export default function OriginScreen() {
         accuracy_m: walk.accuracyMeters,
         area_ha: Number(walk.areaHectares.toFixed(2)),
         capture_method: 'gps_walk',
-        facts: { houses, ...(birds ? { birds: Number(birds) } : {}) },
+        facts: values,
       });
       showSaved(
         'Farm registered',
@@ -163,31 +171,19 @@ export default function OriginScreen() {
           placeholder="e.g. Danjuma Layers Farm"
           autoCapitalize="words"
         />
-        <Row>
-          <Bubble icon={Warehouse} size={40} />
-          <Col style={{ flex: 1 }}>
-            <Text variant="heading" style={{ fontSize: 14 }}>
-              What’s here
-            </Text>
-            <Text variant="caption">Layer houses on this plot</Text>
-          </Col>
-        </Row>
-        <Stepper
-          value={houses}
-          onChange={setHouses}
-          min={0}
-          unitLabel="layer house"
-          size="medium"
-          caption={houses === 1 ? 'layer house' : 'layer houses'}
-        />
-        <TextField
-          label="Birds (optional)"
-          value={birds}
-          onChangeText={(text) => setBirds(text.replace(/\D/g, ''))}
-          keyboardType="number-pad"
-          placeholder="2400"
-        />
       </Card>
+
+      {factKeys.length > 0 ? (
+        <Card style={{ gap: 14 }}>
+          <Col>
+            <Text variant="heading">Farm details</Text>
+            <Text variant="caption">
+              Fill in what you know. Anything left blank can be added later.
+            </Text>
+          </Col>
+          <FactFields form={facts} />
+        </Card>
+      ) : null}
     </Screen>
   );
 }

@@ -159,10 +159,16 @@ export class EventWireFormat {
               lost > 0
                 ? { quantity: this.quantity(lost), reason: 'Not accounted for at grading' }
                 : null,
-            facts: p.hygiene.map((check) => ({
-              key: EventWireFormat.factKey('hygiene', check.key),
-              value: check.passed,
-            })),
+            facts: [
+              ...p.hygiene.map((check) => ({
+                key: EventWireFormat.factKey('hygiene', check.key),
+                value: check.passed,
+              })),
+              ...Object.entries(p.facts ?? {}).map(([key, value]) => ({
+                key: EventWireFormat.factKey('hygiene', key),
+                value,
+              })),
+            ],
           },
           refs: [p.lot_code, ...p.outputs.map((output) => output.batch_code)],
         };

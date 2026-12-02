@@ -1,4 +1,5 @@
 import type { Batch } from '@/data/BatchRepository';
+import type { DictionaryKey } from '@/domain/Dictionary';
 import type { EventPayloads } from '@/domain/events';
 import {
   ApiError,
@@ -116,6 +117,112 @@ export class MockFieldApi implements FieldApi {
     return { id: event.id, status: 'accepted', flags: [] };
   }
 
+  /** The egg pilot's dictionary with the EU Deforestation profile's origin keys enabled. */
+  private static dictionary(): DictionaryKey[] {
+    const key = (
+      entry: Pick<DictionaryKey, 'key' | 'label' | 'group' | 'value_type'> & Partial<DictionaryKey>,
+    ): DictionaryKey => ({ unit: null, options: [], subjects: ['batch'], help: null, ...entry });
+
+    return [
+      key({
+        key: 'flock.size',
+        label: 'Flock size',
+        group: 'production',
+        value_type: 'integer',
+        unit: 'birds',
+        subjects: ['origin'],
+      }),
+      key({
+        key: 'flock.age_weeks',
+        label: 'Flock age',
+        group: 'production',
+        value_type: 'integer',
+        unit: 'weeks',
+        subjects: ['origin'],
+      }),
+      key({
+        key: 'feed.type',
+        label: 'Feed type',
+        group: 'production',
+        value_type: 'enum',
+        options: ['layer mash', 'pellets', 'mixed'],
+        subjects: ['origin'],
+      }),
+      key({
+        key: 'production.date',
+        label: 'Production date',
+        group: 'production',
+        value_type: 'date',
+      }),
+      key({
+        key: 'hygiene.shell_clean',
+        label: 'Shells clean',
+        group: 'hygiene',
+        value_type: 'boolean',
+      }),
+      key({
+        key: 'hygiene.cracks_checked',
+        label: 'Checked for cracks',
+        group: 'hygiene',
+        value_type: 'boolean',
+      }),
+      key({ key: 'hygiene.candled', label: 'Candled', group: 'hygiene', value_type: 'boolean' }),
+      key({
+        key: 'hygiene.temperature_c',
+        label: 'Storage temperature',
+        group: 'hygiene',
+        value_type: 'number',
+        unit: '°C',
+      }),
+      key({
+        key: 'hygiene.inspector_note',
+        label: 'Inspector note',
+        group: 'hygiene',
+        value_type: 'string',
+      }),
+      key({
+        key: 'harvest.set_aside_pieces',
+        label: 'Pieces set aside',
+        group: 'harvest',
+        value_type: 'integer',
+        unit: 'egg',
+      }),
+      key({
+        key: 'eudr.country_of_production',
+        label: 'Country of production',
+        group: 'eu_deforestation',
+        value_type: 'string',
+        subjects: ['origin'],
+        help: 'Two-letter ISO 3166-1 code, e.g. NG.',
+      }),
+      key({
+        key: 'eudr.plot_area_ha',
+        label: 'Plot area',
+        group: 'eu_deforestation',
+        value_type: 'number',
+        unit: 'ha',
+        subjects: ['origin'],
+        help: 'Needed when the plot is captured as a point. Above 4 ha, walk the boundary instead.',
+      }),
+      key({
+        key: 'eudr.deforestation_free',
+        label: 'Not deforested after 31 Dec 2020',
+        group: 'eu_deforestation',
+        value_type: 'boolean',
+        subjects: ['origin'],
+        help: 'Attach the land-use analysis or satellite check as evidence.',
+      }),
+      key({
+        key: 'eudr.legal_land_use',
+        label: 'Right to use the land',
+        group: 'eu_deforestation',
+        value_type: 'boolean',
+        subjects: ['origin'],
+        help: 'Attach the title, lease, customary-rights or permit document as evidence.',
+      }),
+    ];
+  }
+
   private static buildSeed(): Bootstrap {
     const now = new Date();
     const at = (daysAgo: number, hour: number, minute = 0) => {
@@ -157,11 +264,7 @@ export class MockFieldApi implements FieldApi {
         piece_name: 'egg',
         grades: ['A', 'Reject'],
       },
-      hygiene_checks: [
-        { key: 'shells_clean', label: 'Shells clean, no droppings' },
-        { key: 'no_cracks_candling', label: 'No cracks after candling' },
-        { key: 'cold_chain', label: 'Stored below 20 °C since collection' },
-      ],
+      dictionary: MockFieldApi.dictionary(),
       origins: [
         {
           id: 'ORG-0021',
@@ -172,7 +275,7 @@ export class MockFieldApi implements FieldApi {
           geometry: [],
           accuracy_m: 4,
           area_ha: 1.8,
-          facts: { birds: 2400, houses: 3 },
+          facts: { 'flock.size': 2400, 'feed.type': 'layer mash' },
         },
         {
           id: 'ORG-0034',
@@ -183,7 +286,7 @@ export class MockFieldApi implements FieldApi {
           geometry: [{ latitude: 10.4801, longitude: 7.4302, accuracy: 6 }],
           accuracy_m: 6,
           area_ha: null,
-          facts: { birds: 1200 },
+          facts: { 'flock.size': 1200 },
         },
         {
           id: 'ORG-0040',
