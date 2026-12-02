@@ -1,6 +1,6 @@
 import type { ApiActor, DictionaryKey, Fact, Origin } from '@agrobays/api-client';
 import { Card, Chip, buttonClasses, cn, initialsOf } from '@agrobays/ui/web';
-import { FileText, IdCard, Lock, MapPin, MapPinPlus, Phone, UserRoundCheck } from 'lucide-react';
+import { FileText, IdCard, Lock, MapPin, MapPinPlus, Paperclip, Phone, UserRoundCheck } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -250,7 +250,20 @@ function FactList({ facts, keys }: { facts: Fact[]; keys: DictionaryKey[] }) {
               {typeof fact.value === 'boolean' ? (fact.value ? 'Yes' : 'No') : String(fact.value)}
               {fact.unit ? <span className="font-semibold text-muted"> {fact.unit}</span> : null}
             </span>
-            <span className="text-xs text-label">Recorded {dayDate(fact.recorded_at)}</span>
+            <span className="flex flex-wrap items-center gap-x-3 text-xs text-label">
+              Recorded {dayDate(fact.recorded_at)}
+              {fact.evidence_id ? (
+                <a
+                  href={routes.attachment(fact.evidence_id)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 font-semibold text-forest-soft hover:text-forest"
+                >
+                  <Paperclip aria-hidden="true" size={12} />
+                  Evidence
+                </a>
+              ) : null}
+            </span>
           </li>
         );
       })}
