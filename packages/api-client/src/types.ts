@@ -161,7 +161,25 @@ export type ProfileVersion = Schemas['ProfileVersionResource'];
 
 export type DictionaryKey = Schemas['DictionaryKeyResource'];
 
+export type EventPayload = Record<string, unknown>;
+
+/** A captured event as stored; `payload` is null for members who see pseudonyms. */
+export type CapturedEvent = Omit<Schemas['EventResource'], 'payload'> & {
+  payload: EventPayload | null;
+};
+
+export type EventFlag = CapturedEvent['flags'][number];
+
+export type EventType = Schemas['StoreEventRequest']['type'];
+
+/** The envelope `POST /events` takes; the payload is checked against the type's published schema. */
+export type EventEnvelope = Omit<Schemas['StoreEventRequest'], 'payload'> & {
+  payload: EventPayload;
+};
+
 export type Member = Schemas['MemberResource'];
+
+export type NewMember = Schemas['StoreMemberRequest'];
 export type AccessChannel = Schemas['AccessChannel'];
 
 export type AccessLogEntry = Schemas['AccessLogResource'];
