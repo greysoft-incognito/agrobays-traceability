@@ -17,12 +17,18 @@ export function FileField({
   help,
   accept,
   error,
+  optional = true,
+  prompt = 'Add a photo or PDF',
+  hint = 'JPG, PNG, WebP, HEIC or PDF up to 10 MB',
 }: {
   name: string;
   label: string;
   help?: string;
   accept?: string;
   error?: string;
+  optional?: boolean;
+  prompt?: string;
+  hint?: string;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<{ name: string; size: number; pdf: boolean } | null>(null);
@@ -33,7 +39,7 @@ export function FileField({
     <div className="flex min-w-0 flex-col gap-2">
       <span className="flex items-baseline gap-2 text-[13px] font-semibold text-ink-soft">
         {label}
-        <span className="font-medium text-label">Optional</span>
+        {optional ? <span className="font-medium text-label">Optional</span> : null}
       </span>
       <div
         className={cn(
@@ -50,12 +56,8 @@ export function FileField({
           htmlFor={id}
           className="flex min-w-0 flex-1 cursor-pointer flex-col after:absolute after:inset-0"
         >
-          <span className="truncate text-sm font-bold text-ink">
-            {file ? file.name : 'Add a photo or PDF'}
-          </span>
-          <span className="text-xs text-muted">
-            {file ? sizeLabel(file.size) : 'JPG, PNG, WebP, HEIC or PDF up to 10 MB'}
-          </span>
+          <span className="truncate text-sm font-bold text-ink">{file ? file.name : prompt}</span>
+          <span className="text-xs text-muted">{file ? sizeLabel(file.size) : hint}</span>
         </label>
         <input
           ref={input}
