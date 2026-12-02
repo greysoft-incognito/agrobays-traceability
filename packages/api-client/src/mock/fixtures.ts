@@ -893,8 +893,8 @@ export const sites: Site[] = [
 ];
 
 export const facts: Fact[] = [
-  { id: 'fact_1', subject_type: 'actor', subject_id: 'act_31', key: 'farm.flock_size', value: 1200, unit: 'birds', evidence_file_id: null, recorded_by: 1, event_id: null, recorded_at: '2026-11-02T09:10:00+01:00' },
-  { id: 'fact_2', subject_type: 'actor', subject_id: 'act_31', key: 'farm.housing', value: 'deep litter', unit: null, evidence_file_id: null, recorded_by: 1, event_id: null, recorded_at: '2026-11-02T09:11:00+01:00' },
+  { id: 'fact_1', subject_type: 'actor', subject_id: 'act_31', key: 'farm.flock_size', value: 1200, unit: 'birds', evidence_id: null, recorded_by: 1, event_id: null, recorded_at: '2026-11-02T09:10:00+01:00' },
+  { id: 'fact_2', subject_type: 'actor', subject_id: 'act_31', key: 'farm.housing', value: 'deep litter', unit: null, evidence_id: null, recorded_by: 1, event_id: null, recorded_at: '2026-11-02T09:11:00+01:00' },
 ];
 
 export const accessLevels: AccessLevel[] = ['producer', 'client_admin', 'buyer_auditor', 'operator'];
@@ -1028,6 +1028,50 @@ export const configurations: ConfigurationEntry[] = [
     group: 'access',
     value: false,
     hint: 'When off, nobody can create an account on their own. Workspace admins still add members.',
+    max: null,
+    choices: [],
+  },
+  {
+    id: 9,
+    key: 'ops_alert_emails',
+    title: 'Alert emails',
+    type: 'string',
+    group: 'operations',
+    value: null,
+    hint: 'Comma-separated addresses that get an email when the hourly operations check finds a problem.',
+    max: null,
+    choices: [],
+  },
+  {
+    id: 10,
+    key: 'ops_alert_phones',
+    title: 'Alert phone numbers',
+    type: 'string',
+    group: 'operations',
+    value: null,
+    hint: 'Comma-separated numbers, with country code, that get an SMS for the same problems.',
+    max: null,
+    choices: [],
+  },
+  {
+    id: 11,
+    key: 'billing_device_rate',
+    title: 'Price per active device',
+    type: 'number',
+    group: 'billing',
+    value: null,
+    hint: 'Charged for each field device that synced at least once in a month. Leave empty to only count devices.',
+    max: null,
+    choices: [],
+  },
+  {
+    id: 12,
+    key: 'billing_currency',
+    title: 'Billing currency',
+    type: 'string',
+    group: 'billing',
+    value: 'NGN',
+    hint: 'Three-letter currency code for monthly statements.',
     max: null,
     choices: [],
   },

@@ -55,3 +55,47 @@ test('buyers cannot open actor records', async ({ page }) => {
   await page.goto('/registry/actors/new');
   await expect(page.getByRole('heading', { name: 'Register actor' })).toHaveCount(0);
 });
+
+test('a client admin maps a farm point by its coordinates', async ({ page }) => {
+  const name = `North pen ${Date.now().toString().slice(-5)}`;
+
+  await signIn(page);
+  await page.goto('/registry/actors/act_31');
+  await page.getByRole('link', { name: 'Register origin' }).click();
+
+  await expect(page.getByLabel('Actor')).toHaveValue('act_31');
+  await page.getByRole('button', { name: 'Register origin' }).click();
+  await expect(page.getByText('Place the point on the map.')).toBeVisible();
+
+  await page.getByLabel('Name', { exact: true }).fill(name);
+  await page.getByLabel('Latitude').fill('10.47412');
+  await page.getByLabel('Longitude').fill('7.41822');
+  await page.getByLabel('Longitude').press('Enter');
+  await page.getByRole('button', { name: 'Register origin' }).click();
+
+  await expect(page.getByText(`${name} was added.`)).toBeVisible();
+});
+
+test('a client admin draws a plot boundary on the map', async ({ page }) => {
+  const name = `Plot ${Date.now().toString().slice(-5)}`;
+
+  await signIn(page);
+  await page.goto('/registry/origins/new?actor=act_31');
+  await page.getByLabel('Name', { exact: true }).fill(name);
+  await page.getByRole('radio', { name: /^Plot boundary/ }).check({ force: true });
+
+  const map = page.locator('canvas.maplibregl-canvas');
+  await expect(map).toBeVisible();
+
+  for (const position of [
+    { x: 200, y: 120 },
+    { x: 320, y: 140 },
+    { x: 300, y: 260 },
+  ]) {
+    await map.click({ position });
+  }
+
+  await expect(page.getByText('Plot closed. Add more corners or save.')).toBeVisible();
+  await page.getByRole('button', { name: 'Register origin' }).click();
+  await expect(page.getByText(`${name} was added.`)).toBeVisible();
+});

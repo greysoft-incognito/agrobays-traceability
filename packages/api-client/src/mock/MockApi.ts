@@ -2,6 +2,7 @@ import type { FetchLike } from '../http';
 import type {
   AccessLevel,
   ApiActor,
+  ApiOrigin,
   Fact,
   Site,
   CapturedEvent,
@@ -74,6 +75,7 @@ export class MockApi {
   private readonly actors: ApiActor[] = structuredClone(fx.actors);
   private readonly sites: Site[] = structuredClone(fx.sites);
   private readonly facts: Fact[] = structuredClone(fx.facts);
+  private readonly origins: ApiOrigin[] = structuredClone(fx.origins);
 
   /** Events as captured and corrected through the mock. */
   private readonly events: CapturedEvent[] = structuredClone(fx.events);
@@ -85,6 +87,7 @@ export class MockApi {
   private readonly dictionary: DictionaryKey[] = structuredClone(fx.dictionary);
   private readonly submissions: Submission[] = structuredClone(fx.submissions);
   private readonly pathways: SubmissionPathway[] = structuredClone(fx.submissionPathways);
+  private readonly users: (User & { password: string })[] = structuredClone(fx.users);
 
   /** A fresh token per sign-in, so signing out one session leaves the others working. */
   static tokenFor(user: Pick<User, 'id'>): string {
@@ -114,6 +117,10 @@ export class MockApi {
       return this.error(401, 'Unauthenticated.');
     }
 
+    if (route.auth && user && !user.tenant && path !== '/auth/logout') {
+      return this.error(403, 'You do not have access to this workspace.');
+    }
+
     if ((route.staffOnly && !this.isStaff(user)) || (route.platformOnly && !user?.platform_admin)) {
       return this.error(403, 'This action is unauthorized.');
     }
@@ -125,7 +132,7 @@ export class MockApi {
   }
 
   private userFrom(token: string | null): User | null {
-    const match = token && !this.revoked.has(token) ? fx.users.find((user) => token.startsWith(`mock.${user.id}.`)) : undefined;
+    const match = token && !this.revoked.has(token) ? this.users.find((user) => token.startsWith(`mock.${user.id}.`)) : undefined;
 
     if (!match) {
       return null;
@@ -145,6 +152,8 @@ export class MockApi {
   private registerRoutes(): void {
     this.on('POST', '/auth/login', ({ body }) => this.login(body), { auth: false });
     this.on('GET', '/auth/me', ({ user }) => this.ok(user));
+    this.on('GET', '/auth/register/status', () => this.ok({ open: this.registrationOpen() }), { auth: false });
+    this.on('POST', '/auth/register', ({ body }) => this.register(body), { auth: false });
     this.on('POST', '/auth/logout', ({ token }) => {
       if (token) {
         this.revoked.add(token);
@@ -189,7 +198,15 @@ export class MockApi {
     });
     this.on('POST', '/actors', ({ body }) => this.registerActor(body), { staffOnly: true });
     this.on('PATCH', '/actors/:id', ({ params, body }) => this.updateActor(params[0]!, body), { staffOnly: true });
-    this.on('GET', '/origins', ({ query }) => this.page(fx.origins, query));
+    this.on('GET', '/origins', ({ query }) =>
+      this.page(
+        this.origins.filter(
+          (origin) => !query.get('actor_id') || origin.actor_id === query.get('actor_id'),
+        ),
+        query,
+      ),
+    );
+    this.on('POST', '/origins', ({ body }) => this.registerOrigin(body), { staffOnly: true });
 
     this.on('GET', '/sites', ({ query }) =>
       this.page(
@@ -420,7 +437,7 @@ export class MockApi {
   }
 
   private login(body: Record<string, unknown>): Response {
-    const match = fx.users.find(
+    const match = this.users.find(
       (user) => user.email === String(body.email ?? '').toLowerCase() && user.password === body.password,
     );
 
@@ -433,6 +450,59 @@ export class MockApi {
     const { password: _password, ...user } = match;
 
     return this.ok({ token: MockApi.tokenFor(user), expires_at: null, abilities: '*', user }, 'Login successful.');
+  }
+
+  private registrationOpen(): boolean {
+    return this.configurations.find((entry) => entry.key === 'registration_open')?.value === true;
+  }
+
+  private register(body: Record<string, unknown>): Response {
+    if (!this.registrationOpen()) {
+      return this.error(403, 'Sign-ups are closed. Ask a workspace admin to add you.');
+    }
+
+    const name = String(body.name ?? '').trim();
+    const email = String(body.email ?? '').trim().toLowerCase();
+    const password = String(body.password ?? '');
+    const errors: Record<string, string[]> = {};
+
+    if (!name) {
+      errors.name = ['Please enter your fullname.'];
+    }
+
+    if (!/^\S+@\S+\.\S+$/.test(email)) {
+      errors.email = ['The email address field must be a valid email address.'];
+    } else if (this.users.some((user) => user.email === email)) {
+      errors.email = ['The email address has already been taken.'];
+    }
+
+    if (password.length < 8) {
+      errors.password = ['The password field must be at least 8 characters.'];
+    } else if (password !== body.password_confirmation) {
+      errors.password = ['The password field confirmation does not match.'];
+    }
+
+    if (Object.keys(errors).length) {
+      return this.error(422, 'The given data was invalid.', errors);
+    }
+
+    const account = {
+      id: Math.max(...this.users.map((user) => user.id)) + 1,
+      name,
+      email,
+      initials: name.split(/\s+/).map((part) => part[0]!.toUpperCase()).slice(0, 2).join(''),
+      access_level: null,
+      tenant: null,
+      platform_admin: false,
+      password,
+    };
+
+    this.users.push(account);
+
+    const { password: _password, ...user } = account;
+    const envelope = { status: 'success', status_code: 201, message: 'Registration was successful', data: user };
+
+    return this.json(201, { ...envelope, token: MockApi.tokenFor(user) } as Envelope<User>);
   }
 
   private registerActor(body: Record<string, unknown>): Response {
@@ -519,6 +589,52 @@ export class MockApi {
     return this.ok(actor, 'Actor updated.', 202);
   }
 
+  private registerOrigin(body: Record<string, unknown>): Response {
+    const name = typeof body.name === 'string' ? body.name.trim() : '';
+    const geometry = body.geometry as ApiOrigin['geometry'] | undefined;
+    const kind = body.kind as ApiOrigin['kind'];
+    const errors: Record<string, string[]> = {};
+
+    if (!this.actors.some((actor) => actor.id === body.actor_id)) {
+      errors.actor_id = ['The selected actor is invalid.'];
+    }
+
+    if (!name) {
+      errors.name = ['The name field is required.'];
+    }
+
+    if (!geometry?.coordinates?.length) {
+      errors.geometry = ['The geometry field is required.'];
+    } else if (geometry.type !== (kind === 'polygon' ? 'Polygon' : 'Point')) {
+      errors.geometry = [
+        `A ${kind} origin needs a ${kind === 'polygon' ? 'Polygon' : 'Point'} geometry.`,
+      ];
+    }
+
+    if (Object.keys(errors).length) {
+      return this.error(422, 'The given data was invalid.', errors);
+    }
+
+    const number = String(this.origins.length + 100).padStart(4, '0');
+    const origin: ApiOrigin = {
+      id: `org_${number}`,
+      code: `ORG-${number}`,
+      name,
+      kind,
+      actor_id: String(body.actor_id),
+      site_id: (body.site_id as string | null) ?? null,
+      geometry: geometry!,
+      accuracy_m: (body.accuracy_m as number | null) ?? null,
+      capture_method: body.capture_method as ApiOrigin['capture_method'],
+      area_ha: null,
+      created_at: new Date().toISOString(),
+    };
+
+    this.origins.unshift(origin);
+
+    return this.ok(origin, 'Origin registered.', 201);
+  }
+
   private createSite(body: Record<string, unknown>): Response {
     const name = typeof body.name === 'string' ? body.name.trim() : '';
 
@@ -573,7 +689,7 @@ export class MockApi {
       key: key.key,
       value: value as Fact['value'],
       unit: (body.unit as string | null) ?? key.unit,
-      evidence_file_id: null,
+      evidence_id: null,
       recorded_by: user?.id ?? null,
       event_id: null,
       recorded_at: new Date().toISOString(),
