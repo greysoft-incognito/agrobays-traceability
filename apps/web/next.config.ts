@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
 
 const securityHeaders = [
@@ -12,6 +13,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  output: 'standalone',
+  outputFileTracingRoot: fileURLToPath(new URL('../..', import.meta.url)),
   cacheComponents: true,
   partialPrefetching: true,
   transpilePackages: ['@agrobays/ui', '@agrobays/api-client'],
