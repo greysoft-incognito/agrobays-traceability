@@ -74,6 +74,24 @@ export type ApiActor = Schemas['ActorResource'];
 
 export type ApiActorSummary = Schemas['ActorSummaryResource'];
 
+export type NewActor = Schemas['StoreActorRequest'];
+
+export type ActorChanges = Schemas['UpdateActorRequest'];
+
+export type SiteKind = Schemas['SiteKind'];
+
+export type Site = Schemas['SiteResource'];
+
+export type NewSite = Pick<Site, 'name' | 'kind'>;
+
+export type FactSubject = Schemas['FactSubject'];
+
+export type Fact = Schemas['FactResource'];
+
+export type NewFact = Omit<Schemas['StoreFactRequest'], 'value'> & {
+  value: string | number | boolean | null;
+};
+
 /** Origin as the API sends it, geometry in WGS84 exactly as captured. */
 export type ApiOrigin = Schemas['OriginResource'];
 
