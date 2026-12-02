@@ -7,8 +7,11 @@ import { Block, PageHeaderSkeleton, PanelSkeleton } from '@/components/common/Sk
 import { Certificate } from '@/components/documents/Certificate';
 import { CopyLinkButton } from '@/components/documents/CopyLinkButton';
 import { formatLabel } from '@/components/documents/labels';
-import { api, guard } from '@/lib/api';
+import { FilingPanel } from '@/components/filing/FilingPanel';
+import { AccessPolicy } from '@/lib/access';
+import { api, currentUser, guard } from '@/lib/api';
 import { config } from '@/lib/config';
+import { FilingPathways } from '@/lib/filing';
 import { dayDate } from '@/lib/format';
 import { routes } from '@/lib/routes';
 
@@ -28,6 +31,13 @@ async function Documents({ searchParams }: Pick<PageProps<'/documents'>, 'search
   const list = await guard(client.documents.list({ per_page: 20 }));
   const selectedId = String(query.doc ?? list.data[0]?.id ?? '');
   const document = selectedId ? await guard(client.documents.find(selectedId)) : null;
+  const canFile = AccessPolicy.for(await currentUser()).canFileDocuments;
+  const pathway = document ? FilingPathways.forDocument(document) : null;
+  const latestFiling =
+    pathway && canFile
+      ? ((await guard(client.submissions.list({ document_id: selectedId, per_page: 1 }))).data[0] ??
+        null)
+      : null;
   const verifyUrl = document ? new URL(document.verify_path, config.appUrl).toString() : '';
   const download = (format: string) => `/documents/${encodeURIComponent(selectedId)}/download?format=${format}`;
 
@@ -91,9 +101,20 @@ async function Documents({ searchParams }: Pick<PageProps<'/documents'>, 'search
               No documents yet. Generate one from a batch that meets its profile.
             </p>
           ) : null}
-          <p className="m-0 mt-2.5 rounded-[14px] bg-canvas p-3.5 text-[13px] leading-relaxed text-ink-soft">
-            This profile has no submission pathway. The record itself is the output, so nothing is sent anywhere.
-          </p>
+          {pathway && document ? (
+            canFile ? (
+              <FilingPanel
+                documentId={document.id}
+                authority={pathway.label}
+                latest={latestFiling}
+              />
+            ) : null
+          ) : (
+            <p className="m-0 mt-2.5 rounded-[14px] bg-canvas p-3.5 text-[13px] leading-relaxed text-ink-soft">
+              This profile has no submission pathway. The record itself is the output, so nothing is
+              sent anywhere.
+            </p>
+          )}
         </Card>
         {document ? <Certificate document={document} verifyUrl={verifyUrl} /> : null}
       </div>

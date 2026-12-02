@@ -20,6 +20,8 @@ import type {
   Profile,
   ProfileVersion,
   PublicCrate,
+  Submission,
+  SubmissionPathway,
   TraceDocument,
   TraceEvent,
   User,
@@ -674,6 +676,72 @@ export const documents: TraceDocument[] = [
   certificate(815, 'AB-2301', 'Danjuma Layers Farm', '10.4740, 7.4180', ['H-0412', 'AG-0188', 'G-0412-A', 'AB-2301'], '71ac2e4b1d03ff501044c251015b5a95e5ca1cfe43edd7512b1f0e0787d00084'),
   certificate(816, 'AB-2330', 'Kakuri Layers', '10.4682, 7.4306', ['H-0413', 'AG-0188', 'G-0413-A', 'AB-2330'], 'c3d9e0118f5b21e4ce3c79bf83ba4f4a1278796e40239bbf23ad205eab696d3d'),
   traceabilityRecords(817, 'G-0412-A', 'e1f0a3c5d29b4e7f8a6c1d0b3e5f7a9c2d4e6f8a0b1c3d5e7f9a2b4c6d8e0f1a'),
+  dueDiligencePackage(818, 'CB-0107', 'Ondo cocoa cooperative', '7.250771, 5.205830', '0a4f9e2d7c1b3a5968e7d6c5b4a3928170f6e5d4c3b2a1908f7e6d5c4b3a2918'),
+  dueDiligencePackage(819, 'CB-0112', 'Idanre growers', '7.109214, 5.118640', '5d3c2b1a0f9e8d7c6b5a49382716f5e4d3c2b1a09f8e7d6c5b4a39281706f5e4'),
+];
+
+/** An EU Deforestation package for a cocoa lot, the kind of document that can be filed with TRACES. */
+function dueDiligencePackage(seq: number, code: string, farm: string, coords: string, hash: string): TraceDocument {
+  return {
+    id: `doc_${seq}`,
+    number: `EDD-2026-000${seq}`,
+    type: 'due_diligence_package',
+    type_label: 'Due-diligence package',
+    batch_code: code,
+    issued_at: '2026-11-30T11:40:00+01:00',
+    validation_run_id: `vr_eudr_${seq}`,
+    profile_version: { id: 'pv_eu_deforestation_1_0', slug: 'eu-deforestation', name: 'EU Deforestation', version: '1.0', met: 5, total: 5 },
+    content_hash: hash,
+    verify_path: `/c/${code}`,
+    fields: [
+      { label: 'Commodity', value: 'Cocoa beans · HS 1801 · 12,400 kg' },
+      { label: 'Lot code', value: code, mono: true },
+      { label: 'Producer', value: `${farm}, Ondo State` },
+      { label: 'Plot geolocation', value: coords, mono: true },
+      { label: 'Country of production', value: 'Nigeria (NG)' },
+      { label: 'Deforestation-free', value: 'Evidence on file for every plot' },
+      { label: 'Legality', value: 'Declarations from every producer' },
+      { label: 'Profile', value: 'EU Deforestation v1.0 · 5 of 5 met' },
+    ],
+    lineage: [code],
+    downloads: {
+      pdf: `/documents/doc_${seq}/download?format=pdf`,
+      json: `/documents/doc_${seq}/download?format=json`,
+      geojson: `/documents/doc_${seq}/download?format=geojson`,
+    },
+  };
+}
+
+export const submissionPathways: SubmissionPathway[] = [
+  {
+    pathway: 'eu-traces',
+    label: 'EU TRACES',
+    environments: ['acceptance', 'production'],
+    configured: true,
+    environment: 'acceptance',
+    inputs: ['activity_type', 'country_of_activity', 'border_cross_country', 'description_of_goods', 'net_weight_kg', 'geolocation_confidential', 'comment'],
+    updated_at: '2026-11-29T10:05:00+01:00',
+  },
+];
+
+export const submissions: Submission[] = [
+  {
+    id: 'sub_0f3a9c21',
+    document_id: 'doc_819',
+    document_number: 'EDD-2026-000819',
+    pathway: 'eu-traces',
+    environment: 'acceptance',
+    status: 'failed',
+    external_id: null,
+    reference_number: null,
+    verification_number: null,
+    detail: 'TRACES refused the request: the authentication key does not match the username.',
+    attempts: 1,
+    inputs: { activity_type: 'EXPORT', border_cross_country: 'NL' },
+    submitted_at: null,
+    checked_at: null,
+    created_at: '2026-11-30T12:02:00+01:00',
+  },
 ];
 
 /** US Food Safety records for a graded lot: the movement certificate shape plus a CSV download. */

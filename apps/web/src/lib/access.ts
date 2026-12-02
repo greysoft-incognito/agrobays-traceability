@@ -53,6 +53,16 @@ export class AccessPolicy {
     return this.level === 'client_admin';
   }
 
+  /** Files issued documents with an authority and follows them up. */
+  get canFileDocuments(): boolean {
+    return this.isStaff;
+  }
+
+  /** Saves the workspace's own credentials for filing authorities. */
+  get canManageFilingCredentials(): boolean {
+    return this.level === 'client_admin';
+  }
+
   /** Runs validation, reads lot results and issues certificates. */
   get canValidate(): boolean {
     return this.isStaff;

@@ -19,6 +19,8 @@ import type {
   Commodity,
   DictionaryKey,
   UsageMonth,
+  Submission,
+  SubmissionPathway,
 } from '../types';
 import * as fx from './fixtures';
 import { MockPdf } from './MockPdf';
@@ -88,6 +90,8 @@ export class MockApi {
   private readonly workspaces: Workspace[] = structuredClone(fx.workspaces);
   private readonly commodities: Commodity[] = structuredClone(fx.commodities);
   private readonly dictionary: DictionaryKey[] = structuredClone(fx.dictionary);
+  private readonly submissions: Submission[] = structuredClone(fx.submissions);
+  private readonly pathways: SubmissionPathway[] = structuredClone(fx.submissionPathways);
   private readonly users: (User & { password: string })[] = structuredClone(fx.users);
 
   /** A fresh token per sign-in, so signing out one session leaves the others working. */
@@ -365,6 +369,49 @@ export class MockApi {
 
       return format === 'pdf' ? this.pdf(document) : this.file(document);
     });
+
+    this.on('GET', '/submissions', ({ query }) => {
+      const status = query.get('status');
+      const document = query.get('document_id');
+      const rows = this.sendQueued().filter(
+        (submission) => (!status || submission.status === status) && (!document || submission.document_id === document),
+      );
+
+      return this.page(rows, query);
+    }, { staffOnly: true });
+    this.on('GET', '/submissions/:id', ({ params }) => this.withSubmission(params[0]!, (submission) => this.ok(submission)), { staffOnly: true });
+    this.on('POST', '/documents/:id/submissions', ({ params, body }) => this.fileDocument(params[0]!, body), { staffOnly: true });
+    this.on('POST', '/submissions/:id/retry', ({ params }) => this.withSubmission(params[0]!, (submission) => {
+      if (submission.status !== 'failed') {
+        return this.error(422, 'Only a failed filing can be sent again.', { submission: ['Only a failed filing can be sent again.'] });
+      }
+
+      Object.assign(submission, { status: 'queued', detail: null });
+
+      return this.ok(submission, 'Filing queued again.', 202);
+    }), { staffOnly: true });
+    this.on('POST', '/submissions/:id/check', ({ params }) => this.withSubmission(params[0]!, (submission) => {
+      if (submission.status === 'submitted') {
+        const serial = submission.document_number.slice(-6);
+
+        Object.assign(submission, {
+          status: 'available',
+          reference_number: `26NGQ${serial}`,
+          verification_number: `VN${serial}A7`,
+          detail: 'Available',
+        });
+      }
+
+      submission.checked_at = new Date().toISOString();
+
+      return this.ok(submission);
+    }), { staffOnly: true });
+    this.on('GET', '/submission-credentials', ({ query, user }) =>
+      user?.access_level === 'client_admin' ? this.page(this.pathways, query) : this.error(403, 'This action is unauthorized.'),
+    );
+    this.on('PUT', '/submission-credentials/:pathway', ({ params, body, user }) =>
+      user?.access_level === 'client_admin' ? this.saveCredentials(params[0]!, body) : this.error(403, 'This action is unauthorized.'),
+    );
 
     this.on('GET', '/profiles', ({ query }) => this.page(fx.profiles, query));
     this.on('GET', '/profile-versions/:id', ({ params }) => {
@@ -1222,6 +1269,125 @@ export class MockApi {
     }
 
     return this.ok(this.configurations, 'Configuration Saved!', 202);
+  }
+
+  /** Stands in for the queue worker: anything queued has been sent by the next read. */
+  private sendQueued(): Submission[] {
+    for (const submission of this.submissions.filter((candidate) => candidate.status === 'queued')) {
+      Object.assign(submission, {
+        status: 'submitted',
+        external_id: `dds-${submission.id.slice(4)}`,
+        attempts: submission.attempts + 1,
+        submitted_at: new Date().toISOString(),
+      });
+    }
+
+    return this.submissions;
+  }
+
+  private withSubmission(id: string, then: (submission: Submission) => Response): Response {
+    const submission = this.sendQueued().find((candidate) => candidate.id === id);
+
+    return submission ? then(submission) : this.error(404, 'Filing not found.');
+  }
+
+  private fileDocument(id: string, body: Record<string, unknown>): Response {
+    const document = fx.documents.find((candidate) => candidate.id === id);
+
+    if (!document) {
+      return this.error(404, 'Document not found.');
+    }
+
+    if (document.profile_version.slug !== 'eu-deforestation') {
+      return this.error(422, 'The given data was invalid.', {
+        document: [`${document.profile_version.name} documents cannot be filed directly.`],
+      });
+    }
+
+    const pathway = this.pathways.find((candidate) => candidate.pathway === 'eu-traces')!;
+    const errors: Record<string, string[]> = {};
+    const optionalText = (key: string, max: number) => {
+      const value = body[key];
+
+      if (value !== undefined && value !== null && (typeof value !== 'string' || value.length > max)) {
+        errors[key] = [`Use at most ${max} characters.`];
+      }
+    };
+
+    if (!pathway.configured) {
+      errors.pathway = ["Add this workspace's EU TRACES credentials first."];
+    }
+
+    if (!['IMPORT', 'EXPORT', 'DOMESTIC'].includes(String(body.activity_type))) {
+      errors.activity_type = ['The selected activity type is invalid.'];
+    }
+
+    for (const key of ['country_of_activity', 'border_cross_country']) {
+      if (body[key] != null && !/^[A-Z]{2}$/.test(String(body[key]))) {
+        errors[key] = ['Use a two-letter country code.'];
+      }
+    }
+
+    optionalText('description_of_goods', 150);
+    optionalText('comment', 2000);
+
+    if (this.submissions.some((candidate) => candidate.document_id === id && ['queued', 'submitted', 'available'].includes(candidate.status))) {
+      errors.document = [`${document.number} is already filed.`];
+    }
+
+    if (Object.keys(errors).length) {
+      return this.error(422, 'The given data was invalid.', errors);
+    }
+
+    const submission: Submission = {
+      id: `sub_${crypto.randomUUID().slice(0, 8)}`,
+      document_id: document.id,
+      document_number: document.number,
+      pathway: pathway.pathway,
+      environment: pathway.environment ?? 'acceptance',
+      status: 'queued',
+      external_id: null,
+      reference_number: null,
+      verification_number: null,
+      detail: null,
+      attempts: 0,
+      inputs: body,
+      submitted_at: null,
+      checked_at: null,
+      created_at: new Date().toISOString(),
+    };
+
+    this.submissions.unshift(submission);
+
+    return this.ok(submission, 'Filing queued.', 202);
+  }
+
+  private saveCredentials(key: string, body: Record<string, unknown>): Response {
+    const pathway = this.pathways.find((candidate) => candidate.pathway === key);
+
+    if (!pathway) {
+      return this.error(404, 'Unknown filing pathway.');
+    }
+
+    const errors: Record<string, string[]> = {};
+
+    if (!pathway.environments.includes(String(body.environment))) {
+      errors.environment = ['The selected environment is invalid.'];
+    }
+
+    for (const field of ['username', 'authentication_key']) {
+      if (!body[field]) {
+        errors[field] = [`The ${field.replace('_', ' ')} field is required.`];
+      }
+    }
+
+    if (Object.keys(errors).length) {
+      return this.error(422, 'The given data was invalid.', errors);
+    }
+
+    Object.assign(pathway, { configured: true, environment: String(body.environment), updated_at: new Date().toISOString() });
+
+    return this.ok(pathway, 'Credentials saved.', 202);
   }
 
   private isStaff(user: User | null): boolean {
