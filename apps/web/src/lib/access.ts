@@ -18,6 +18,11 @@ export class AccessPolicy {
     return this.platformAdmin;
   }
 
+  /** Registers and edits actors, sites and origins, and reads identities and actor facts. */
+  get canManageRegistry(): boolean {
+    return this.isStaff;
+  }
+
   /** Reads the member list and the access log. */
   get canSeeAccess(): boolean {
     return this.isStaff;
