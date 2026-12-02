@@ -1122,8 +1122,25 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Handle an incoming registration request */
+        /** Create an account. While sign-ups are closed, only people holding an `invite` code may */
         post: operations["register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/invites/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Check an invite code or emailed link before signing up with it. Works while sign-ups are closed */
+        get: operations["register.invite"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1141,6 +1158,94 @@ export interface paths {
         get: operations["register.preflight"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Invites, newest first. Filter by `kind`, `status` or `batch`; `search` matches email or code */
+        get: operations["admin.invites.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/invites/emails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Email an invite to each address. Addresses that already have an account are skipped and
+         *     listed under `registered`
+         */
+        post: operations["admin.invites.emails"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/invites/codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Generate invite codes, each usable by up to `max_uses` people */
+        post: operations["admin.invites.codes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/invites/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw invites so their links and codes stop working */
+        post: operations["admin.invites.revoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/invites/{invite}/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Email an invite again */
+        post: operations["admin.invites.resend"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2083,6 +2188,25 @@ export interface components {
             };
             privacy_note: string;
         };
+        /**
+         * InviteKind
+         * @description How a sign-up invite reaches people: one email address, or a code shared with several.
+         * @enum {string}
+         */
+        InviteKind: "email" | "code";
+        /** InviteLookupResource */
+        InviteLookupResource: {
+            code: string;
+            kind: components["schemas"]["InviteKind"];
+            email: string | null;
+            expires_at: string | null;
+            workspace: string | null;
+        };
+        /**
+         * InviteStatus
+         * @enum {string}
+         */
+        InviteStatus: "active" | "used" | "expired" | "revoked";
         /** LabelRangeResource */
         LabelRangeResource: {
             prefix: string;
@@ -2261,6 +2385,29 @@ export interface components {
          * @enum {string}
          */
         RunStatus: "met" | "gaps";
+        /** SignupInviteCollection */
+        SignupInviteCollection: components["schemas"]["SignupInviteResource"][];
+        /** SignupInviteResource */
+        SignupInviteResource: {
+            id: number;
+            kind: components["schemas"]["InviteKind"];
+            email: string | null;
+            code: string;
+            batch: string | null;
+            status: components["schemas"]["InviteStatus"];
+            max_uses: number;
+            uses: number;
+            expires_at: string | null;
+            workspace: {
+                id: string;
+                name: string;
+            } | null;
+            access_level: components["schemas"]["AccessLevel"] | null;
+            invited_by?: string | null;
+            sent_at: string | null;
+            revoked_at: string | null;
+            created_at: string;
+        };
         /** SiteCollection */
         SiteCollection: components["schemas"]["SiteResource"][];
         /**
@@ -2329,6 +2476,15 @@ export interface components {
             subjects: components["schemas"]["FactSubject"][];
             help?: string | null;
         };
+        /** StoreEmailInvitesRequest */
+        StoreEmailInvitesRequest: {
+            /** Format: date-time */
+            expires_at?: string | null;
+            /** Format: uuid */
+            workspace_id?: string | null;
+            access_level?: components["schemas"]["AccessLevel"] | null;
+            emails: string[];
+        };
         /**
          * StoreEventRequest
          * @description An event envelope. The full shape is checked against the published JSON Schemas
@@ -2359,6 +2515,16 @@ export interface components {
             unit?: string | null;
             /** Format: uuid */
             evidence_id?: string | null;
+        };
+        /** StoreInviteCodesRequest */
+        StoreInviteCodesRequest: {
+            /** Format: date-time */
+            expires_at?: string | null;
+            /** Format: uuid */
+            workspace_id?: string | null;
+            access_level?: components["schemas"]["AccessLevel"] | null;
+            count: number;
+            max_uses: number;
         };
         /** StoreMemberRequest */
         StoreMemberRequest: {
@@ -5525,6 +5691,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    invite?: string | null;
                     name?: string;
                     /** Format: email */
                     email?: string;
@@ -5578,6 +5745,47 @@ export interface operations {
             };
         };
     };
+    "register.invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `InviteLookupResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InviteLookupResource"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "register.preflight": {
         parameters: {
             query?: never;
@@ -5603,6 +5811,184 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "admin.invites.index": {
+        parameters: {
+            query?: {
+                kind?: components["schemas"]["InviteKind"] | null;
+                status?: components["schemas"]["InviteStatus"] | null;
+                batch?: string | null;
+                search?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `SignupInviteResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SignupInviteCollection"];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            to: number | null;
+                            from: number | null;
+                            total: number;
+                            per_page: number;
+                            last_page: number;
+                            current_page: number;
+                        };
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.invites.emails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreEmailInvitesRequest"];
+            };
+        };
+        responses: {
+            /** @description `SignupInviteCollection` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SignupInviteCollection"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                        registered: string[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.invites.codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreInviteCodesRequest"];
+            };
+        };
+        responses: {
+            /** @description `SignupInviteCollection` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SignupInviteCollection"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                        batch: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.invites.revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ids: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description `SignupInviteCollection` */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SignupInviteCollection"];
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "admin.invites.resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The invite ID */
+                invite: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `SignupInviteResource` */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SignupInviteResource"] & Record<string, never>;
+                        /** @constant */
+                        status: "success";
+                        status_code: number;
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
         };
     };
     "sites.index": {

@@ -1,5 +1,8 @@
 const zone = 'Africa/Lagos';
 
+/** UTC offset of the zone dates are shown in, for turning a picked day into an instant. */
+export const zoneOffset = '+01:00';
+
 const formatters = {
   dayTime: new Intl.DateTimeFormat('en-GB', {
     weekday: 'short',

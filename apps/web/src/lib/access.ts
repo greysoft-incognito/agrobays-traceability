@@ -33,6 +33,11 @@ export class AccessPolicy {
     return this.level === 'client_admin';
   }
 
+  /** Invites people to sign up by email or with codes, even while sign-ups are closed. */
+  get canInviteSignups(): boolean {
+    return this.platformAdmin;
+  }
+
   /** Replaces the wording and images of certificates and public pages. */
   get canManageTemplates(): boolean {
     return this.platformAdmin;

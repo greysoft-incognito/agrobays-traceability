@@ -72,6 +72,8 @@ export type NewAccount = {
   email: string;
   password: string;
   password_confirmation: string;
+  /** Invite code or emailed invite; lets the person sign up while sign-ups are closed. */
+  invite?: string;
 };
 
 /** A new account and the token that signs it in. It belongs to no workspace until invited. */
@@ -385,6 +387,39 @@ export type SubmissionCredentials = {
   client_id?: string | null;
 };
 
+export type InviteKind = Schemas['InviteKind'];
+
+export type InviteStatus = Schemas['InviteStatus'];
+
+/** A sign-up invite: one emailed address, or a code several people can use. */
+export type SignupInvite = Schemas['SignupInviteResource'];
+
+/** What a guest sees of an invite before signing up with it. */
+export type InviteLookup = Schemas['InviteLookupResource'];
+
+export type InviteQuery = PageQuery & {
+  kind?: InviteKind;
+  status?: InviteStatus;
+  batch?: string;
+  search?: string;
+};
+
+/** Expiry and the workspace an invite places people in, shared by both kinds of invite. */
+export type InviteOptions = {
+  expires_at?: string | null;
+  workspace_id?: string | null;
+  access_level?: AccessLevel | null;
+};
+
+export type NewEmailInvites = InviteOptions & { emails: string[] };
+
+export type NewInviteCodes = InviteOptions & { count: number; max_uses: number };
+
+/** Invites just emailed, and the addresses skipped because they already have an account. */
+export type SentEmailInvites = { invites: SignupInvite[]; registered: string[] };
+
+/** Codes just generated and the batch id that lists them together. */
+export type GeneratedInviteCodes = { codes: SignupInvite[]; batch: string };
 /** One replaceable part of a content template: its default, the admin's replacement and, for images, where to read it. */
 export type TemplateField = {
   name: string;
