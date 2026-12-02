@@ -13,11 +13,11 @@ Sign in with any phone number. In demo mode any six-digit code works except `000
 
 ## Configuration
 
-| Variable                | Purpose                                                                   |
-| ----------------------- | ------------------------------------------------------------------------- |
-| `EXPO_PUBLIC_API_URL`   | Base URL of the Laravel API. Unset, the app uses the in-app demo server.  |
-| `EXPO_PUBLIC_API_MODE`  | Set to `mock` to force the demo server even when an API URL is set.       |
-| `EXPO_PUBLIC_TRACE_URL` | Public crate lookup base. Labels encode `{url}/{code}`, or the bare code. |
+| Variable                | Purpose                                                                                                                       |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `EXPO_PUBLIC_API_URL`   | Base URL of the Laravel API. Unset in a dev run, the app uses the demo server; preview and production builds fail without it. |
+| `EXPO_PUBLIC_API_MODE`  | Set to `mock` to force the demo server even when an API URL is set.                                                           |
+| `EXPO_PUBLIC_TRACE_URL` | Public crate lookup base. Labels encode `{url}/{code}`, or the bare code.                                                     |
 
 ## How data flows
 
@@ -26,6 +26,10 @@ Sign in with any phone number. In demo mode any six-digit code works except `000
 - `SyncEngine` pushes events in batches of 50, keyed by a client UUIDv7 so resends are idempotent, and pulls the bootstrap with a cursor.
 - Corrections are `entry.corrected` events that supersede the original. The original stays in history.
 - Crate and dispatch codes come from label ranges the server reserves for the device.
+
+## Builds
+
+APK and store builds run on EAS. Setup and commands are in [docs/field-app-builds.md](../../docs/field-app-builds.md).
 
 ## Checks
 

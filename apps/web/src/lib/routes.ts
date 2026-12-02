@@ -6,10 +6,14 @@ export const routes = {
   login: '/login',
   genealogy: (code: string, view?: 'buyer') =>
     `/genealogy/${encodeURIComponent(code)}${view ? `?view=${view}` : ''}`,
-  registry: (tab: 'actors' | 'origins' = 'actors') => `/registry?tab=${tab}`,
+  registry: (tab: 'actors' | 'origins' | 'sites' = 'actors') => `/registry?tab=${tab}`,
+  actor: (id: string) => `/registry/actors/${encodeURIComponent(id)}`,
+  newActor: '/registry/actors/new',
+  newSite: '/registry/sites/new',
   validation: (batch?: string) =>
     batch ? `/validation?batch=${encodeURIComponent(batch)}` : '/validation',
   documents: (id?: string) => (id ? `/documents?doc=${encodeURIComponent(id)}` : '/documents'),
+  review: (event?: string) => (event ? `/review?event=${encodeURIComponent(event)}` : '/review'),
   profiles: '/profiles',
   access: '/access',
   inviteMember: '/access/invite',
