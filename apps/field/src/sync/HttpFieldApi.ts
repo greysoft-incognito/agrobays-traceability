@@ -123,23 +123,6 @@ export class HttpFieldApi implements FieldApi {
     };
   }
 
-  /** React Native streams a `{uri, name, type}` part from disk; the browser needs a real Blob. */
-  private static async filePart(upload: AttachmentUpload): Promise<Blob> {
-    if (Platform.OS === 'web') {
-      return (await fetch(upload.uri)).blob();
-    }
-
-    return {
-      uri: upload.uri,
-      name: HttpFieldApi.fileName(upload),
-      type: upload.mime,
-    } as unknown as Blob;
-  }
-
-  private static fileName(upload: AttachmentUpload): string {
-    return `${upload.id}.${upload.mime.split('/')[1] ?? 'jpg'}`;
-  }
-
   private async send<T>(
     method: 'GET' | 'POST',
     path: string,
@@ -185,5 +168,22 @@ export class HttpFieldApi implements FieldApi {
     }
 
     return json.data;
+  }
+
+  /** React Native streams a `{uri, name, type}` part from disk; the browser needs a real Blob. */
+  private static async filePart(upload: AttachmentUpload): Promise<Blob> {
+    if (Platform.OS === 'web') {
+      return (await fetch(upload.uri)).blob();
+    }
+
+    return {
+      uri: upload.uri,
+      name: HttpFieldApi.fileName(upload),
+      type: upload.mime,
+    } as unknown as Blob;
+  }
+
+  private static fileName(upload: AttachmentUpload): string {
+    return `${upload.id}.${upload.mime.split('/')[1] ?? 'jpg'}`;
   }
 }
