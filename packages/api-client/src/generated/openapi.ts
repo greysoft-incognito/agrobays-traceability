@@ -1,6 +1,6 @@
 /**
  * Generated from the Agrobays API OpenAPI spec by `pnpm generate`. Do not edit by hand.
- * Source: /home/claude/agrobays-traceability-api/docs/openapi.json
+ * Source: https://raw.githubusercontent.com/greysoft-incognito/agrobays-traceability-api/main/docs/openapi.json
  */
 export interface paths {
     "/": {
