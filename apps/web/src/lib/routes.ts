@@ -57,7 +57,6 @@ export const routes = {
   },
   fileDocument: (id: string) => `/documents/${encodeURIComponent(id)}/file`,
   filingCredentials: (pathway: string) => `/workspace/filing/${encodeURIComponent(pathway)}`,
-  attachment: (id: string) => `/attachments/${encodeURIComponent(id)}`,
   templates: (key?: string, notice?: string) => {
     const query = new URLSearchParams(
       Object.entries({ template: key, notice }).flatMap(([name, value]) =>
