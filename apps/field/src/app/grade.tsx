@@ -34,8 +34,10 @@ import {
   Text,
 } from '@/ui/components';
 import { colors, radii } from '@/ui/theme';
+import { useT } from '@/i18n/language';
 
 export default function GradeScreen() {
+  const t = useT();
   const app = useFieldApp();
   const params = useLocalSearchParams<{ code?: string }>();
   const actor = useSessionStore((state) => state.actor);
@@ -87,9 +89,14 @@ export default function GradeScreen() {
         facts,
       });
       showSaved(
-        'Check and grades saved',
+        t.t('grade.saved'),
         `${prefix}-A`,
-        `${gradeA} Grade A, ${rejects} rejected from ${lot.code}`,
+        t.t('grade.savedDetail', {
+          count: gradeA,
+          grade: commodity.grades[0] ?? 'A',
+          rejects,
+          code: lot.code,
+        }),
       );
     } finally {
       setBusy(false);
@@ -98,13 +105,17 @@ export default function GradeScreen() {
 
   return (
     <Screen
-      title="Check and grade"
-      subtitle={lot ? `Lot ${lot.code} · Inspector ${actor?.name ?? ''}` : 'Choose a lot'}
-      stage={{ label: 'Processing · stage 6', icon: ClipboardCheck }}
+      title={t.t('actions.grade')}
+      subtitle={
+        lot
+          ? t.t('grade.subtitle', { code: lot.code, name: actor?.name ?? '' })
+          : t.t('common.chooseLot')
+      }
+      stage={{ label: t.t('stages.processing'), icon: ClipboardCheck }}
       footer={
         <Button
           icon={CircleCheck}
-          label="Confirm check and grades"
+          label={t.t('grade.confirm')}
           disabled={!lot || input < 1}
           busy={busy}
           onPress={confirm}
@@ -117,10 +128,10 @@ export default function GradeScreen() {
           bubble={{ background: colors.forest, color: colors.lime, size: 44 }}
           title={
             <Text mono weight="bold" style={{ fontSize: 15 }}>
-              {lot?.code ?? 'No lot chosen'}
+              {lot?.code ?? t.t('common.noLot')}
             </Text>
           }
-          meta={lot ? (origin?.name ?? 'Mixed farms') : 'Tap to choose'}
+          meta={lot ? (origin?.name ?? t.t('custody.mixed')) : t.t('common.tapToChoose')}
           onPress={() => setPicking(true)}
           trailing={
             lot ? (
@@ -128,7 +139,7 @@ export default function GradeScreen() {
                 <Text style={{ fontSize: 22, lineHeight: 26 }} weight="extrabold">
                   {input}
                 </Text>
-                <Text variant="caption">{commodity.unit}s in</Text>
+                <Text variant="caption">{t.t('grade.unitsIn', { unit: commodity.unit })}</Text>
               </Col>
             ) : null
           }
@@ -137,7 +148,7 @@ export default function GradeScreen() {
 
       <Card style={{ paddingVertical: 12 }}>
         <Text variant="eyebrow" style={{ paddingBottom: 4 }}>
-          Hygiene checks · {passedCount} of {checks.length}
+          {t.t('grade.checks', { done: passedCount, total: checks.length })}
         </Text>
         {checks.map((check, i) => (
           <CheckRow
@@ -152,26 +163,28 @@ export default function GradeScreen() {
 
       {checks.length > 0 && passedCount < checks.length ? (
         <Notice icon={CircleAlert} tone="amber">
-          Unticked checks are saved as failed on this lot, so buyers and auditors can see them.
+          {t.t('grade.unticked')}
         </Notice>
       ) : null}
 
       {readingKeys.length > 0 ? (
         <Card style={{ gap: 14 }}>
-          <Text variant="eyebrow">Inspection readings</Text>
+          <Text variant="eyebrow">{t.t('grade.readings')}</Text>
           <FactFields form={readings} />
         </Card>
       ) : null}
 
       <Card style={{ gap: 10 }}>
-        <Text variant="eyebrow">Grading result</Text>
+        <Text variant="eyebrow">{t.t('grade.result')}</Text>
         <View
           style={{ backgroundColor: colors.limeWash, borderRadius: radii.md, padding: 14, gap: 12 }}
         >
           <Row>
             <Bubble icon={Award} size={40} background={colors.lime} />
             <Col style={{ flex: 1 }}>
-              <Text variant="heading">Grade {commodity.grades[0] ?? 'A'}</Text>
+              <Text variant="heading">
+                {t.t('common.grade', { grade: commodity.grades[0] ?? 'A' })}
+              </Text>
               <Text mono variant="caption">
                 → {preview?.a ?? '…'}
               </Text>
@@ -182,14 +195,14 @@ export default function GradeScreen() {
             onChange={setGradeA}
             min={0}
             max={input}
-            unitLabel={`Grade ${commodity.grades[0] ?? 'A'} ${commodity.unit}`}
+            unitLabel={`${t.t('common.grade', { grade: commodity.grades[0] ?? 'A' })} ${commodity.unit}`}
             size="medium"
           />
         </View>
         <Row style={{ backgroundColor: colors.canvas, borderRadius: radii.md, padding: 14 }}>
           <Bubble icon={Trash2} size={40} background={colors.white} color={colors.inkMuted} />
           <Col style={{ flex: 1 }}>
-            <Text variant="heading">Rejects</Text>
+            <Text variant="heading">{t.t('grade.rejects')}</Text>
             <Text mono variant="caption">
               → {preview?.r ?? '…'}
             </Text>
@@ -201,7 +214,7 @@ export default function GradeScreen() {
         <Row gap={6}>
           <CircleCheck size={16} color={colors.leaf} />
           <Text weight="semibold" color={colors.leaf}>
-            {input} in, {gradeA + rejects} out. Quantities balance.
+            {t.t('grade.balance', { in: input, out: gradeA + rejects })}
           </Text>
         </Row>
       </Card>
@@ -216,17 +229,17 @@ export default function GradeScreen() {
 
       <PickerSheet
         visible={picking}
-        title="Which lot?"
+        title={t.t('common.whichLot')}
         selected={code}
         onSelect={setCode}
         onClose={() => setPicking(false)}
         options={lots.map((l) => ({
           value: l.code,
           title: l.code,
-          meta: `${l.quantity} ${commodity.unit}s`,
+          meta: t.t('common.units', { count: l.quantity, unit: commodity.unit }),
           icon: Layers,
         }))}
-        empty="No lots waiting. Receive crates first."
+        empty={t.t('grade.noLots')}
       />
     </Screen>
   );

@@ -68,6 +68,35 @@ export class Projector {
         break;
       }
 
+      case 'production.recorded': {
+        const p = payload as EventPayloads['production.recorded'];
+        const origin = await origins.find(p.origin_id);
+
+        if (origin) {
+          await origins.upsert({ ...origin, facts: { ...origin.facts, ...p.facts } });
+        }
+        break;
+      }
+
+      case 'storage.recorded': {
+        const p = payload as EventPayloads['storage.recorded'];
+        const batch = await batches.find(p.batch_code);
+
+        if (batch) {
+          await batches.upsert({
+            ...batch,
+            meta: {
+              ...batch.meta,
+              stored_at: at,
+              storage_location: p.location,
+              storage_temperature_c: p.temperature_c,
+            },
+            updated_at: at,
+          });
+        }
+        break;
+      }
+
       case 'harvest.collected': {
         const p = payload as EventPayloads['harvest.collected'];
 

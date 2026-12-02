@@ -5,6 +5,7 @@ import type { DictionaryKey } from '@/domain/Dictionary';
 import { Button, CheckRow, InputBox, Row, Text } from '@/ui/components';
 import { colors, radii } from '@/ui/theme';
 import type { FactForm } from './useFactForm';
+import { useT } from '@/i18n/language';
 
 /** Draws an input for each dictionary key in the form, picked by the key's value type. */
 export function FactFields({ form }: { form: FactForm }) {
@@ -42,6 +43,7 @@ export function FactFields({ form }: { form: FactForm }) {
 function Field({ entry, form }: { entry: DictionaryKey; form: FactForm }) {
   const value =
     typeof form.inputs[entry.key] === 'string' ? (form.inputs[entry.key] as string) : '';
+  const t = useT();
   const error = form.errors[entry.key];
 
   return (
@@ -69,7 +71,7 @@ function Field({ entry, form }: { entry: DictionaryKey; form: FactForm }) {
                 compact
                 tone="soft"
                 icon={CalendarDays}
-                label="Today"
+                label={t.t('forms.today')}
                 onPress={() => form.set(entry.key, today())}
               />
             ) : entry.unit ? (
@@ -82,7 +84,7 @@ function Field({ entry, form }: { entry: DictionaryKey; form: FactForm }) {
       )}
       {error ? (
         <Text variant="caption" weight="semibold" color={colors.danger}>
-          {error}
+          {t.t(`forms.errors.${error}`)}
         </Text>
       ) : entry.help ? (
         <Text variant="caption">{entry.help}</Text>

@@ -33,6 +33,7 @@ import {
   Text,
 } from '@/ui/components';
 import { colors, radii } from '@/ui/theme';
+import { useT } from '@/i18n/language';
 
 /** A crate scanned for handover, with what this phone knows about it. */
 type Handover = {
@@ -72,6 +73,7 @@ async function lookUpCrate(app: FieldApp, code: string): Promise<Handover> {
 
 export default function DeliverScreen() {
   const app = useFieldApp();
+  const t = useT();
   const params = useLocalSearchParams<{ add?: string }>();
   const commodity = useCommodity();
   const buyers = useBuyers();
@@ -114,7 +116,7 @@ export default function DeliverScreen() {
     const found = await lookUp(app, code);
 
     if (found.length === 0) {
-      setNotice(`${code} isn't a dispatch on this phone. Scan the crates one by one instead.`);
+      setNotice(t.t('deliver.notDispatch', { code }));
 
       return;
     }
@@ -123,7 +125,7 @@ export default function DeliverScreen() {
 
     setNotice(
       handedOver.length === found.length && found.length === 1
-        ? `${code} was already handed to ${handedOver[0].holder}. Saving again moves it to this buyer.`
+        ? t.t('deliver.already', { code, holder: handedOver[0].holder ?? '' })
         : null,
     );
     const codes = new Set(found.map((crate) => crate.code));
@@ -153,9 +155,9 @@ export default function DeliverScreen() {
       }
 
       showSaved(
-        `${crates.length} ${commodity.unit}${crates.length === 1 ? '' : 's'} handed over`,
+        t.plural('deliver.saved', crates.length, { unit: commodity.unit }),
         crates.length === 1 ? crates[0].code : undefined,
-        `${buyer.name} now holds ${crates.length === 1 ? 'this crate' : 'these crates'}. A scan of any of them shows the buyer.`,
+        t.plural('deliver.savedDetail', crates.length, { buyer: buyer.name }),
       );
     } finally {
       setBusy(false);
@@ -164,20 +166,24 @@ export default function DeliverScreen() {
 
   return (
     <Screen
-      title="Hand over to buyer"
-      subtitle={buyer ? `To ${buyer.name} · ${formatDay(new Date())}` : 'Choose the buyer'}
-      stage={{ label: 'Buyer · stage 9', icon: HandCoins }}
+      title={t.t('actions.deliver')}
+      subtitle={
+        buyer
+          ? t.t('common.toBuyer', { buyer: buyer.name, day: formatDay(new Date()) })
+          : t.t('common.chooseBuyer')
+      }
+      stage={{ label: t.t('stages.buyer'), icon: HandCoins }}
       footer={
         <Row gap={10}>
           <Button
             tone="soft"
             icon={ScanLine}
-            accessibilityLabel="Scan crates"
+            accessibilityLabel={t.t('dispatch.scan')}
             onPress={() => setSheet('scan')}
           />
           <Button
             icon={CircleCheck}
-            label={`Hand over ${crates.length} ${commodity.unit}${crates.length === 1 ? '' : 's'}`}
+            label={t.plural('deliver.handOver', crates.length, { unit: commodity.unit })}
             disabled={crates.length === 0 || !buyer}
             busy={busy}
             onPress={save}
@@ -189,11 +195,11 @@ export default function DeliverScreen() {
       <Card tone="dark" style={{ gap: 14 }}>
         <Row justify="space-between">
           <Text variant="eyebrow" color={colors.onDarkMuted}>
-            Receiving buyer
+            {t.t('deliver.receiving')}
           </Text>
           {buyer?.verified ? (
             <Pill
-              label="Verified"
+              label={t.t('deliver.verified')}
               icon={BadgeCheck}
               background={colors.lime}
               color={colors.forest}
@@ -202,25 +208,25 @@ export default function DeliverScreen() {
         </Row>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Change buyer"
+          accessibilityLabel={t.t('deliver.changeBuyer')}
           onPress={() => setSheet('buyer')}
         >
           <Row align="center">
             <Bubble icon={Store} size={52} background={colors.lime} />
             <Col style={{ flex: 1 }}>
               <Text variant="heading" style={{ fontSize: 19 }} color={colors.white}>
-                {buyer?.name ?? 'Choose the buyer'}
+                {buyer?.name ?? t.t('common.chooseBuyer')}
               </Text>
               <Text color={colors.onDarkMuted}>
                 {buyer
                   ? suggested === buyer.id
-                    ? `From dispatch ${dispatches[0] ?? ''}`.trim()
+                    ? t.t('deliver.fromDispatch', { code: dispatches[0] ?? '' }).trim()
                     : buyer.kind
-                  : 'Required'}
+                  : t.t('common.required')}
               </Text>
             </Col>
             <Text weight="bold" color={colors.lime}>
-              Change
+              {t.t('common.change')}
             </Text>
           </Row>
         </Pressable>
@@ -228,7 +234,7 @@ export default function DeliverScreen() {
 
       <Card style={{ gap: 12 }}>
         <Row justify="space-between">
-          <Text variant="eyebrow">{commodity.unit}s handed over</Text>
+          <Text variant="eyebrow">{t.t('deliver.handedOver', { unit: commodity.unit })}</Text>
           {dispatches.length > 0 ? <Pill label={dispatches.join(', ')} icon={Truck} /> : null}
         </Row>
         <Row align="baseline" gap={6}>
@@ -237,17 +243,14 @@ export default function DeliverScreen() {
           </Text>
           <Text weight="bold" style={{ fontSize: 18 }}>
             {commodity.unit}
-            {crates.length === 1 ? '' : 's'}
           </Text>
         </Row>
-        <Text variant="caption">
-          Scan each crate the buyer takes, or scan the dispatch slip to add the whole van.
-        </Text>
+        <Text variant="caption">{t.t('deliver.scanHint')}</Text>
         <Button
           compact
           tone="lime"
           icon={ScanLine}
-          label="Scan crates or slip"
+          label={t.t('deliver.scanButton')}
           onPress={() => setSheet('scan')}
         />
       </Card>
@@ -260,8 +263,9 @@ export default function DeliverScreen() {
 
       {elsewhere > 0 ? (
         <Notice icon={CircleHelp} tone="amber">
-          {elsewhere} {elsewhere === 1 ? 'crate was' : 'crates were'} dispatched to another buyer.
-          They will still be handed to {buyer?.name ?? 'this buyer'}.
+          {t.plural('deliver.elsewhere', elsewhere, {
+            buyer: buyer?.name ?? t.t('deliver.thisBuyer'),
+          })}
         </Notice>
       ) : null}
 
@@ -295,14 +299,14 @@ export default function DeliverScreen() {
                 <Text variant="caption">
                   {crate.known
                     ? crate.dispatchCode
-                      ? `On ${crate.dispatchCode}`
-                      : 'In stock here'
-                    : 'Not on this phone, checked on sync'}
+                      ? t.t('deliver.onDispatch', { code: crate.dispatchCode })
+                      : t.t('deliver.inStock')
+                    : t.t('deliver.unknown')}
                 </Text>
               </Col>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Remove ${crate.code}`}
+                accessibilityLabel={t.t('deliver.remove', { code: crate.code })}
                 onPress={() => remove(crate.code)}
                 hitSlop={8}
                 style={{ padding: 8 }}
@@ -316,15 +320,15 @@ export default function DeliverScreen() {
 
       {unknown > 0 ? (
         <Text variant="caption" style={{ paddingHorizontal: 6 }}>
-          Crates packed on another phone are saved too. The server flags any code it doesn’t know.
+          {t.t('deliver.otherPhone')}
         </Text>
       ) : null}
 
       <Sheet
         visible={sheet === 'scan'}
-        title={`${crates.length} scanned`}
+        title={t.t('deliver.scanned', { count: crates.length })}
         onClose={() => setSheet(null)}
-        footer={<Button label="Done" onPress={() => setSheet(null)} />}
+        footer={<Button label={t.t('common.done')} onPress={() => setSheet(null)} />}
       >
         <Scanner onCode={(code) => void add(code)} height={300} />
         {notice ? (
@@ -335,17 +339,17 @@ export default function DeliverScreen() {
       </Sheet>
       <PickerSheet
         visible={sheet === 'buyer'}
-        title="Buyer"
+        title={t.t('common.buyer')}
         selected={buyerId}
         onSelect={setBuyerId}
         onClose={() => setSheet(null)}
         options={buyers.map((b) => ({
           value: b.id,
           title: b.name,
-          meta: `${b.kind}${b.verified ? ' · verified' : ''}`,
+          meta: `${b.kind}${b.verified ? ` · ${t.t('deliver.verifiedLower')}` : ''}`,
           icon: Store,
         }))}
-        empty="No buyers on this phone yet. Sync to download them."
+        empty={t.t('deliver.noBuyers')}
       />
     </Screen>
   );

@@ -31,9 +31,11 @@ import {
   Text,
 } from '@/ui/components';
 import { colors, radii } from '@/ui/theme';
+import { useT } from '@/i18n/language';
 
 export default function DispatchScreen() {
   const app = useFieldApp();
+  const t = useT();
   const params = useLocalSearchParams<{ add?: string }>();
   const commodity = useCommodity();
   const buyers = useBuyers();
@@ -58,7 +60,7 @@ export default function DispatchScreen() {
 
   const add = (code: string) => {
     if (!stockCodes.has(code)) {
-      setNotice(`${code} isn't packed stock at this site, so it can't go on the van.`);
+      setNotice(t.t('dispatch.notStock', { code }));
 
       return;
     }
@@ -85,9 +87,9 @@ export default function DispatchScreen() {
         driver: vehicle?.driver ?? null,
       });
       showSaved(
-        `${scanned.length} ${commodity.unit}s sent`,
+        t.t('dispatch.saved', { count: scanned.length, unit: commodity.unit }),
         code,
-        `To ${buyer.name}. Show this code at the hub.`,
+        t.t('dispatch.savedDetail', { buyer: buyer.name }),
       );
     } finally {
       setBusy(false);
@@ -96,20 +98,24 @@ export default function DispatchScreen() {
 
   return (
     <Screen
-      title="Dispatch"
-      subtitle={buyer ? `To ${buyer.name} · ${formatDay(new Date())}` : 'Choose the buyer'}
-      stage={{ label: 'Distribution · stage 8', icon: Truck }}
+      title={t.t('actions.dispatch')}
+      subtitle={
+        buyer
+          ? t.t('common.toBuyer', { buyer: buyer.name, day: formatDay(new Date()) })
+          : t.t('common.chooseBuyer')
+      }
+      stage={{ label: t.t('stages.dispatch'), icon: Truck }}
       footer={
         <Row gap={10}>
           <Button
             tone="soft"
             icon={ScanLine}
-            accessibilityLabel="Scan crates"
+            accessibilityLabel={t.t('dispatch.scan')}
             onPress={() => setSheet('scan')}
           />
           <Button
             icon={CircleCheck}
-            label={`Send ${scanned.length} ${commodity.unit}s`}
+            label={t.t('dispatch.send', { count: scanned.length, unit: commodity.unit })}
             disabled={scanned.length === 0 || !buyer}
             busy={busy}
             onPress={send}
@@ -120,10 +126,10 @@ export default function DispatchScreen() {
     >
       <Card style={{ gap: 12 }}>
         <Row justify="space-between">
-          <Text variant="eyebrow">{commodity.unit}s scanned onto van</Text>
+          <Text variant="eyebrow">{t.t('dispatch.onVan', { unit: commodity.unit })}</Text>
           {total > 0 && scanned.length === total ? (
             <Pill
-              label="All in"
+              label={t.t('dispatch.allIn')}
               icon={CircleCheck}
               background={colors.lime}
               color={colors.forest}
@@ -155,15 +161,15 @@ export default function DispatchScreen() {
         </View>
         <Text variant="caption">
           {scanned.length
-            ? `${scanned[0]}${scanned.length > 1 ? ` – ${scanned[scanned.length - 1]}` : ''}${sources.length ? ` from ${sources.join(', ')}` : ''}`
-            : 'Scan each crate as it goes on the van.'}
+            ? `${scanned[0]}${scanned.length > 1 ? ` – ${scanned[scanned.length - 1]}` : ''}${sources.length ? ` ${t.t('dispatch.from', { sources: sources.join(', ') })}` : ''}`
+            : t.t('dispatch.scanEach')}
         </Text>
         <Row gap={8}>
           <Button
             compact
             tone="lime"
             icon={ScanLine}
-            label="Scan crates"
+            label={t.t('dispatch.scan')}
             onPress={() => setSheet('scan')}
             style={{ flex: 1 }}
           />
@@ -171,7 +177,7 @@ export default function DispatchScreen() {
             compact
             tone="soft"
             icon={ListChecks}
-            label="Add all in stock"
+            label={t.t('dispatch.addAll')}
             disabled={total === 0}
             onPress={() => setScanned(stock.map((c) => c.code))}
             style={{ flex: 1 }}
@@ -188,14 +194,20 @@ export default function DispatchScreen() {
       <Card style={{ paddingVertical: 8 }}>
         <Choice
           icon={Truck}
-          title={vehicle ? `Van ${vehicle.plate}` : 'Choose a vehicle'}
-          meta={vehicle ? `Driver ${vehicle.driver}` : 'Optional'}
+          title={
+            vehicle ? t.t('receive.van', { plate: vehicle.plate }) : t.t('dispatch.chooseVehicle')
+          }
+          meta={vehicle ? t.t('dispatch.driver', { name: vehicle.driver }) : t.t('common.optional')}
           onPress={() => setSheet('vehicle')}
         />
         <Choice
           icon={Store}
-          title={buyer?.name ?? 'Choose the buyer'}
-          meta={buyer ? `${buyer.kind}${buyer.verified ? ' · verified actor' : ''}` : 'Required'}
+          title={buyer?.name ?? t.t('common.chooseBuyer')}
+          meta={
+            buyer
+              ? `${buyer.kind}${buyer.verified ? ` · ${t.t('dispatch.verifiedActor')}` : ''}`
+              : t.t('common.required')
+          }
           onPress={() => setSheet('buyer')}
           trailing={buyer?.verified ? <BadgeCheck size={20} color={colors.leaf} /> : null}
         />
@@ -203,27 +215,24 @@ export default function DispatchScreen() {
 
       <Card tone="dark" style={{ gap: 10 }}>
         <Text variant="eyebrow" color={colors.onDarkMuted}>
-          At the hub
+          {t.t('dispatch.atHub')}
         </Text>
         <Row align="flex-start">
           <Bubble icon={KeyRound} background={colors.lime} />
           <Col style={{ flex: 1 }}>
             <Text variant="heading" color={colors.white}>
-              Hub confirms with a code
+              {t.t('dispatch.hubConfirms')}
             </Text>
-            <Text color={colors.onDarkMuted}>
-              They scan the van’s slip and enter crates received. Any shortfall is flagged, not
-              blocked.
-            </Text>
+            <Text color={colors.onDarkMuted}>{t.t('dispatch.hubDetail')}</Text>
           </Col>
         </Row>
       </Card>
 
       <Sheet
         visible={sheet === 'scan'}
-        title={`Scanned ${scanned.length} of ${total}`}
+        title={t.t('dispatch.scannedOf', { done: scanned.length, total })}
         onClose={() => setSheet(null)}
-        footer={<Button label="Done" onPress={() => setSheet(null)} />}
+        footer={<Button label={t.t('common.done')} onPress={() => setSheet(null)} />}
       >
         <Scanner onCode={add} height={300} />
         {notice ? (
@@ -234,7 +243,7 @@ export default function DispatchScreen() {
       </Sheet>
       <PickerSheet
         visible={sheet === 'buyer'}
-        title="Buyer"
+        title={t.t('common.buyer')}
         selected={buyerId}
         onSelect={setBuyerId}
         onClose={() => setSheet(null)}
@@ -242,14 +251,14 @@ export default function DispatchScreen() {
       />
       <PickerSheet
         visible={sheet === 'vehicle'}
-        title="Vehicle"
+        title={t.t('dispatch.vehicle')}
         selected={vehicleId}
         onSelect={setVehicleId}
         onClose={() => setSheet(null)}
         options={vehicles.map((v) => ({
           value: v.id,
           title: v.plate,
-          meta: `Driver ${v.driver}`,
+          meta: t.t('dispatch.driver', { name: v.driver }),
           icon: Truck,
         }))}
       />
@@ -270,6 +279,8 @@ function Choice({
   onPress: () => void;
   trailing?: React.ReactNode;
 }) {
+  const t = useT();
+
   return (
     <Row style={{ minHeight: 60 }}>
       <Bubble icon={icon} size={40} />
@@ -280,7 +291,7 @@ function Choice({
         <Text variant="caption">{meta}</Text>
       </Col>
       {trailing}
-      <Button compact tone="soft" label="Change" onPress={onPress} />
+      <Button compact tone="soft" label={t.t('common.change')} onPress={onPress} />
     </Row>
   );
 }

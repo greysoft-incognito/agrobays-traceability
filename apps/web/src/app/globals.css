@@ -45,3 +45,65 @@
     background-position: -200% 0;
   }
 }
+
+/* An email body drawn the way the API's email layout shows it. */
+@layer components {
+  .email-preview {
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--agb-ink);
+  }
+
+  .email-preview > * + * {
+    margin-top: 14px;
+  }
+
+  .email-preview h2 {
+    margin-bottom: 0;
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+  }
+
+  .email-preview h3 {
+    margin-bottom: 0;
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  .email-preview p,
+  .email-preview ul,
+  .email-preview ol {
+    margin-bottom: 0;
+  }
+
+  .email-preview ul,
+  .email-preview ol {
+    padding-left: 22px;
+  }
+
+  .email-preview ul {
+    list-style: disc;
+  }
+
+  .email-preview ol {
+    list-style: decimal;
+  }
+
+  .email-preview a {
+    color: var(--agb-forest-soft);
+    font-weight: 600;
+  }
+
+  .email-preview .md-button a {
+    display: inline-flex;
+    height: 44px;
+    align-items: center;
+    border-radius: 12px;
+    background: var(--agb-forest);
+    padding: 0 20px;
+    color: #fff;
+    font-weight: 700;
+    text-decoration: none;
+  }
+}

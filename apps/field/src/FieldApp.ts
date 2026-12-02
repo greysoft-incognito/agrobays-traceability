@@ -12,6 +12,8 @@ import { TaskRepository } from '@/data/TaskRepository';
 import { EventRecorder } from '@/domain/EventRecorder';
 import { Lineage } from '@/domain/Lineage';
 import { Projector } from '@/domain/Projector';
+import type { Language } from '@/i18n/Translator';
+import { useLanguageStore } from '@/i18n/language';
 import { config } from '@/lib/config';
 import { EventWireFormat } from '@/sync/EventWireFormat';
 import { HttpFieldApi } from '@/sync/HttpFieldApi';
@@ -112,6 +114,12 @@ export class FieldApp {
     );
     app.commodity = (await kv.get<Commodity>('commodity')) ?? defaultCommodity;
     await auth.restore();
+
+    const language = await kv.get<Language>('language');
+
+    if (language) {
+      useLanguageStore.getState().setLanguage(language);
+    }
 
     return app;
   }

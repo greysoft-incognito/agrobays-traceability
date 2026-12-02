@@ -8,9 +8,11 @@ import { useFieldApp } from '@/FieldAppProvider';
 import { maskPhone } from '@/lib/format';
 import { AuthLayout, Button, Card, OfflineNote, OtpInput, Row, Text } from '@/ui/components';
 import { colors } from '@/ui/theme';
+import { useT } from '@/i18n/language';
 
 export default function VerifyScreen() {
   const app = useFieldApp();
+  const t = useT();
   const phone = useSessionStore((state) => state.pendingPhone);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
@@ -30,7 +32,7 @@ export default function VerifyScreen() {
     try {
       await app.auth.verify(value);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong');
+      setError(e instanceof Error ? e.message : t.t('common.somethingWrong'));
       setCode('');
     } finally {
       setBusy(false);
@@ -61,18 +63,18 @@ export default function VerifyScreen() {
 
   return (
     <AuthLayout
-      title={'Enter the code\nwe texted you'}
+      title={t.t('auth.verifyTitle')}
       subtitle={
         <Text style={{ fontSize: 14 }} color={colors.onDarkMuted}>
-          Sent to{' '}
+          {t.t('auth.sentTo')}{' '}
           <Text weight="bold" color={colors.white}>
-            {phone ? maskPhone(phone) : 'your phone'}
+            {phone ? maskPhone(phone) : t.t('auth.yourPhone')}
           </Text>
         </Text>
       }
       footer={
         <Button
-          label="Verify and continue"
+          label={t.t('auth.verify')}
           iconAfter={ArrowRight}
           onPress={() => verify()}
           busy={busy}
@@ -81,7 +83,7 @@ export default function VerifyScreen() {
       }
     >
       <Card style={{ gap: 18, padding: 22 }}>
-        <Text variant="eyebrow">6-digit code</Text>
+        <Text variant="eyebrow">{t.t('auth.code')}</Text>
         <OtpInput value={code} onChange={onChange} invalid={!!error} />
         {error ? (
           <Text weight="semibold" color={colors.danger} accessibilityLiveRegion="polite">
@@ -98,13 +100,15 @@ export default function VerifyScreen() {
             <Row gap={6}>
               <Clock size={14} color={colors.inkMuted} />
               <Text>
-                {resendIn > 0 ? `Resend in 0:${String(resendIn).padStart(2, '0')}` : 'Resend code'}
+                {resendIn > 0
+                  ? t.t('auth.resendIn', { time: `0:${String(resendIn).padStart(2, '0')}` })
+                  : t.t('auth.resend')}
               </Text>
             </Row>
           </Pressable>
           <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={12}>
             <Text weight="bold" color={colors.leaf}>
-              Change number
+              {t.t('auth.changeNumber')}
             </Text>
           </Pressable>
         </Row>

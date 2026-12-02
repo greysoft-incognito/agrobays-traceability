@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 
 import { colors, radii, tapTarget } from '../theme';
 import { Text } from './Text';
+import { useT } from '@/i18n/language';
 
 type Props = {
   value: number;
@@ -24,6 +25,7 @@ export function Stepper({
   size = 'large',
 }: Props) {
   const large = size === 'large';
+  const t = useT();
 
   return (
     <View
@@ -33,7 +35,7 @@ export function Stepper({
       style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
     >
       <StepButton
-        label={`One less ${unitLabel}`}
+        label={t.t('common.oneLess', { unit: unitLabel })}
         onPress={() => onChange(Math.max(min, value - 1))}
         disabled={value <= min}
       />
@@ -50,7 +52,7 @@ export function Stepper({
 
       <StepButton
         primary
-        label={`One more ${unitLabel}`}
+        label={t.t('common.oneMore', { unit: unitLabel })}
         onPress={() => onChange(Math.min(max, value + 1))}
         disabled={value >= max}
       />

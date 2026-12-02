@@ -7,6 +7,7 @@ import type { CorrectableType, CorrectionReason, EventPayloads } from '@/domain/
 import { QuantityCorrection } from '@/domain/QuantityCorrection';
 import { useFieldApp, useLocalQuery } from '@/FieldAppProvider';
 import { formatRelative } from '@/lib/format';
+import type { MessageKey } from '@/i18n/Translator';
 import { useKeyedState } from '@/lib/useKeyedState';
 import {
   Button,
@@ -21,15 +22,17 @@ import {
   TextField,
 } from '@/ui/components';
 import { colors } from '@/ui/theme';
+import { useT } from '@/i18n/language';
 
-const reasons: { value: CorrectionReason; label: string }[] = [
-  { value: 'counting_mistake', label: 'Counting mistake' },
-  { value: 'damaged_after', label: 'Crates damaged after packing' },
-  { value: 'other', label: 'Something else' },
+const reasons: { value: CorrectionReason; label: MessageKey }[] = [
+  { value: 'counting_mistake', label: 'correct.reasons.counting' },
+  { value: 'damaged_after', label: 'correct.reasons.damaged' },
+  { value: 'other', label: 'correct.reasons.other' },
 ];
 
 export default function CorrectScreen() {
   const app = useFieldApp();
+  const t = useT();
   const { eventId } = useLocalSearchParams<{ eventId: string }>();
   const { data } = useLocalQuery(
     async (a) => {
@@ -97,10 +100,9 @@ export default function CorrectScreen() {
 
   if (data && (!event || !type)) {
     return (
-      <Screen title="Correct an entry" stage={{ label: 'Correction', icon: PenLine }}>
+      <Screen title={t.t('correct.title')} stage={{ label: t.t('correct.stage'), icon: PenLine }}>
         <Notice icon={CircleAlert} tone="amber">
-          This entry can’t be corrected on the phone. Ask your supervisor to correct it from the web
-          app.
+          {t.t('correct.notHere')}
         </Notice>
       </Screen>
     );
@@ -108,15 +110,17 @@ export default function CorrectScreen() {
 
   return (
     <Screen
-      title="Correct an entry"
+      title={t.t('correct.title')}
       subtitle={
-        event ? `${describeEvent(event)} · recorded ${formatRelative(event.recorded_at)}` : ' '
+        event
+          ? `${describeEvent(event, t)} · ${t.t('correct.recorded', { when: formatRelative(event.recorded_at) })}`
+          : ' '
       }
-      stage={{ label: 'Correction', icon: PenLine }}
+      stage={{ label: t.t('correct.stage'), icon: PenLine }}
       footer={
         <Button
           icon={CircleCheck}
-          label="Save correction"
+          label={t.t('correct.save')}
           disabled={!type || value === was || (reason === 'other' && !note.trim())}
           busy={busy}
           onPress={save}
@@ -124,10 +128,10 @@ export default function CorrectScreen() {
       }
     >
       <Card style={{ gap: 12 }}>
-        <Text variant="eyebrow">{type ? QuantityCorrection.label(type) : ''}</Text>
+        <Text variant="eyebrow">{type ? t.t(QuantityCorrection.label(type)) : ''}</Text>
         <Row justify="space-between">
           <Col>
-            <Text variant="caption">Was</Text>
+            <Text variant="caption">{t.t('correct.was')}</Text>
             <Text
               style={{ fontSize: 30, lineHeight: 34, textDecorationLine: 'line-through' }}
               weight="extrabold"
@@ -146,14 +150,14 @@ export default function CorrectScreen() {
             <Row gap={6}>
               <CircleCheck size={16} color={colors.leaf} />
               <Text weight="semibold" color={colors.leaf}>
-                Now fits the source: {limit} in, {value} out
+                {t.t('correct.fits', { in: limit, out: value })}
               </Text>
             </Row>
           ) : (
             <Row gap={6}>
               <CircleAlert size={16} color={colors.amber} />
               <Text weight="semibold" color={colors.amberInk}>
-                Still more than the source holds ({limit})
+                {t.t('correct.stillOver', { limit })}
               </Text>
             </Row>
           )
@@ -162,30 +166,27 @@ export default function CorrectScreen() {
 
       <Card style={{ gap: 8 }}>
         <Text variant="eyebrow" style={{ paddingBottom: 4 }}>
-          Why
+          {t.t('correct.why')}
         </Text>
         {reasons.map((option) => (
           <RadioRow
             key={option.value}
-            label={option.label}
+            label={t.t(option.label)}
             selected={reason === option.value}
             onSelect={() => setReason(option.value)}
           />
         ))}
         {reason === 'other' ? (
           <TextField
-            label="What happened"
+            label={t.t('correct.whatHappened')}
             value={note}
             onChangeText={setNote}
-            placeholder="A short note for the record"
+            placeholder={t.t('correct.notePlaceholder')}
           />
         ) : null}
       </Card>
 
-      <Notice icon={History}>
-        The original entry isn’t deleted. Your correction is saved as a new entry that replaces it,
-        and both show in the batch history.
-      </Notice>
+      <Notice icon={History}>{t.t('correct.history')}</Notice>
     </Screen>
   );
 }

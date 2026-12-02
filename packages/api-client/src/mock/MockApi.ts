@@ -25,6 +25,8 @@ import type {
 } from '../types';
 import * as fx from './fixtures';
 import { MockPdf } from './MockPdf';
+import { MockMessages } from './MockMessages';
+import { MockTemplates } from './MockTemplates';
 
 type Context = {
   params: string[];
@@ -97,8 +99,9 @@ export class MockApi {
   private readonly submissions: Submission[] = structuredClone(fx.submissions);
   private readonly pathways: SubmissionPathway[] = structuredClone(fx.submissionPathways);
   private readonly users: (User & { password: string })[] = structuredClone(fx.users);
+  private readonly templates = new MockTemplates();
+  private readonly messages = new MockMessages();
 
-  /** A fresh token per sign-in, so signing out one session leaves the others working. */
   private static sampleAttachment(): { meta: Attachment; bytes: ArrayBuffer } {
     const bytes = Uint8Array.from(atob(fx.samplePhoto.base64), (char) => char.charCodeAt(0));
 
@@ -118,6 +121,7 @@ export class MockApi {
     };
   }
 
+  /** A fresh token per sign-in, so signing out one session leaves the others working. */
   static tokenFor(user: Pick<User, 'id'>): string {
     return `mock.${user.id}.${crypto.randomUUID()}`;
   }
@@ -475,6 +479,73 @@ export class MockApi {
       platformOnly: true,
     });
 
+    this.on('GET', '/public/templates/:key', ({ params }) => {
+      const text = this.templates.publicText(params[0]!);
+
+      return text ? this.ok(text) : this.error(404, 'Unknown template.');
+    }, { auth: false });
+    this.on('GET', '/admin/configurations/notifications/templates', ({ query }) => this.page(this.messages.all(), query), {
+      platformOnly: true,
+    });
+    this.on('GET', '/admin/configurations/notifications/templates/:key', ({ params }) =>
+      this.messages.has(params[0]!) ? this.ok(this.messages.get(params[0]!)) : this.error(404, 'Not found.'), { platformOnly: true });
+    this.on('PUT', '/admin/configurations/notifications/templates/:key', ({ params, body }) => {
+      if (!this.messages.has(params[0]!)) {
+        return this.error(404, 'Not found.');
+      }
+
+      const errors = this.messages.problems(body);
+
+      return Object.keys(errors).length
+        ? this.error(422, 'The given data was invalid.', errors)
+        : this.ok(this.messages.save(params[0]!, body), 'Message saved.');
+    }, { platformOnly: true });
+    this.on('DELETE', '/admin/configurations/notifications/templates/:key', ({ params }) =>
+      this.messages.has(params[0]!) ? this.ok(this.messages.reset(params[0]!), 'Message reset to its default.') : this.error(404, 'Not found.'), {
+      platformOnly: true,
+    });
+    this.on('GET', '/admin/templates', ({ query }) => this.page(this.templates.all(), query), { platformOnly: true });
+    this.on('GET', '/admin/templates/:key', ({ params }) => this.withTemplate(params[0]!, (key) => this.ok(this.templates.get(key))), {
+      platformOnly: true,
+    });
+    this.on('PATCH', '/admin/templates/:key', ({ params, body }) => this.withTemplate(params[0]!, (key) => {
+      const fields = body.fields;
+
+      if (!fields || typeof fields !== 'object') {
+        return this.error(422, 'The given data was invalid.', { fields: ['The fields field is required.'] });
+      }
+
+      const errors = this.templates.problems(key, fields as Record<string, unknown>);
+
+      return Object.keys(errors).length
+        ? this.error(422, 'The given data was invalid.', errors)
+        : this.ok(this.templates.saveText(key, fields as Record<string, unknown>), 'Template saved.');
+    }), { platformOnly: true });
+    this.on('DELETE', '/admin/templates/:key', ({ params }) =>
+      this.withTemplate(params[0]!, (key) => this.ok(this.templates.reset(key), 'Template reset to its defaults.')), { platformOnly: true });
+    this.on('GET', '/admin/templates/:key/images/:field', ({ params }) => {
+      const image = this.templates.image(params[0]!, params[1]!);
+
+      return image ? new Response(image.bytes, { headers: { 'Content-Type': image.type } }) : this.error(404, 'No image saved.');
+    }, { platformOnly: true });
+    this.on('POST', '/admin/templates/:key/images/:field', async ({ params, form }) => {
+      const [key, field] = [params[0]!, params[1]!];
+      const image = form?.get('image');
+
+      if (!this.templates.isImageField(key, field)) {
+        return this.error(404, 'Not found.');
+      }
+
+      if (!(image instanceof Blob) || !['image/jpeg', 'image/png', 'image/webp'].includes(image.type) || image.size > 2 * 1024 * 1024) {
+        return this.error(422, 'The given data was invalid.', { image: ['Choose a JPEG, PNG or WebP image up to 2 MB.'] });
+      }
+
+      return this.ok(this.templates.saveImage(key, field, await image.arrayBuffer(), image.type), 'Image saved.');
+    }, { platformOnly: true });
+    this.on('DELETE', '/admin/templates/:key/images/:field', ({ params }) =>
+      this.templates.isImageField(params[0]!, params[1]!)
+        ? this.ok(this.templates.removeImage(params[0]!, params[1]!), 'Image removed.')
+        : this.error(404, 'Not found.'), { platformOnly: true });
     this.on(
       'GET',
       '/public/crates/:code',
@@ -1508,6 +1579,10 @@ export class MockApi {
     }
 
     return this.submissions;
+  }
+
+  private withTemplate(key: string, then: (key: string) => Response): Response {
+    return this.templates.has(key) ? then(key) : this.error(404, 'Unknown template.');
   }
 
   private withSubmission(id: string, then: (submission: Submission) => Response): Response {

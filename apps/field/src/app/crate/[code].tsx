@@ -16,6 +16,8 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import type { Batch, BatchKind } from '@/data/BatchRepository';
+import type { CustodyModel } from '@/domain/events';
+import type { MessageKey } from '@/i18n/Translator';
 import { describeEvent } from '@/domain/describe';
 import { useLocalQuery } from '@/FieldAppProvider';
 import { useBuyers } from '@/features/useReference';
@@ -34,22 +36,24 @@ import {
   Text,
 } from '@/ui/components';
 import { colors, radii } from '@/ui/theme';
+import { useT } from '@/i18n/language';
 
-const kindLabels: Record<BatchKind, { label: string; icon: LucideIcon }> = {
-  crate: { label: 'Crate', icon: Box },
-  graded: { label: 'Graded', icon: Award },
-  lot: { label: 'Lot', icon: Layers },
-  harvest: { label: 'Harvest', icon: Sprout },
+const kindLabels: Record<BatchKind, { label: MessageKey; icon: LucideIcon }> = {
+  crate: { label: 'crate.kinds.crate', icon: Box },
+  graded: { label: 'crate.kinds.graded', icon: Award },
+  lot: { label: 'crate.kinds.lot', icon: Layers },
+  harvest: { label: 'crate.kinds.harvest', icon: Sprout },
 };
 
-const custodyLabels = {
-  identity_preserved: 'Identity preserved',
-  segregated: 'Mixed farms, shares kept',
-  mass_balance: 'Mass balance',
-} as const;
+const custodyLabels: Record<CustodyModel, MessageKey> = {
+  identity_preserved: 'custody.identity',
+  segregated: 'custody.segregated',
+  mass_balance: 'custody.massBalance',
+};
 
 export default function CrateScreen() {
   const { code } = useLocalSearchParams<{ code: string }>();
+  const t = useT();
   const [historyOpen, setHistoryOpen] = useState(false);
   const { data: lineage, reload } = useLocalQuery(
     (app) => app.lineage.backward(code),
@@ -70,14 +74,13 @@ export default function CrateScreen() {
     return (
       <Screen
         title={code}
-        subtitle="Not on this phone yet"
-        status={<StatusChip icon={ScanLine} label="Scanned" />}
+        subtitle={t.t('crate.notHere')}
+        status={<StatusChip icon={ScanLine} label={t.t('crate.scanned')} />}
       >
         <Notice icon={CircleHelp} tone="amber">
-          This code isn’t in this phone’s records. If it was packed elsewhere, it will appear after
-          the next sync.
+          {t.t('crate.notHereDetail')}
         </Notice>
-        <Button tone="soft" label="Try again" onPress={reload} />
+        <Button tone="soft" label={t.t('common.tryAgain')} onPress={reload} />
       </Screen>
     );
   }
@@ -87,18 +90,23 @@ export default function CrateScreen() {
   return (
     <Screen
       title={code}
-      subtitle={crate ? kindLabels[crate.kind].label : ' '}
+      subtitle={crate ? t.t(kindLabels[crate.kind].label) : ' '}
       status={
-        <StatusChip icon={ScanLine} label={`Scanned ${formatRelative(new Date().toISOString())}`} />
+        <StatusChip
+          icon={ScanLine}
+          label={t.t('crate.scannedAt', { when: formatRelative(new Date().toISOString()) })}
+        />
       }
       stage={
         crate
           ? {
               label: holder
-                ? 'With buyer'
+                ? t.t('crate.withBuyer')
                 : crate.status === 'dispatched'
-                  ? 'Dispatched'
-                  : `${crate.status === 'open' ? 'In stock' : 'Used'}`,
+                  ? t.t('crate.dispatched')
+                  : crate.status === 'open'
+                    ? t.t('crate.inStock')
+                    : t.t('crate.used'),
               icon: holder ? HandCoins : crate.status === 'dispatched' ? Truck : Box,
             }
           : undefined
@@ -108,21 +116,21 @@ export default function CrateScreen() {
           <Button
             tone="soft"
             icon={History}
-            label="History"
+            label={t.t('crate.history')}
             onPress={() => setHistoryOpen(true)}
             style={{ flex: 1 }}
           />
           {crate?.kind === 'crate' && crate.status === 'dispatched' ? (
             <Button
               icon={HandCoins}
-              label={holder ? 'Hand over again' : 'Hand to buyer'}
+              label={holder ? t.t('crate.handAgain') : t.t('crate.handToBuyer')}
               onPress={() => router.push({ pathname: '/deliver', params: { add: code } })}
               style={{ flex: 1.4 }}
             />
           ) : (
             <Button
               icon={Truck}
-              label="Add to dispatch"
+              label={t.t('crate.addToDispatch')}
               disabled={!crate || crate.kind !== 'crate' || crate.status !== 'open'}
               onPress={() => router.push({ pathname: '/dispatch', params: { add: code } })}
               style={{ flex: 1.4 }}
@@ -133,8 +141,10 @@ export default function CrateScreen() {
     >
       <Card style={{ gap: 14 }}>
         <Row justify="space-between">
-          <Text variant="eyebrow">Where it came from</Text>
-          <Text variant="caption">{lineage ? `${lineage.steps.length} steps` : ''}</Text>
+          <Text variant="eyebrow">{t.t('crate.cameFrom')}</Text>
+          <Text variant="caption">
+            {lineage ? t.plural('crate.steps', lineage.steps.length) : ''}
+          </Text>
         </Row>
         <View>
           {lineage?.steps.map((step, i) => (
@@ -157,7 +167,7 @@ export default function CrateScreen() {
                   {origin.name}
                 </Text>
                 <Text>
-                  Origin {origin.code}
+                  {t.t('crate.origin', { code: origin.code })}
                   {origin.area_ha ? ` · ${origin.area_ha} ha` : ''}
                 </Text>
               </Col>
@@ -165,9 +175,7 @@ export default function CrateScreen() {
           ))}
         </View>
         {lineage && !lineage.complete ? (
-          <Text variant="caption">
-            Earlier steps happened elsewhere and will show after the next sync.
-          </Text>
+          <Text variant="caption">{t.t('crate.earlier')}</Text>
         ) : null}
       </Card>
 
@@ -176,11 +184,13 @@ export default function CrateScreen() {
           <Bubble icon={HandCoins} background={colors.lime} />
           <Col style={{ flex: 1 }}>
             <Text variant="eyebrow" color={colors.limeInk}>
-              Held by buyer
+              {t.t('crate.heldBy')}
             </Text>
             <Text variant="heading">{holderName}</Text>
             {typeof crate?.meta.delivered_at === 'string' ? (
-              <Text color={colors.limeInk}>Handed over {formatDay(crate.meta.delivered_at)}</Text>
+              <Text color={colors.limeInk}>
+                {t.t('crate.handedOver', { day: formatDay(crate.meta.delivered_at) })}
+              </Text>
             ) : null}
           </Col>
         </Card>
@@ -188,25 +198,36 @@ export default function CrateScreen() {
 
       {crate ? (
         <Card style={{ flexDirection: 'row', gap: 8, padding: 10 }}>
-          <Fact label="Custody" value={crate.custody ? custodyLabels[crate.custody] : 'Unknown'} />
           <Fact
-            label="Checks"
-            value={failedChecks ? 'Some failed' : 'All passing'}
+            label={t.t('crate.custody')}
+            value={crate.custody ? t.t(custodyLabels[crate.custody]) : t.t('crate.unknown')}
+          />
+          <Fact
+            label={t.t('crate.checks')}
+            value={failedChecks ? t.t('crate.someFailed') : t.t('crate.allPassing')}
             tone={failedChecks ? 'amber' : 'good'}
           />
         </Card>
       ) : null}
 
-      <Sheet visible={historyOpen} title={`${code} history`} onClose={() => setHistoryOpen(false)}>
+      <Sheet
+        visible={historyOpen}
+        title={t.t('crate.historyTitle', { code })}
+        onClose={() => setHistoryOpen(false)}
+      >
         {history.length === 0 ? (
-          <Text style={{ padding: 12 }}>No entries recorded on this phone for this code.</Text>
+          <Text style={{ padding: 12 }}>{t.t('crate.noHistory')}</Text>
         ) : null}
         {history.map((event) => (
           <ListItem
             key={event.id}
             icon={event.type === 'entry.corrected' ? History : Layers}
-            title={event.type === 'entry.corrected' ? 'Correction saved' : describeEvent(event)}
-            meta={`${formatDay(event.occurred_at)} · ${event.sync_state === 'accepted' ? 'synced' : event.sync_state}`}
+            title={
+              event.type === 'entry.corrected'
+                ? t.t('crate.correctionSaved')
+                : describeEvent(event, t)
+            }
+            meta={`${formatDay(event.occurred_at)} · ${t.t(`crate.syncStates.${event.sync_state}`)}`}
             bubble={{ size: 36 }}
           />
         ))}
@@ -216,15 +237,18 @@ export default function CrateScreen() {
 }
 
 function JourneyStep({ batch, first, last }: { batch: Batch; first: boolean; last: boolean }) {
+  const t = useT();
   const kind = kindLabels[batch.kind];
+  const grade = t.t('common.grade', { grade: batch.grade ?? '—' });
+  const units = (count: number) => t.t('common.units', { count, unit: batch.unit });
   const meta =
     batch.kind === 'crate'
-      ? `Crate · Grade ${batch.grade ?? '—'}`
+      ? `${t.t(kind.label)} · ${grade}`
       : batch.kind === 'graded'
-        ? `Graded ${batch.grade} · ${Number(batch.meta.initial_quantity ?? batch.quantity)} ${batch.unit}s`
+        ? `${grade} · ${units(Number(batch.meta.initial_quantity ?? batch.quantity))}`
         : batch.kind === 'lot'
-          ? `Lot · ${batch.quantity} ${batch.unit}s`
-          : `Harvest · ${batch.quantity} ${batch.unit}s · ${formatDay(batch.created_at)}`;
+          ? `${t.t(kind.label)} · ${units(batch.quantity)}`
+          : `${t.t(kind.label)} · ${units(batch.quantity)} · ${formatDay(batch.created_at)}`;
 
   return (
     <Row align="flex-start" style={{ paddingBottom: 14 }}>

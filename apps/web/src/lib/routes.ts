@@ -65,6 +65,24 @@ export const routes = {
   },
   fileDocument: (id: string) => `/documents/${encodeURIComponent(id)}/file`,
   filingCredentials: (pathway: string) => `/workspace/filing/${encodeURIComponent(pathway)}`,
+  templates: (key?: string, notice?: string) => {
+    const query = new URLSearchParams(
+      Object.entries({ template: key, notice }).flatMap(([name, value]) =>
+        value ? [[name, value]] : [],
+      ),
+    ).toString();
+
+    return `/admin/templates${query ? `?${query}` : ''}`;
+  },
+  messages: (key?: string, notice?: string) => {
+    const query = new URLSearchParams(
+      Object.entries({ message: key, notice }).flatMap(([name, value]) => (value ? [[name, value]] : [])),
+    ).toString();
+
+    return `/admin/messages${query ? `?${query}` : ''}`;
+  },
+  templateImage: (key: string, field: string, version?: string | null) =>
+    `/admin/templates/${encodeURIComponent(key)}/images/${encodeURIComponent(field)}${version ? `?v=${encodeURIComponent(version)}` : ''}`,
   publicCrate: (code: string) => `/c/${encodeURIComponent(code)}`,
 
   attention(item: AttentionItem): string {

@@ -8,16 +8,18 @@ import { DashboardResource } from './resources/DashboardResource';
 import { DocumentsResource } from './resources/DocumentsResource';
 import { EventsResource } from './resources/EventsResource';
 import { InvitesResource } from './resources/InvitesResource';
+import { MessagesResource } from './resources/MessagesResource';
 import { ProfilesResource } from './resources/ProfilesResource';
 import { PublicResource } from './resources/PublicResource';
-import { SubmissionsResource } from './resources/SubmissionsResource';
-import { UsageResource } from './resources/UsageResource';
 import {
   ActorsResource,
   FactsResource,
   OriginsResource,
   SitesResource,
 } from './resources/RegistryResource';
+import { SubmissionsResource } from './resources/SubmissionsResource';
+import { TemplatesResource } from './resources/TemplatesResource';
+import { UsageResource } from './resources/UsageResource';
 import { ValidationResource } from './resources/ValidationResource';
 import { WorkspaceResource } from './resources/WorkspaceResource';
 import { WorkspacesResource } from './resources/WorkspacesResource';
@@ -44,6 +46,8 @@ export class AgrobaysClient {
   readonly configurations: ConfigurationsResource;
   readonly usage: UsageResource;
   readonly submissions: SubmissionsResource;
+  readonly templates: TemplatesResource;
+  readonly messages: MessagesResource;
 
   constructor(options: HttpClientOptions) {
     this.http = new HttpClient(options);
@@ -67,5 +71,7 @@ export class AgrobaysClient {
     this.configurations = new ConfigurationsResource(this.http);
     this.usage = new UsageResource(this.http);
     this.submissions = new SubmissionsResource(this.http);
+    this.templates = new TemplatesResource(this.http);
+    this.messages = new MessagesResource(this.http);
   }
 }

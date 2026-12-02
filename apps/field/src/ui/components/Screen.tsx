@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, radii, shadows } from '../theme';
 import { NetStatus } from './NetStatus';
 import { Text } from './Text';
+import { useT } from '@/i18n/language';
 
 type Props = {
   title: string;
@@ -112,10 +113,12 @@ export function StageChip({ label, icon: Icon }: { label: string; icon: LucideIc
 }
 
 function BackButton() {
+  const t = useT();
+
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Back"
+      accessibilityLabel={t.t('common.back')}
       hitSlop={8}
       onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
       style={({ pressed }) => ({

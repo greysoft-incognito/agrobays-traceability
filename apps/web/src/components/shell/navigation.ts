@@ -1,5 +1,6 @@
 import {
   Building2,
+  FilePenLine,
   FileText,
   GitBranch,
   Layers,
@@ -55,6 +56,7 @@ export const navigation: { section: string; items: NavItem[] }[] = [
       { href: '/usage', label: 'Usage and billing', icon: ReceiptText, clientAdminOnly: true },
       { href: '/admin/workspaces', label: 'Workspaces', icon: Building2, platformOnly: true },
       { href: '/admin/invites', label: 'Invites', icon: TicketPlus, platformOnly: true },
+      { href: '/admin/templates', label: 'Templates', icon: FilePenLine, platformOnly: true },
       { href: '/settings', label: 'Settings', icon: Settings, platformOnly: true },
     ],
   },

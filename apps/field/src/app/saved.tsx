@@ -6,10 +6,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSyncStatus } from '@/sync/useSyncStatus';
 import { Button, Card, Footer, Row, Text } from '@/ui/components';
 import { colors, radii } from '@/ui/theme';
+import { useT } from '@/i18n/language';
 
 /** Confirmation after any capture, showing the code created and whether it is synced yet. */
 export default function SavedScreen() {
   const insets = useSafeAreaInsets();
+  const t = useT();
   const { title, code, detail } = useLocalSearchParams<{
     title: string;
     code?: string;
@@ -46,7 +48,7 @@ export default function SavedScreen() {
           style={{ textAlign: 'center' }}
           accessibilityRole="header"
         >
-          {title ?? 'Saved'}
+          {title ?? t.t('saved.title')}
         </Text>
         {code ? (
           <View
@@ -78,15 +80,13 @@ export default function SavedScreen() {
               <WifiOff size={20} color={colors.offlineInk} />
             )}
             <Text style={{ flex: 1 }} color={colors.onDarkMuted}>
-              {online
-                ? 'Saved on this phone and syncing now.'
-                : 'Saved on this phone. It will sync when you have signal.'}
+              {online ? t.t('saved.syncing') : t.t('saved.offline')}
             </Text>
           </Row>
         </Card>
       </View>
       <Footer>
-        <Button icon={House} label="Back to home" onPress={() => router.dismissTo('/')} />
+        <Button icon={House} label={t.t('saved.home')} onPress={() => router.dismissTo('/')} />
       </Footer>
     </View>
   );

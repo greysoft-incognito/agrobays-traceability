@@ -5,11 +5,13 @@ import Svg, { Path } from 'react-native-svg';
 import { colors, radii } from '../theme';
 import { Button } from './Button';
 import { Text } from './Text';
+import { useT } from '@/i18n/language';
 
 type Props = { onDone: (svgPath: string) => void; onCancel: () => void };
 
 /** Finger signature captured as an SVG path, stored with the handover event. */
 export function SignaturePad({ onDone, onCancel }: Props) {
+  const t = useT();
   const [strokes, setStrokes] = useState<string[]>([]);
   const [drawing, setDrawing] = useState('');
   const [stroke] = useState(() => ({ current: '' }));
@@ -46,7 +48,7 @@ export function SignaturePad({ onDone, onCancel }: Props) {
     <View style={{ gap: 12 }}>
       <View
         {...responder.panHandlers}
-        accessibilityLabel="Signature area"
+        accessibilityLabel={t.t('signature.area')}
         style={{
           height: 200,
           borderRadius: radii.card,
@@ -72,19 +74,19 @@ export function SignaturePad({ onDone, onCancel }: Props) {
             pointerEvents="none"
             style={{ position: 'absolute', left: 0, right: 0, bottom: 20, alignItems: 'center' }}
           >
-            <Text variant="caption">Sign here with your finger</Text>
+            <Text variant="caption">{t.t('signature.hint')}</Text>
           </View>
         ) : null}
       </View>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Button
           tone="soft"
-          label={strokes.length ? 'Clear' : 'Cancel'}
+          label={strokes.length ? t.t('signature.clear') : t.t('common.cancel')}
           onPress={() => (strokes.length ? setStrokes([]) : onCancel())}
           style={{ flex: 1 }}
         />
         <Button
-          label="Done"
+          label={t.t('common.done')}
           disabled={strokes.length === 0}
           onPress={() => onDone(strokes.join(' '))}
           style={{ flex: 1.4 }}
