@@ -65,7 +65,7 @@ export type LoginRequest = {
   password: string;
 };
 
-export type RegistrationStatus = { open: boolean };
+export type RegistrationStatus = Schemas['RegistrationStatusResource'];
 
 export type NewAccount = {
   name: string;
