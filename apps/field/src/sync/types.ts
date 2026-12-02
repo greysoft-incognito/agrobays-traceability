@@ -2,6 +2,7 @@ import type { Task } from '@/data/TaskRepository';
 import type { Batch } from '@/data/BatchRepository';
 import type { CodeRange } from '@/data/CodeAllocator';
 import type { Origin } from '@/data/OriginRepository';
+import type { DictionaryKey } from '@/domain/Dictionary';
 import type { DomainEvent, SyncFlag } from '@/domain/events';
 
 export type Actor = {
@@ -26,12 +27,10 @@ export type Commodity = {
   grades: string[];
 };
 
-export type HygieneCheck = { key: string; label: string };
-
 export type Bootstrap = {
   actor: Actor;
   commodity: Commodity;
-  hygiene_checks: HygieneCheck[];
+  dictionary: DictionaryKey[];
   origins: Origin[];
   batches: Batch[];
   tasks: Task[];

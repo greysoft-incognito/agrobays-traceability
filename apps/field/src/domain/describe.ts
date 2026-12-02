@@ -32,6 +32,10 @@ export function describeEvent(event: DomainEvent): string {
       const p = event.payload as DomainEvent<'dispatch.sent'>['payload'];
       return `Dispatch ${p.crate_codes.length} crates`;
     }
+    case 'crate.assigned': {
+      const p = event.payload as DomainEvent<'crate.assigned'>['payload'];
+      return `Hand ${p.crate_code} to buyer ${p.buyer_id}`;
+    }
     case 'entry.corrected': {
       const p = event.payload as DomainEvent<'entry.corrected'>['payload'];
 
