@@ -264,27 +264,6 @@ export class MockApi {
     });
     this.on('POST', '/facts', ({ body, user }) => this.recordFact(body, user));
 
-    this.on('GET', '/sites', ({ query }) =>
-      this.page(
-        this.sites.filter((site) => !query.get('kind') || site.kind === query.get('kind')),
-        query,
-      ),
-    );
-    this.on('POST', '/sites', ({ body }) => this.createSite(body), { staffOnly: true });
-
-    this.on('GET', '/facts', ({ query, user }) => {
-      if (query.get('subject_type') === 'actor' && !this.isStaff(user)) {
-        return this.error(403, 'Facts about people are visible to workspace managers only.');
-      }
-
-      const rows = this.facts
-        .filter((fact) => fact.subject_type === query.get('subject_type') && fact.subject_id === query.get('subject_id'))
-        .filter((fact, index, all) => query.get('current') !== '1' || all.findIndex((other) => other.key === fact.key) === index);
-
-      return this.page(rows, query);
-    });
-    this.on('POST', '/facts', ({ body, user }) => this.recordFact(body, user));
-
     this.on('GET', '/batches/:code/genealogy', ({ params, query, user }) => {
       const view = this.isBuyer(user) ? 'buyer' : ((query.get('view') ?? 'full') as GenealogyView);
       const genealogy = fx.genealogyFor(params[0]!, view);
