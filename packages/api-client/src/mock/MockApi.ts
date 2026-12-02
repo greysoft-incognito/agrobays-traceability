@@ -13,6 +13,7 @@ import type {
   Member,
   TraceDocument,
   User,
+  Attachment,
   Workspace,
   WorkspaceStatus,
   Commodity,
@@ -20,7 +21,6 @@ import type {
   UsageMonth,
   Submission,
   SubmissionPathway,
-  Attachment,
 } from '../types';
 import * as fx from './fixtures';
 import { MockPdf } from './MockPdf';
