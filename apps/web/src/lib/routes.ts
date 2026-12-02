@@ -12,6 +12,7 @@ export const routes = {
   validation: (batch?: string) =>
     batch ? `/validation?batch=${encodeURIComponent(batch)}` : '/validation',
   documents: (id?: string) => (id ? `/documents?doc=${encodeURIComponent(id)}` : '/documents'),
+  review: (event?: string) => (event ? `/review?event=${encodeURIComponent(event)}` : '/review'),
   profiles: '/profiles',
   access: '/access',
   inviteMember: '/access/invite',

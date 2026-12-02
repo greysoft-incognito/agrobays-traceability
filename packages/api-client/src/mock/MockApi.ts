@@ -1,6 +1,7 @@
 import type { FetchLike } from '../http';
 import type {
   AccessLevel,
+  CapturedEvent,
   ConfigurationEntry,
   Envelope,
   GenealogyView,
@@ -58,6 +59,9 @@ export class MockApi {
 
   /** Workspace members as added, changed and removed through the mock. */
   private readonly members: Member[] = structuredClone(fx.members);
+
+  /** Events as captured and corrected through the mock. */
+  private readonly events: CapturedEvent[] = structuredClone(fx.events);
 
   /** Tokens signed out through the mock, which it no longer accepts. */
   private readonly revoked = new Set<string>();
@@ -176,6 +180,26 @@ export class MockApi {
 
       return this.page(events, query);
     });
+
+    this.on('GET', '/events', ({ query, user }) => {
+      const rows = this.events
+        .filter((event) => !query.get('status') || event.status === query.get('status'))
+        .filter((event) => !query.get('type') || event.type === query.get('type'))
+        .filter((event) => query.get('current') !== '1' || !event.superseded_by)
+        .map((event) => (this.isStaff(user) ? event : { ...event, payload: null }));
+
+      return this.page(rows, query);
+    });
+    this.on('GET', '/events/:id', ({ params, user }) => {
+      const event = this.events.find((candidate) => candidate.id === params[0]);
+
+      if (!event) {
+        return this.error(404, 'Event not found.');
+      }
+
+      return this.ok(this.isStaff(user) ? event : { ...event, payload: null });
+    });
+    this.on('POST', '/events', ({ body, user }) => this.recordEvent(body, user));
 
     this.on('GET', '/validation-runs/lots', ({ query }) => this.page(fx.lotValidations, query), { staffOnly: true });
     this.on('GET', '/validation-runs/latest', ({ query }) => {
@@ -338,6 +362,63 @@ export class MockApi {
     const envelope = { status: 'success', status_code: 201, message: 'Registration was successful', data: user };
 
     return this.json(201, { ...envelope, token: MockApi.tokenFor(user) } as Envelope<User>);
+  }
+
+  /** Stores a correction the way the API does: the replaced event keeps its row and points at the new one. */
+  private recordEvent(body: Record<string, unknown>, user: User | null): Response {
+    if (user?.access_level === 'buyer_auditor') {
+      return this.error(403, 'This action is unauthorized.');
+    }
+
+    const existing = this.events.find((event) => event.id === body.id);
+
+    if (existing) {
+      return this.ok(existing, 'Event already recorded.');
+    }
+
+    if (body.type !== 'entry.corrected') {
+      return this.error(422, 'The mock only records corrections.', { type: ['The mock only records corrections.'] });
+    }
+
+    const payload = (body.payload ?? {}) as { reason?: unknown; corrected_type?: unknown; corrected_payload?: unknown };
+    const target = this.events.find((event) => event.id === body.supersedes);
+
+    if (!target) {
+      return this.error(422, 'The given data was invalid.', { supersedes: ['The event being replaced does not exist.'] });
+    }
+
+    if (target.superseded_by) {
+      return this.error(422, 'The given data was invalid.', {
+        supersedes: ['That event was already corrected. Correct the latest version instead.'],
+      });
+    }
+
+    if (typeof payload.reason !== 'string' || payload.reason.trim().length < 3) {
+      return this.error(422, 'The given data was invalid.', { 'payload.reason': ['Give a reason of at least 3 characters.'] });
+    }
+
+    const event: CapturedEvent = {
+      id: String(body.id),
+      type: 'entry.corrected',
+      stage: String(body.stage),
+      schema_version: 1,
+      summary: `Corrected ${target.summary.charAt(0).toLowerCase()}${target.summary.slice(1)}`,
+      status: 'accepted',
+      flags: [],
+      actor_id: user?.id ?? null,
+      device_id: null,
+      site_id: (body.site_id as string | null) ?? null,
+      occurred_at: String(body.occurred_at),
+      recorded_at: new Date().toISOString(),
+      supersedes: target.id,
+      superseded_by: null,
+      payload: payload as Record<string, unknown>,
+    };
+
+    target.superseded_by = event.id;
+    this.events.unshift(event);
+
+    return this.ok(event, 'Event recorded.', 201);
   }
 
   private addMember(body: Record<string, unknown>, user: User | null): Response {
