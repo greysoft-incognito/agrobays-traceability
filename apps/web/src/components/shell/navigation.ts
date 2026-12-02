@@ -9,6 +9,7 @@ import {
   Settings,
   SlidersHorizontal,
   ShieldCheck,
+  TriangleAlert,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -29,6 +30,7 @@ export const navigation: { section: string; items: NavItem[] }[] = [
       { href: '/', label: 'Command center', icon: LayoutGrid },
       { href: '/genealogy', label: 'Batch genealogy', icon: GitBranch },
       { href: '/registry', label: 'Actors and origins', icon: MapPin },
+      { href: '/review', label: 'Flagged events', icon: TriangleAlert, staffOnly: true },
     ],
   },
   {
