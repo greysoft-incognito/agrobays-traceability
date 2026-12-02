@@ -16,6 +16,7 @@ import {
   SitesResource,
 } from './resources/RegistryResource';
 import { SubmissionsResource } from './resources/SubmissionsResource';
+import { TemplatesResource } from './resources/TemplatesResource';
 import { UsageResource } from './resources/UsageResource';
 import { ValidationResource } from './resources/ValidationResource';
 import { WorkspaceResource } from './resources/WorkspaceResource';
@@ -42,6 +43,7 @@ export class AgrobaysClient {
   readonly configurations: ConfigurationsResource;
   readonly usage: UsageResource;
   readonly submissions: SubmissionsResource;
+  readonly templates: TemplatesResource;
 
   constructor(options: HttpClientOptions) {
     this.http = new HttpClient(options);
@@ -64,5 +66,6 @@ export class AgrobaysClient {
     this.configurations = new ConfigurationsResource(this.http);
     this.usage = new UsageResource(this.http);
     this.submissions = new SubmissionsResource(this.http);
+    this.templates = new TemplatesResource(this.http);
   }
 }

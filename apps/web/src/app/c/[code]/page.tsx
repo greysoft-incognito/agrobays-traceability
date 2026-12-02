@@ -1,4 +1,4 @@
-import { ApiError, type PublicCrate, type Stage } from '@agrobays/api-client';
+import { ApiError, type CratePageText, type PublicCrate, type Stage } from '@agrobays/api-client';
 import { buttonClasses, cn } from '@agrobays/ui/web';
 import {
   Lock,
@@ -17,6 +17,7 @@ import { Block } from '@/components/common/Skeletons';
 import { CrateCodeForm } from '@/components/public/CrateCodeForm';
 import { PublicShell } from '@/components/public/PublicShell';
 import { guestApi } from '@/lib/api';
+import { CratePageCopy } from '@/lib/crate-page-text';
 
 const stageIcons: Partial<Record<Stage, LucideIcon>> = {
   harvest: Sprout,
@@ -42,20 +43,27 @@ export default function CratePage({ params }: PageProps<'/c/[code]'>) {
 
 async function CrateLookup({ params }: Pick<PageProps<'/c/[code]'>, 'params'>) {
   const code = decodeURIComponent((await params).code).toUpperCase();
-  const crate = await guestApi()
-    .public.crate(code)
-    .catch((error: unknown) => {
-      if (error instanceof ApiError && error.isNotFound) {
-        return null;
-      }
+  const [crate, text] = await Promise.all([
+    guestApi()
+      .public.crate(code)
+      .catch((error: unknown) => {
+        if (error instanceof ApiError && error.isNotFound) {
+          return null;
+        }
 
-      throw error;
-    });
+        throw error;
+      }),
+    CratePageCopy.load(),
+  ]);
 
-  return crate ? <CrateFound crate={crate} /> : <CrateMissing code={code} />;
+  return crate ? (
+    <CrateFound crate={crate} text={text} />
+  ) : (
+    <CrateMissing code={code} text={text} />
+  );
 }
 
-function CrateFound({ crate }: { crate: PublicCrate }) {
+function CrateFound({ crate, text }: { crate: PublicCrate; text: CratePageText }) {
   return (
     <PublicShell
       hero={
@@ -64,7 +72,7 @@ function CrateFound({ crate }: { crate: PublicCrate }) {
           <h1 className="m-0 font-mono text-[38px] leading-none font-semibold">{crate.code}</h1>
           <span className="mt-1 inline-flex h-7 items-center gap-1.5 self-start rounded-full bg-lime px-3 text-xs font-bold text-forest">
             <ShieldCheck aria-hidden="true" size={14} />
-            {crate.traced ? 'Traced to source' : 'Partly traced'}
+            {crate.traced ? text.traced_badge : text.partly_traced_badge}
           </span>
         </div>
       }
@@ -86,7 +94,7 @@ function CrateFound({ crate }: { crate: PublicCrate }) {
 
       <section aria-labelledby="journey-h" className="card flex flex-col gap-3.5 p-4">
         <h2 id="journey-h" className="m-0 text-[17px] font-extrabold">
-          Its journey
+          {text.journey_heading}
         </h2>
         <ol className="m-0 list-none p-0">
           {crate.journey.map((step, index) => {
@@ -125,7 +133,7 @@ function CrateFound({ crate }: { crate: PublicCrate }) {
   );
 }
 
-function CrateMissing({ code }: { code: string }) {
+function CrateMissing({ code, text }: { code: string; text: CratePageText }) {
   return (
     <PublicShell
       hero={
@@ -141,10 +149,8 @@ function CrateMissing({ code }: { code: string }) {
             <ShieldQuestion aria-hidden="true" size={20} />
           </span>
           <div className="flex flex-col gap-1">
-            <h2 className="m-0 text-base font-extrabold">We could not find this crate</h2>
-            <p className="m-0 text-sm text-muted">
-              Check the code on the label. Codes look like AB-2291.
-            </p>
+            <h2 className="m-0 text-base font-extrabold">{text.missing_title}</h2>
+            <p className="m-0 text-sm text-muted">{text.missing_message}</p>
           </div>
         </div>
         <CrateCodeForm defaultValue={code} />
