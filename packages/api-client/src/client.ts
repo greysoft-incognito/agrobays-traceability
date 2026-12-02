@@ -18,6 +18,12 @@ import {
 import { SubmissionsResource } from './resources/SubmissionsResource';
 import { TemplatesResource } from './resources/TemplatesResource';
 import { UsageResource } from './resources/UsageResource';
+import {
+  ActorsResource,
+  FactsResource,
+  OriginsResource,
+  SitesResource,
+} from './resources/RegistryResource';
 import { ValidationResource } from './resources/ValidationResource';
 import { WorkspaceResource } from './resources/WorkspaceResource';
 import { WorkspacesResource } from './resources/WorkspacesResource';

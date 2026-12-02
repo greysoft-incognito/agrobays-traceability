@@ -1,4 +1,5 @@
 import { AuthService } from '@/auth/AuthService';
+import { AttachmentRepository } from '@/data/AttachmentRepository';
 import { useSessionStore } from '@/auth/sessionStore';
 import { BatchRepository } from '@/data/BatchRepository';
 import { CodeAllocator } from '@/data/CodeAllocator';
@@ -6,6 +7,7 @@ import { Database } from '@/data/Database';
 import { EventRepository } from '@/data/EventRepository';
 import { KeyValueStore } from '@/data/KeyValueStore';
 import { OriginRepository } from '@/data/OriginRepository';
+import { PhotoStore } from '@/data/PhotoStore';
 import { TaskRepository } from '@/data/TaskRepository';
 import { EventRecorder } from '@/domain/EventRecorder';
 import { Lineage } from '@/domain/Lineage';
@@ -13,6 +15,7 @@ import { Projector } from '@/domain/Projector';
 import { config } from '@/lib/config';
 import { EventWireFormat } from '@/sync/EventWireFormat';
 import { HttpFieldApi } from '@/sync/HttpFieldApi';
+import { AttachmentUploader } from '@/sync/AttachmentUploader';
 import { MockFieldApi } from '@/sync/MockFieldApi';
 import { SyncEngine } from '@/sync/SyncEngine';
 import type { Commodity } from '@/sync/types';
@@ -42,6 +45,7 @@ export class FieldApp {
     readonly sync: SyncEngine,
     readonly auth: AuthService,
     readonly lineage: Lineage,
+    readonly photos: PhotoStore,
   ) {}
 
   static async create(): Promise<FieldApp> {
@@ -52,6 +56,8 @@ export class FieldApp {
     const tasks = new TaskRepository(db);
     const codes = new CodeAllocator(db);
     const kv = new KeyValueStore(db);
+    const attachments = new AttachmentRepository(db);
+    const photos = new PhotoStore();
     let app: FieldApp | null = null;
     const api = config.useMockApi
       ? new MockFieldApi()
@@ -70,6 +76,7 @@ export class FieldApp {
       { events, batches, origins, tasks, codes, kv },
       session,
       () => void app?.auth.signOut(),
+      new AttachmentUploader(api, attachments, (uri) => photos.exists(uri)),
     );
     const projector = new Projector(
       { events, batches, origins, tasks },
@@ -78,6 +85,7 @@ export class FieldApp {
     const recorder = new EventRecorder(
       db,
       events,
+      attachments,
       projector,
       () => {
         const { actor } = useSessionStore.getState();
@@ -100,6 +108,7 @@ export class FieldApp {
       sync,
       auth,
       new Lineage(batches, origins),
+      photos,
     );
     app.commodity = (await kv.get<Commodity>('commodity')) ?? defaultCommodity;
     await auth.restore();
