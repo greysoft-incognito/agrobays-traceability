@@ -111,17 +111,7 @@ export type NewFact = Omit<Schemas['StoreFactRequest'], 'value' | 'evidence_file
 };
 
 /** A photo or PDF kept as evidence for an event or a fact. */
-export type Attachment = {
-  id: string;
-  event_id: string | null;
-  name: string | null;
-  mime: string;
-  size: number;
-  sha256: string;
-  uploaded_by: number | null;
-  created_at: string;
-  download_url: string;
-};
+export type Attachment = Schemas['AttachmentResource'];
 
 /** Origin as the API sends it, geometry in WGS84 exactly as captured. */
 export type ApiOrigin = Schemas['OriginResource'];
@@ -255,25 +245,12 @@ export type ConfigurationValues = Record<string, string | number | boolean | nul
 export type WorkspaceStatus = 'active' | 'suspended';
 
 /** A client workspace as platform admins manage it. */
-export type Workspace = {
-  id: string;
-  name: string;
-  slug: string;
-  status: WorkspaceStatus;
-  /** Starter commodity template the workspace was set up with. */
-  commodity: string | null;
-  /** Slug of the profile lots are checked against by default. */
-  active_profile: string | null;
-  enabled_profiles: string[];
-  /** Whether the storefront crate lookup answers for this workspace. */
-  public_lookup: boolean;
-  created_at: string | null;
-};
+export type Workspace = Schemas['WorkspaceResource'];
 
 export type WorkspaceQuery = PageQuery & { search?: string; status?: WorkspaceStatus };
 
 /** A starter commodity a new workspace can be set up with; `dictionary_keys` is how many fields it installs. */
-export type CommodityTemplate = { key: string; name: string; unit: string; dictionary_keys: string };
+export type CommodityTemplate = Schemas['CommodityTemplateResource'];
 
 export type NewWorkspace = {
   name: string;
@@ -350,7 +327,7 @@ export type UsageHistory = Paginated<UsageMonth> & { current: UsageMonth };
 
 
 /** Where a filing stands with the authority it was sent to. */
-export type SubmissionStatus = 'queued' | 'submitted' | 'available' | 'rejected' | 'withdrawn' | 'failed';
+export type SubmissionStatus = Schemas['SubmissionStatus'];
 
 /** A document filed with an authority, such as a due-diligence statement in EU TRACES. */
 export type Submission = {
@@ -422,20 +399,10 @@ export type TemplateField = {
 };
 
 /** Wording and images platform admins can replace, such as the certificate PDF or the public crate page. */
-export type ContentTemplate = {
-  key: string;
-  label: string;
-  description: string;
-  /** Shown on public pages, readable without signing in. */
-  public: boolean;
-  /** Placeholders text fields may use, written as :name. */
-  args: string[];
-  fields: TemplateField[];
-  updated_at: string | null;
-};
+export type ContentTemplate = Schemas['ContentTemplateResource'];
 
 /** A public template's text with placeholders filled in, keyed by field name. */
-export type PublicTemplate = Record<string, string>;
+export type PublicTemplate = Schemas['PublicTemplateResource'];
 
 /** The crate page's wording, as the public templates endpoint sends it. */
 export type CratePageText = {
@@ -453,17 +420,7 @@ export type MessageChannel = 'mail' | 'sms';
 type MessageText = { subject: string | null; body: string | null; sms: string | null };
 
 /** An email or SMS the platform sends, with the admin's replacements over its defaults. Unused channels are null. */
-export type MessageTemplate = MessageText & {
-  key: string;
-  label: string;
-  channels: MessageChannel[];
-  /** Placeholders the text may use, written as :name. */
-  args: string[];
-  custom: boolean;
-  custom_fields: (keyof MessageText)[];
-  defaults: MessageText;
-  updated_at: string | null;
-};
+export type MessageTemplate = Schemas['NotificationTemplateResource'];
 
 /** A null field goes back to its default. */
 export type MessageChanges = Partial<MessageText>;
