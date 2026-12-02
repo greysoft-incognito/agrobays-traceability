@@ -1,5 +1,7 @@
 import type {
   AccessLevel,
+  Fact,
+  Site,
   CapturedEvent,
   AccessLogEntry,
   AttentionItem,
@@ -799,6 +801,23 @@ export const dictionary: DictionaryKey[] = [
   { key: 'hygiene.inspector', label: 'Hygiene inspector', value_type: 'string', owner: 'tenant', group: 'Hygiene', unit: null, options: [], subjects: ['batch'], help: null },
   { key: 'storage.temperature_c', label: 'Storage temperature', value_type: 'number', owner: 'tenant', group: 'Storage', unit: '°C', options: [], subjects: ['batch'], help: null },
   { key: 'flock.id', label: 'Flock', value_type: 'string', owner: 'tenant', group: 'Production', unit: null, options: [], subjects: ['batch'], help: null },
+  { key: 'farm.flock_size', label: 'Flock size', value_type: 'integer', owner: 'tenant', group: 'Farm', unit: 'birds', options: [], subjects: ['actor', 'site'], help: 'Laying birds on the farm today.' },
+  { key: 'farm.housing', label: 'Housing system', value_type: 'enum', owner: 'tenant', group: 'Farm', unit: null, options: ['battery cage', 'deep litter', 'free range'], subjects: ['actor', 'site'], help: null },
+  { key: 'farm.vet_registered', label: 'Registered with a vet', value_type: 'boolean', owner: 'tenant', group: 'Farm', unit: null, options: [], subjects: ['actor'], help: null },
+  { key: 'actor.cooperative', label: 'Cooperative', value_type: 'string', owner: 'tenant', group: 'Membership', unit: null, options: [], subjects: ['actor'], help: null },
+  { key: 'actor.last_audit_on', label: 'Last farm audit', value_type: 'date', owner: 'tenant', group: 'Membership', unit: null, options: [], subjects: ['actor'], help: null },
+];
+
+export const sites: Site[] = [
+  { id: 'site_bw', code: 'SITE-BW', name: 'Barnawa', kind: 'collection_point' },
+  { id: 'site_ig', code: 'SITE-IG', name: 'Igabi', kind: 'farm' },
+  { id: 'site_ks', code: 'SITE-KS', name: 'Kaduna South', kind: 'farm' },
+  { id: 'site_cr', code: 'SITE-CR', name: 'Kawo cold room', kind: 'cold_room' },
+];
+
+export const facts: Fact[] = [
+  { id: 'fact_1', subject_type: 'actor', subject_id: 'act_31', key: 'farm.flock_size', value: 1200, unit: 'birds', evidence_file_id: null, recorded_by: 1, event_id: null, recorded_at: '2026-11-02T09:10:00+01:00' },
+  { id: 'fact_2', subject_type: 'actor', subject_id: 'act_31', key: 'farm.housing', value: 'deep litter', unit: null, evidence_file_id: null, recorded_by: 1, event_id: null, recorded_at: '2026-11-02T09:11:00+01:00' },
 ];
 
 export const accessLevels: AccessLevel[] = ['producer', 'client_admin', 'buyer_auditor', 'operator'];
