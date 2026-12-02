@@ -13,7 +13,9 @@ import { View } from 'react-native';
 
 import { useSessionStore } from '@/auth/sessionStore';
 import { useFieldApp, useLocalQuery } from '@/FieldAppProvider';
-import { useCommodity, useHygieneChecks } from '@/features/useReference';
+import { FactFields } from '@/features/forms/FactFields';
+import { useDictionary, useFactForm } from '@/features/forms/useFactForm';
+import { useCommodity } from '@/features/useReference';
 import { formatDayTime } from '@/lib/format';
 import { showSaved } from '@/lib/navigation';
 import { useKeyedState } from '@/lib/useKeyedState';
@@ -38,7 +40,14 @@ export default function GradeScreen() {
   const params = useLocalSearchParams<{ code?: string }>();
   const actor = useSessionStore((state) => state.actor);
   const commodity = useCommodity();
-  const checks = useHygieneChecks();
+  const dictionary = useDictionary();
+  const hygiene = useMemo(() => dictionary.select({ groups: ['hygiene'] }), [dictionary]);
+  const checks = useMemo(() => hygiene.filter((key) => key.value_type === 'boolean'), [hygiene]);
+  const readingKeys = useMemo(
+    () => hygiene.filter((key) => key.value_type !== 'boolean'),
+    [hygiene],
+  );
+  const readings = useFactForm(readingKeys);
   const { data: lots = [] } = useLocalQuery((a) => a.batches.open('lot'), ['batches']);
   const { data: origins = [] } = useLocalQuery((a) => a.origins.list(), ['origins']);
   const { data: base } = useLocalQuery(async (a) => (await a.codes.peek('G'))[0], ['codes']);
@@ -56,7 +65,9 @@ export default function GradeScreen() {
   const preview = useMemo(() => (base ? { a: `${base}-A`, r: `${base}-R` } : null), [base]);
 
   const confirm = async () => {
-    if (!lot) {
+    const facts = readings.submit();
+
+    if (!lot || !facts) {
       return;
     }
 
@@ -73,6 +84,7 @@ export default function GradeScreen() {
           { batch_code: `${prefix}-R`, grade: commodity.grades[1] ?? 'Reject', quantity: rejects },
         ],
         hygiene: checks.map((c) => ({ key: c.key, label: c.label, passed: !!passed[c.key] })),
+        facts,
       });
       showSaved(
         'Check and grades saved',
@@ -142,6 +154,13 @@ export default function GradeScreen() {
         <Notice icon={CircleAlert} tone="amber">
           Unticked checks are saved as failed on this lot, so buyers and auditors can see them.
         </Notice>
+      ) : null}
+
+      {readingKeys.length > 0 ? (
+        <Card style={{ gap: 14 }}>
+          <Text variant="eyebrow">Inspection readings</Text>
+          <FactFields form={readings} />
+        </Card>
       ) : null}
 
       <Card style={{ gap: 10 }}>
