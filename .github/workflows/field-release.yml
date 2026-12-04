@@ -1,0 +1,219 @@
+name: Field app release
+
+on:
+  release:
+    types: [published]
+
+concurrency:
+  group: field-release-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ github.event.release.tag_name }}
+  PRERELEASE: ${{ github.event.release.prerelease }}
+  ANDROID_PACKAGE: com.agrobays.field
+
+jobs:
+  plan:
+    name: Store credentials
+    runs-on: ubuntu-latest
+    outputs:
+      apple: ${{ steps.check.outputs.apple }}
+    steps:
+      - id: check
+        env:
+          HAS_APPLE: ${{ secrets.EXPO_TOKEN != '' && vars.EAS_PROJECT_ID != '' && secrets.APPLE_ASC_API_KEY_P8 != '' && secrets.APPLE_ASC_KEY_ID != '' && secrets.APPLE_ASC_ISSUER_ID != '' && vars.APPLE_ASC_APP_ID != '' }}
+        run: |
+          echo "apple=$HAS_APPLE" >> "$GITHUB_OUTPUT"
+
+          if [ "$HAS_APPLE" != true ]; then
+            echo "::notice::iOS build and App Store upload skipped. They need EXPO_TOKEN, the App Store Connect key secrets, and the EAS_PROJECT_ID and APPLE_ASC_APP_ID variables."
+          fi
+
+  android:
+    name: Android APK and AAB
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
+      HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' }}
+      HAS_PLAY: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: pnpm install --frozen-lockfile
+
+      - name: Version, tracks and release notes
+        id: release
+        working-directory: apps/field
+        run: >
+          node scripts/release.mjs --platform android --tag "$TAG" --prerelease "$PRERELEASE"
+          --run "${{ github.run_number }}" --notes "$RUNNER_TEMP/whatsnew"
+
+      - name: Production environment
+        working-directory: apps/field
+        env:
+          VAR_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
+          VAR_TRACE_URL: ${{ vars.EXPO_PUBLIC_TRACE_URL }}
+        run: |
+          if [ -n "$EXPO_TOKEN" ] && [ -n "$EAS_PROJECT_ID" ]; then
+            npx eas-cli env:pull --environment production --non-interactive
+            grep -E '^EXPO_PUBLIC_[A-Z0-9_]+=' .env.local | sed -E 's/^([A-Z0-9_]+)="(.*)"$/\1=\2/' >> "$GITHUB_ENV"
+            rm .env.local
+            exit 0
+          fi
+
+          echo "::notice::No EXPO_TOKEN or EAS_PROJECT_ID, so the API URL comes from repository variables."
+
+          if [ -n "$VAR_API_URL" ]; then echo "EXPO_PUBLIC_API_URL=$VAR_API_URL" >> "$GITHUB_ENV"; fi
+          if [ -n "$VAR_TRACE_URL" ]; then echo "EXPO_PUBLIC_TRACE_URL=$VAR_TRACE_URL" >> "$GITHUB_ENV"; fi
+
+      - name: Build
+        working-directory: apps/field
+        env:
+          EAS_BUILD_PROFILE: production
+          NODE_ENV: production
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          signing=()
+
+          if [ "$HAS_KEYSTORE" = true ]; then
+            keystore="$RUNNER_TEMP/upload.jks"
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+            signing=(
+              "-Pandroid.injected.signing.store.file=$keystore"
+              "-Pandroid.injected.signing.store.password=$ANDROID_KEYSTORE_PASSWORD"
+              "-Pandroid.injected.signing.key.alias=$ANDROID_KEY_ALIAS"
+              "-Pandroid.injected.signing.key.password=${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}"
+            )
+          else
+            echo "::warning::No upload keystore secrets, so the APK and AAB are signed with the debug key and Google Play is skipped."
+          fi
+
+          npx expo prebuild --platform android --clean --no-install
+          cd android
+          ./gradlew :app:assembleRelease :app:bundleRelease --no-daemon "${signing[@]}"
+
+      - name: Collect files
+        id: files
+        run: |
+          name="agrobays-field-${{ steps.release.outputs.version_name }}-${{ steps.release.outputs.build_number }}"
+          out="$RUNNER_TEMP/dist"
+
+          mkdir -p "$out"
+          cp apps/field/android/app/build/outputs/apk/release/app-release.apk "$out/$name.apk"
+          cp apps/field/android/app/build/outputs/bundle/release/app-release.aab "$out/$name.aab"
+
+          {
+            echo "apk=$out/$name.apk"
+            echo "aab=$out/$name.aab"
+            echo "dir=$out"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: field-android-${{ steps.release.outputs.version_name }}
+          path: ${{ steps.files.outputs.dir }}
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" "${{ steps.files.outputs.apk }}" "${{ steps.files.outputs.aab }}" --clobber
+
+      - name: Skip Google Play
+        if: env.HAS_PLAY != 'true' || env.HAS_KEYSTORE != 'true'
+        run: echo "::notice::Google Play upload skipped. It needs GOOGLE_PLAY_SERVICE_ACCOUNT_JSON and the upload keystore secrets."
+
+      - name: Upload to Google Play (${{ steps.release.outputs.tracks }})
+        if: env.HAS_PLAY == 'true' && env.HAS_KEYSTORE == 'true'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: ${{ env.ANDROID_PACKAGE }}
+          releaseFiles: ${{ steps.files.outputs.aab }}
+          releaseName: ${{ steps.release.outputs.version_name }} (${{ steps.release.outputs.build_number }})
+          tracks: ${{ steps.release.outputs.tracks }}
+          status: completed
+          whatsNewDirectory: ${{ runner.temp }}/whatsnew
+
+  ios:
+    name: iOS build and App Store
+    needs: plan
+    if: needs.plan.outputs.apple == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: pnpm install --frozen-lockfile
+
+      - name: Version
+        working-directory: apps/field
+        run: node scripts/release.mjs --platform ios --tag "$TAG" --prerelease "$PRERELEASE" --run "${{ github.run_number }}"
+
+      - name: App Store Connect key
+        working-directory: apps/field
+        env:
+          APPLE_ASC_API_KEY_P8: ${{ secrets.APPLE_ASC_API_KEY_P8 }}
+          APPLE_ASC_KEY_ID: ${{ secrets.APPLE_ASC_KEY_ID }}
+          APPLE_ASC_ISSUER_ID: ${{ secrets.APPLE_ASC_ISSUER_ID }}
+          APPLE_ASC_APP_ID: ${{ vars.APPLE_ASC_APP_ID }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+        run: |
+          key="$RUNNER_TEMP/AuthKey.p8"
+          printf '%s\n' "$APPLE_ASC_API_KEY_P8" > "$key"
+
+          {
+            echo "EXPO_ASC_API_KEY_PATH=$key"
+            echo "EXPO_ASC_KEY_ID=$APPLE_ASC_KEY_ID"
+            echo "EXPO_ASC_ISSUER_ID=$APPLE_ASC_ISSUER_ID"
+            if [ -n "$APPLE_TEAM_ID" ]; then echo "EXPO_APPLE_TEAM_ID=$APPLE_TEAM_ID"; fi
+          } >> "$GITHUB_ENV"
+
+          jq --arg path "$key" --arg id "$APPLE_ASC_KEY_ID" --arg issuer "$APPLE_ASC_ISSUER_ID" --arg app "$APPLE_ASC_APP_ID" \
+            '.submit.production.ios = {ascApiKeyPath: $path, ascApiKeyId: $id, ascApiKeyIssuerId: $issuer, ascAppId: $app}' \
+            eas.json > "$RUNNER_TEMP/eas.json"
+          mv "$RUNNER_TEMP/eas.json" eas.json
+
+      # EAS uploads the committed tree, so the release version is committed on the runner only.
+      - name: Commit the release version locally
+        run: git -c user.name=release -c user.email=release@localhost commit -qam "release $TAG"
+
+      - name: Build on EAS
+        id: build
+        working-directory: apps/field
+        run: |
+          eas build --platform ios --profile production --non-interactive --wait --json > "$RUNNER_TEMP/build.json"
+          echo "id=$(jq -r '.[0].id' "$RUNNER_TEMP/build.json")" >> "$GITHUB_OUTPUT"
+
+      - name: Submit to App Store Connect
+        working-directory: apps/field
+        run: eas submit --platform ios --profile production --id "${{ steps.build.outputs.id }}" --non-interactive --wait

@@ -1,6 +1,7 @@
 {
   "name": "@agrobays/field",
   "version": "1.0.0",
+  "baseBuildNumber": 100,
   "main": "expo-router/entry",
   "dependencies": {
     "@agrobays/ui": "workspace:*",
@@ -62,7 +63,7 @@
     "web": "expo start --web",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "jest"
+    "test": "jest && node --test \"scripts/*.test.mjs\""
   },
   "private": true,
   "jest": {
