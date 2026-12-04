@@ -61,7 +61,7 @@ Publishing a GitHub release runs `.github/workflows/field-release.yml`. It build
 | `v1.4.0-closed`, `-alpha.N`                  | closed, internal                   |
 | `v1.4.0-internal`                            | internal                           |
 
-Open testing is Play's `beta` track and closed testing its `alpha` track.
+Play's track ids are `production`, `beta` (open), `alpha` (the default closed track) and `qa` (internal).
 
 - **What's new**: `feat:` commits that touched `apps/field/src` since the previous tag, without admin work, capped at Play's 500 characters (`whatsnew-en-US`).
 - **iOS** lands in App Store Connect and TestFlight. Sending a build for App Store review stays manual.

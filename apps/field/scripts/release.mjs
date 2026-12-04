@@ -10,10 +10,10 @@ const appDir = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** Play tracks each release level goes to; every level also reaches the ones below it. */
 export const TRACKS = {
-  production: ['production', 'beta', 'alpha', 'internal'],
-  open: ['beta', 'alpha', 'internal'],
-  closed: ['alpha', 'internal'],
-  internal: ['internal'],
+  production: ['production', 'beta', 'alpha', 'qa'],
+  open: ['beta', 'alpha', 'qa'],
+  closed: ['alpha', 'qa'],
+  internal: ['qa'],
 };
 
 /** Tag suffixes that pick a release level, e.g. v1.4.0-closed or v1.4.0-beta.2. */

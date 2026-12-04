@@ -21,14 +21,14 @@ describe('ReleaseTag', () => {
   });
 
   it('sends a plain release to production and every test track', () => {
-    assert.deepEqual(new ReleaseTag('v1.0.0').tracks, ['production', 'beta', 'alpha', 'internal']);
+    assert.deepEqual(new ReleaseTag('v1.0.0').tracks, ['production', 'beta', 'alpha', 'qa']);
   });
 
   it('sends a GitHub pre-release to open testing and below', () => {
     assert.deepEqual(new ReleaseTag('v1.0.0', { prerelease: true }).tracks, [
       'beta',
       'alpha',
-      'internal',
+      'qa',
     ]);
   });
 
@@ -37,10 +37,10 @@ describe('ReleaseTag', () => {
     assert.equal(new ReleaseTag('v1.0.0-beta.2').level, 'open');
     assert.deepEqual(new ReleaseTag('v1.0.0-closed', { prerelease: true }).tracks, [
       'alpha',
-      'internal',
+      'qa',
     ]);
-    assert.deepEqual(new ReleaseTag('v1.0.0-alpha.1').tracks, ['alpha', 'internal']);
-    assert.deepEqual(new ReleaseTag('v1.0.0-internal').tracks, ['internal']);
+    assert.deepEqual(new ReleaseTag('v1.0.0-alpha.1').tracks, ['alpha', 'qa']);
+    assert.deepEqual(new ReleaseTag('v1.0.0-internal').tracks, ['qa']);
   });
 
   it('treats an unknown suffix like no suffix', () => {
