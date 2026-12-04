@@ -27,7 +27,7 @@ Run these from `apps/field` with an Expo account that owns the project.
    ```bash
    npx eas-cli env:create --name EXPO_PUBLIC_API_URL --value https://<api-host> --environment preview --visibility plaintext
    npx eas-cli env:create --name EXPO_PUBLIC_API_URL --value https://<api-host> --environment production --visibility plaintext
-   npx eas-cli env:create --name EXPO_PUBLIC_TRACE_URL --value https://<web-host>/trace --environment production --visibility plaintext
+   npx eas-cli env:create --name EXPO_PUBLIC_TRACE_URL --value https://<web-host>/c --environment production --visibility plaintext
    ```
 
    `EXPO_PUBLIC_TRACE_URL` is optional; without it crate labels encode the bare code.
