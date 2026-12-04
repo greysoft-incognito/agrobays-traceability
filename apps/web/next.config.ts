@@ -12,11 +12,14 @@ const securityHeaders = [
     : []),
 ];
 
+// OpenNext cannot run Cache Components on the Workers runtime yet, so Workers builds turn them off.
+const cacheComponents = process.env.CLOUDFLARE_WORKERS_BUILD !== 'true';
+
 const nextConfig: NextConfig = {
   output: 'standalone',
   outputFileTracingRoot: fileURLToPath(new URL('../..', import.meta.url)),
-  cacheComponents: true,
-  partialPrefetching: true,
+  cacheComponents,
+  partialPrefetching: cacheComponents,
   transpilePackages: ['@agrobays/ui', '@agrobays/api-client'],
   poweredByHeader: false,
   // Evidence uploads go through server actions; the API takes files up to 10 MB.
