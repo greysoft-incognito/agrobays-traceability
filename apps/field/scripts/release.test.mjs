@@ -35,10 +35,7 @@ describe('ReleaseTag', () => {
   it('reads the level from the tag suffix before the pre-release flag', () => {
     assert.equal(new ReleaseTag('v1.0.0-open').level, 'open');
     assert.equal(new ReleaseTag('v1.0.0-beta.2').level, 'open');
-    assert.deepEqual(new ReleaseTag('v1.0.0-closed', { prerelease: true }).tracks, [
-      'alpha',
-      'qa',
-    ]);
+    assert.deepEqual(new ReleaseTag('v1.0.0-closed', { prerelease: true }).tracks, ['alpha', 'qa']);
     assert.deepEqual(new ReleaseTag('v1.0.0-alpha.1').tracks, ['alpha', 'qa']);
     assert.deepEqual(new ReleaseTag('v1.0.0-internal').tracks, ['qa']);
   });
