@@ -29,7 +29,7 @@ Sign in with any phone number. In demo mode any six-digit code works except `000
 
 ## Builds
 
-APK and store builds run on EAS. Setup and commands are in [docs/field-app-builds.md](../../docs/field-app-builds.md).
+APK and store builds, and store releases from GitHub releases, are described in [docs/field-app-builds.md](../../docs/field-app-builds.md).
 
 ## Checks
 
